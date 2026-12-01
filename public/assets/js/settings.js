@@ -81,6 +81,8 @@ async function loadSettings() {
     if (replyPanel) replyPanel.style.display = isAdmin ? 'block' : 'none';
     if (gdprPanel)  gdprPanel.style.display  = isAdmin ? 'block' : 'none';
     if (gdprPanel && isAdmin) loadGdprAuditLog();
+    const costPanel = document.getElementById('ai-cost-panel');
+    if (costPanel) costPanel.style.display = isAdmin ? 'block' : 'none';
     const brandingPanel = document.getElementById('branding-panel');
     if (brandingPanel) brandingPanel.style.display = isAdmin ? 'block' : 'none';
     if (brandingPanel && isAdmin && typeof loadBranding === 'function') loadBranding();
@@ -121,6 +123,11 @@ async function loadSettings() {
       const violRetEl = document.getElementById('set-violation-retention-days');
       if (violRetEl) violRetEl.value = parseInt(d.violation_retention_days ?? 0, 10);
       loadRetentionStatus();
+
+      // Costi AI stimati
+      const costEl = document.getElementById('set-public-cost-enabled');
+      if (costEl) costEl.checked = !!d.public_cost_enabled;
+      loadAiCosts();
 
       // PRO: training AI
       loadAiTraining();
@@ -238,6 +245,33 @@ function applyProFieldLocks(lic) {
     if (lockEl) lockEl.style.display = unlocked ? 'none' : 'flex';
     inputs.forEach(el => { el.disabled = !unlocked; });
   });
+}
+
+// ── Costi AI stimati (admin) ──────────────────────────────────────
+async function loadAiCosts() {
+  const box = document.getElementById('ai-cost-body');
+  if (!box) return;
+  let d;
+  try { d = await api('/usage/costs'); }
+  catch (e) { box.textContent = 'Costi non disponibili: ' + e.message; return; }
+  if (!d.by_type.length) {
+    box.textContent = 'Ancora nessun dato: la registrazione parte dalle prossime chiamate all’AI.';
+    return;
+  }
+  const usd = (v, digits = 2) => Number(v).toLocaleString('it-IT', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' USD';
+  const num = v => Number(v).toLocaleString('it-IT');
+  const cell = 'padding:6px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap';
+  const first = 'padding:6px 8px;border-bottom:1px solid var(--border);text-align:left';
+  const rows = d.by_type.map(r => `<tr><td style="${first}">${esc(r.label)}</td><td style="${cell}">${num(r.calls)}</td>
+    <td style="${cell}">${num(r.input_tokens)}</td><td style="${cell}">${num(r.output_tokens)}</td><td style="${cell}">${usd(r.cost_usd, 4)}</td></tr>`).join('');
+  box.innerHTML = `<div style="margin-bottom:10px">Ultimi ${num(d.period_days)} giorni: <strong>${usd(d.total_usd)}</strong>
+      · media moderazione per commento: <strong>${d.moderation_avg_usd === null ? '—' : usd(d.moderation_avg_usd, 4)}</strong>
+      (${num(d.evaluations)} valutazioni)</div>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:10px">
+      <thead><tr><th style="${first}">Funzione</th><th style="${cell}">Chiamate</th><th style="${cell}">Token input</th><th style="${cell}">Token output</th><th style="${cell}">Costo</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`
+    + (d.unpriced_calls ? `<div style="color:var(--warn)">${num(d.unpriced_calls)} chiamate di un modello non a listino non sono incluse nel costo.</div>` : '');
 }
 
 // ── Training AI (Pro) ─────────────────────────────────────────────
@@ -399,6 +433,7 @@ async function saveSettings() {
       dev_mode:                      devMode,
       reason_max_words:              reasonMaxWords,
       removal_reply_enabled:         replyEnabled,
+      public_cost_enabled:           document.getElementById('set-public-cost-enabled')?.checked ?? false,
       ban_level_1_hours:             banL1Hours,
       ban_level_2_days:              banL2Days,
       ban_level_3_days:              banL3Days,

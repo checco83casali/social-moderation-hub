@@ -207,6 +207,7 @@ INST;
         private readonly float          $sonnetThreshold,  // below → escalate to human
         private readonly ?LicenseService $license = null,
         private ?Logger                 $logger   = null,
+        private readonly ?ApiUsageService $usage = null,
     ) {
         $this->http = new Client([
             'timeout'         => 20,
@@ -383,6 +384,7 @@ INST;
 
             $latencyMs = (int) ((hrtime(true) - $start) / 1_000_000);
             $body      = json_decode((string) $response->getBody(), true);
+            $this->usage?->record($model === self::MODEL_HAIKU ? 'moderation_fast' : 'moderation_deep', $model, $body);
             $raw       = $body['content'][0]['text'] ?? '{}';
 
             return $this->parseResponse($raw, $model, $latencyMs, $factCheckFlag, $factCheckFull, $whataboutismFlag);
@@ -443,6 +445,7 @@ FCASSESS;
 
             $latencyMs = (int) ((hrtime(true) - $start) / 1_000_000);
             $body      = json_decode((string) $response->getBody(), true);
+            $this->usage?->record('fact_check', self::MODEL_SONNET, $body);
             $raw       = $body['content'][0]['text'] ?? '{}';
             $clean     = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
             $data      = json_decode($clean, true);
@@ -512,6 +515,7 @@ WBASSESS;
 
             $latencyMs = (int) ((hrtime(true) - $start) / 1_000_000);
             $body      = json_decode((string) $response->getBody(), true);
+            $this->usage?->record('whataboutism', self::MODEL_SONNET, $body);
             $raw       = $body['content'][0]['text'] ?? '{}';
             $clean     = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
             $data      = json_decode($clean, true);
@@ -574,6 +578,7 @@ WBVERIFY;
             ]);
 
             $body  = json_decode((string) $response->getBody(), true);
+            $this->usage?->record('whataboutism_verify', self::MODEL_SONNET, $body);
             $raw   = $body['content'][0]['text'] ?? '{}';
             $clean = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
             $data  = json_decode($clean, true);
@@ -628,6 +633,7 @@ FCSOURCES;
                     ],
                 ]);
                 $body = json_decode((string) $response->getBody(), true);
+                $this->usage?->record('fact_check_sources', self::MODEL_SONNET, $body);
                 if (($body['stop_reason'] ?? '') !== 'pause_turn') break;
                 $messages[] = ['role' => 'assistant', 'content' => $body['content'] ?? []];
             }
@@ -740,6 +746,7 @@ V;
             ]);
 
             $body  = json_decode((string) $response->getBody(), true);
+            $this->usage?->record('fact_check_verify', self::MODEL_SONNET, $body);
             $raw   = $body['content'][0]['text'] ?? '{}';
             $clean = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
             $data  = json_decode($clean, true);
@@ -814,6 +821,7 @@ POSTCTX;
                 ],
             ]);
             $body = json_decode((string) $response->getBody(), true);
+            $this->usage?->record('post_context', self::MODEL_HAIKU, $body);
             $out  = trim((string) ($body['content'][0]['text'] ?? ''));
             return $out !== '' ? mb_substr($out, 0, 1000) : null;
         };
@@ -877,6 +885,7 @@ TRAIN;
                 ],
             ]);
             $body = json_decode((string) $response->getBody(), true);
+            $this->usage?->record('ai_training', self::MODEL_SONNET, $body);
             $raw  = (string) ($body['content'][0]['text'] ?? '');
         } catch (GuzzleException $e) {
             $this->logger?->error('AI training analysis API error: ' . $e->getMessage());

@@ -195,6 +195,16 @@ Create new policy version.
 
 Activate a policy (deactivates all others).
 
+### GET `/api/usage/costs` *(admin only)*
+
+Estimated Anthropic API cost of the last 30 days: `total_usd`, `evaluations`, `moderation_usd`,
+`moderation_avg_usd` (per evaluated comment), `unpriced_calls` and the breakdown `by_type`.
+Token counts come from the API responses; prices are the list prices stored in `ApiUsageService`.
+
+When the admin setting `public_cost_enabled` is on (default off), `/public/policy` shows the average
+moderation cost per comment and `/public/policy.json` includes `api_cost_estimate`
+(`average_per_comment_usd`, `period_days`, `currency`, `scope`). Totals are never public.
+
 ### Formatting of the public policy page (`/public/policy`)
 
 Display-only parsing done by `promptToHtml()` in `public/policy.php`. Nothing is added to the prompt sent to Claude.

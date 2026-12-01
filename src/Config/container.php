@@ -11,6 +11,7 @@ use ModerationHub\Services\MetaGraphService;
 use ModerationHub\Services\BanService;
 use ModerationHub\Services\OAuthService;
 use ModerationHub\Services\LicenseService;
+use ModerationHub\Services\ApiUsageService;
 use Illuminate\Database\Capsule\Manager as Capsule;
 
 return function (ContainerBuilder $builder) {
@@ -66,6 +67,7 @@ return function (ContainerBuilder $builder) {
                 haikuThreshold:  $haikuThreshold,
                 sonnetThreshold: $sonnetThreshold,
                 license:         $c->get(LicenseService::class),
+                usage:           new ApiUsageService($c->get(Logger::class)),
             );
         },
 

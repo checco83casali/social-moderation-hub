@@ -11,6 +11,13 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Estimated AI costs** — every Anthropic API response records tokens, web searches and an estimated cost (table
+  `api_usage`, migration 015; no text or personal data). Last-30-days summary per feature in Settings → AI (admin
+  only, `GET /api/usage/costs`). Off-by-default option to show only the average moderation cost per comment on the
+  public policy page. It is a list-price estimate (discounts, credits and taxes excluded) and starts when the update
+  is installed. Without auto-deploy run `php bin/migrate.php`.
+- **Default license server** — `.env.example` now ships `LICENSE_SERVER_URL`, so new installations get it already
+  set; existing `.env` files are not modified. Offline mode ignores it.
 - **Mentions on other pages (Enterprise, `mentions`)** — `mention` webhook events (comments tagging a connected
   page under posts of *other* pages: the `post_id` prefix differs from `entry.id`) stay out of the moderation
   queue, since the page token cannot hide or delete them, but are no longer dropped silently: they trigger a

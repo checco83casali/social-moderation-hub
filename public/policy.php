@@ -78,13 +78,16 @@ function publicPolicyStats(string $dbClass, ?object $policy, string &$status = '
 $statsStatus = 'ok';
 $stats = publicPolicyStats($DB, $policy, $statsStatus);
 
+// Costo medio stimato per commento: presente solo se l'amministratore lo ha attivato
+$apiCost = (new \ModerationHub\Services\ApiUsageService())->publicEstimate();
+
 // ── JSON mode ─────────────────────────────────────────────────────
 if (!empty($jsonMode)) {
     if (!$policy) {
         echo json_encode(['error' => 'No active policy']);
         return;
     }
-    echo json_encode([
+    $payload = [
         'policy' => [
             'name'         => $policy->name,
             'description'  => $policy->description,
@@ -111,7 +114,11 @@ if (!empty($jsonMode)) {
             'stage_2' => 'Claude Sonnet — deep analysis (when Haiku confidence is below threshold)',
             'stage_3' => 'Human moderator — review (when both AI stages are uncertain)',
         ],
-    ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    ];
+    if ($apiCost !== null) {
+        $payload['api_cost_estimate'] = $apiCost + ['currency' => 'USD', 'scope' => 'moderation'];
+    }
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     return;
 }
 
@@ -356,6 +363,16 @@ $promptHtml = promptToHtml($promptRaw);
     I dati comprendono anche la fase di test. L'efficacia è una stima: le decisioni dell'AI che nessun moderatore
     ha contestato sono considerate corrette. I casi incerti non sono errori: vengono sempre decisi da una persona.
   </p>
+  <?php endif; ?>
+
+  <?php if ($apiCost !== null): ?>
+  <div class="info">
+    <strong>Costo dell'analisi AI</strong><br>
+    Costo medio stimato per commento valutato:
+    <strong><?= number_format($apiCost['average_per_comment_usd'], 4, ',', '.') ?> USD</strong>
+    (ultimi <?= (int) $apiCost['period_days'] ?> giorni, sola moderazione).<br>
+    È una stima calcolata dai token consumati e dal listino di Anthropic: sconti, crediti e imposte non sono considerati.
+  </div>
   <?php endif; ?>
 
   <div class="info">

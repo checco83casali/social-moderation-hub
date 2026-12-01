@@ -9,6 +9,7 @@ use ModerationHub\Controllers\ModerationController;
 use ModerationHub\Controllers\PagesController;
 use ModerationHub\Controllers\PolicyController;
 use ModerationHub\Controllers\PolicyStatsController;
+use ModerationHub\Controllers\UsageController;
 use ModerationHub\Controllers\WebhookController;
 use ModerationHub\Controllers\DeployController;
 use ModerationHub\Controllers\GdprController;
@@ -243,6 +244,9 @@ $app->group('/api', function ($group) {
     // Runtime settings (admin only for PUT)
     $group->get('/settings',                   [ModerationController::class, 'getSettings']);
     $group->put('/settings',                   [ModerationController::class, 'updateSettings']);
+
+    // Costi stimati dell'API Anthropic (solo admin)
+    $group->get('/usage/costs',                [UsageController::class, 'costs']);
 
     // Data retention status (admin only)
     $group->get('/retention/status',           [ModerationController::class, 'retentionStatus']);

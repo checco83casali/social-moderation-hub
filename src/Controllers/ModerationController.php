@@ -1748,6 +1748,8 @@ class ModerationController
             'dev_mode'                     => '0',
             'reason_max_words'             => '40',
             'removal_reply_enabled'        => '1',
+            // Costo medio stimato sulla pagina pubblica del prompt (spento di default)
+            'public_cost_enabled'          => '0',
             'removal_reply_template'       => 'Ciao @{nome}, il tuo commento è stato rimosso perché {reason}.',
             // Hide reply templates (PRO)
             'hide_reply_template'            => 'Ciao {nome}, il tuo commento è stato temporaneamente nascosto perché {reason}.\n\nSe ritieni che ci sia un errore, puoi richiedere una revisione: {appeal_url}',
@@ -1787,6 +1789,7 @@ class ModerationController
         $merged['dev_mode']              = (bool)(int)($merged['dev_mode'] ?? 0);
         $merged['reason_max_words']      = (int)($merged['reason_max_words'] ?? 40);
         $merged['removal_reply_enabled'] = (bool)(int)($merged['removal_reply_enabled'] ?? 1);
+        $merged['public_cost_enabled']   = (bool)(int)($merged['public_cost_enabled'] ?? 0);
         $merged['data_retention_days']      = (int)($merged['data_retention_days'] ?? 0);
         $merged['violation_retention_days'] = (int)($merged['violation_retention_days'] ?? 0);
         $merged['post_context_enabled']     = (bool)(int)($merged['post_context_enabled'] ?? 1);
@@ -1851,6 +1854,7 @@ class ModerationController
             'dev_mode'                     => fn($v) => $v ? '1' : '0',
             'reason_max_words'             => fn($v) => (string) max(10, min(200, (int) $v)),
             'removal_reply_enabled'        => fn($v) => $v ? '1' : '0',
+            'public_cost_enabled'          => fn($v) => $v ? '1' : '0',
             'removal_reply_template'       => fn($v) => substr(trim((string) $v), 0, 512),
             // Ban escalation
             'ban_level_1_hours'            => fn($v) => (string) max(1, (int) $v),

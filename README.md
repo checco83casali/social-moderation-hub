@@ -289,7 +289,7 @@ Key `.env` variables:
 | `RECIDIVISM_COMMENT_BAN_LIMIT` | `3`            | Violations before user ban                                   |
 | `OAUTH_ALLOWED_EMAIL_DOMAINS`  | *(empty)*      | Restrict logins by domain (e.g. `mycompany.com`)             |
 | `META_FB_LOGIN_CONFIG_ID`      | *(empty)*      | Facebook Login for Business saved config id (optional)       |
-| `LICENSE_SERVER_URL`           | *(empty)*      | Remote license server (empty = no remote checks)             |
+| `LICENSE_SERVER_URL`           | set in `.env.example` | License server; ignored when `LICENSE_OFFLINE_MODE=true` |
 | `APP_ENV`                      | `production`   | Set to `development` for verbose errors                      |
 
 ---

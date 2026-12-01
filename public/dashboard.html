@@ -712,6 +712,31 @@
           </div>
         </div>
 
+        <!-- ── Costi AI stimati (solo admin) ────────────────────────────── -->
+        <div id="ai-cost-panel" style="display:none;max-width:900px;margin-top:20px">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">💶 Costi AI (stima)</div>
+            </div>
+            <div class="policy-form">
+              <label class="whd-switch ok">
+                <input type="checkbox" id="set-public-cost-enabled">
+                <span class="whd-track" aria-hidden="true"></span>
+                <span>Mostra il costo medio per commento sulla pagina pubblica del prompt</span>
+              </label>
+              <p class="whd-help">
+                Sulla pagina pubblica compare solo il costo medio stimato della moderazione per commento valutato, degli ultimi 30 giorni.
+                Totali e dettaglio per funzione restano visibili agli amministratori. Premi “Salva” per applicare la scelta.
+              </p>
+              <div id="ai-cost-body" style="font-size:12.5px;line-height:1.6;overflow-x:auto"></div>
+              <p class="whd-help" style="margin-bottom:0">
+                Stima dai token restituiti da Anthropic e dal listino salvato nell'applicazione, in dollari USA: sconti, crediti e imposte
+                non sono considerati e le chiamate andate in errore non sono contate. Per l'importo effettivo fa fede la Console di Anthropic.
+              </p>
+            </div>
+          </div>
+        </div>
+
       </div><!-- /stab-ai -->
 
       <!-- ══ TAB: Privacy & GDPR ═══════════════════════════════════════ -->

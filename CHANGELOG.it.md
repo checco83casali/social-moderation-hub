@@ -11,6 +11,13 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Costi AI stimati** — ogni risposta dell'API Anthropic registra token, ricerche web e costo stimato (tabella
+  `api_usage`, migrazione 015; nessun testo né dato personale). Riepilogo degli ultimi 30 giorni per funzione in
+  Impostazioni → AI (solo admin, `GET /api/usage/costs`). Opzione, spenta di default, per mostrare sulla pagina
+  pubblica del prompt il solo costo medio di moderazione per commento. È una stima dal listino (sconti, crediti e
+  imposte esclusi) e parte dall'installazione dell'aggiornamento. Senza auto-deploy eseguire `php bin/migrate.php`.
+- **Server di licenza predefinito** — `.env.example` contiene `LICENSE_SERVER_URL`, quindi le nuove installazioni
+  lo trovano già impostato; i file `.env` esistenti non vengono modificati. La modalità offline lo ignora.
 - **Menzioni su altre pagine (Enterprise, `mentions`)** — gli eventi webhook `mention` (commenti che taggano
   una pagina collegata sotto post di *altre* pagine: il prefisso del `post_id` è diverso da `entry.id`) restano
   fuori dalla coda di moderazione, perché il token della pagina non può nasconderli né eliminarli, ma non
