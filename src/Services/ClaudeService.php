@@ -46,7 +46,7 @@ class ClaudeService
     public const EFFORT_LEVELS = ['low', 'medium', 'high'];
 
     /** Margine aggiunto a max_tokens per i modelli che ragionano: il ragionamento consuma lo stesso budget del testo. */
-    private const REASONING_HEADROOM = 2000;
+    private const REASONING_HEADROOM = ['low' => 2000, 'medium' => 2000, 'high' => 6000];
 
     // Haiku: moderazione veloce, nessun fact-check → token contenuti
     private const MAX_TOKENS_HAIKU  = 800;
@@ -361,7 +361,7 @@ INST;
             $effort = 'medium';
         }
         return [
-            'max_tokens'    => $maxTokens + self::REASONING_HEADROOM,
+            'max_tokens'    => $maxTokens + self::REASONING_HEADROOM[$effort],
             'output_config' => ['effort' => $effort],
         ];
     }

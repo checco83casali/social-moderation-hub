@@ -12,7 +12,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - **AI models and reasoning in Settings → AI** (all licenses) — the fast and the deep model can be chosen (empty = default,
-  or `CLAUDE_MODEL_FAST` / `CLAUDE_MODEL_DEEP` in `.env`) with a reasoning level (low / medium / high) for 5.x models.
+  or `CLAUDE_MODEL_FAST` / `CLAUDE_MODEL_DEEP` in `.env`) with a reasoning level (low / medium / high) for 5.x models (high adds token headroom so replies are not cut).
   Default models are unchanged; "medium" is recommended after a side-by-side test of Haiku 5.5 / Sonnet 5.5 against
   Haiku 4.5 / Sonnet 4.6. The price list for the cost estimate now includes the 5.5 models.
 - **Estimated AI costs** — every Anthropic API response records tokens, web searches and an estimated cost (table
