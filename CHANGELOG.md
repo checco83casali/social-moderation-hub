@@ -93,6 +93,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - Sidebar badges hidden when the count is 0.
 
 ### Fixed
+- **Apache log noise** — optional OAuth keys missing from `.env` (Google, Microsoft) no longer raise an "Undefined array
+  key" warning on every request; a provider without keys stays disabled, as before.
 - **Retention: hidden and removed comments** — their content (and the free text of their moderation log and
   appeals) was anonymised after the general window, while their authors followed the violation window. Comments
   in a violation state (hidden, hidden reportable, awaiting legal review, removed, reported, appeal pending) now

@@ -117,6 +117,8 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 - I badge della barra laterale scompaiono quando il conteggio è 0.
 
 ### Fixed
+- **Rumore nel log di Apache** — le chiavi OAuth facoltative assenti dal `.env` (Google, Microsoft) non generano più
+  un avviso "Undefined array key" a ogni richiesta; un provider senza chiavi resta disattivato, come prima.
 - **Conservazione: commenti nascosti e rimossi** — il loro contenuto (e il testo libero del log di moderazione
   e dei ricorsi) veniva anonimizzato con la finestra generale, mentre i loro autori seguivano quella delle
   violazioni. I commenti in stato di violazione (nascosto, nascosto segnalabile, in attesa di revisione legale,

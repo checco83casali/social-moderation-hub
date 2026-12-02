@@ -87,16 +87,16 @@ return function (ContainerBuilder $builder) {
                 appUrl: $_ENV['APP_URL'],
                 providers: [
                     'google' => [
-                        'clientId'     => $_ENV['OAUTH_GOOGLE_CLIENT_ID'],
-                        'clientSecret' => $_ENV['OAUTH_GOOGLE_CLIENT_SECRET'],
+                        'clientId'     => ($_ENV['OAUTH_GOOGLE_CLIENT_ID'] ?? ''),
+                        'clientSecret' => ($_ENV['OAUTH_GOOGLE_CLIENT_SECRET'] ?? ''),
                     ],
                     'meta' => [
-                        'clientId'     => $_ENV['OAUTH_META_CLIENT_ID'],
-                        'clientSecret' => $_ENV['OAUTH_META_CLIENT_SECRET'],
+                        'clientId'     => ($_ENV['OAUTH_META_CLIENT_ID'] ?? ''),
+                        'clientSecret' => ($_ENV['OAUTH_META_CLIENT_SECRET'] ?? ''),
                     ],
                     'microsoft' => [
-                        'clientId'     => $_ENV['OAUTH_MICROSOFT_CLIENT_ID'],
-                        'clientSecret' => $_ENV['OAUTH_MICROSOFT_CLIENT_SECRET'],
+                        'clientId'     => ($_ENV['OAUTH_MICROSOFT_CLIENT_ID'] ?? ''),
+                        'clientSecret' => ($_ENV['OAUTH_MICROSOFT_CLIENT_SECRET'] ?? ''),
                     ],
                 ]
             );
