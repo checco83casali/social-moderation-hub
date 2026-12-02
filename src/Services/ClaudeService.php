@@ -37,8 +37,16 @@ class ClaudeService
 {
     private const API_URL       = 'https://api.anthropic.com/v1/messages';
     private const API_VERSION   = '2023-06-01';
-    private const MODEL_HAIKU   = 'claude-haiku-4-5-20251001';
-    private const MODEL_SONNET  = 'claude-sonnet-4-6';
+    /** Modelli predefiniti; sostituibili con CLAUDE_MODEL_FAST / CLAUDE_MODEL_DEEP (o dalle impostazioni). */
+    public const DEFAULT_MODEL_FAST = 'claude-haiku-4-5-20251001';
+    public const DEFAULT_MODEL_DEEP = 'claude-sonnet-4-6';
+
+    /** Famiglie che ragionano di default e accettano `output_config.effort` (Haiku 4.5 e Sonnet 4.6 no / non servono). */
+    private const REASONING_FAMILY = '/^claude-(haiku-5|sonnet-5|opus-5|fable|mythos)/';
+    public const EFFORT_LEVELS = ['low', 'medium', 'high'];
+
+    /** Margine aggiunto a max_tokens per i modelli che ragionano: il ragionamento consuma lo stesso budget del testo. */
+    private const REASONING_HEADROOM = 2000;
 
     // Haiku: moderazione veloce, nessun fact-check → token contenuti
     private const MAX_TOKENS_HAIKU  = 800;
@@ -208,6 +216,10 @@ INST;
         private readonly ?LicenseService $license = null,
         private ?Logger                 $logger   = null,
         private readonly ?ApiUsageService $usage = null,
+        private readonly string         $modelFast = self::DEFAULT_MODEL_FAST,
+        private readonly string         $modelDeep = self::DEFAULT_MODEL_DEEP,
+        private readonly string         $effortFast = 'medium', // moderazione veloce
+        private readonly string         $effortDeep = 'medium', // moderazione approfondita, fact-check, whataboutism, formazione
     ) {
         $this->http = new Client([
             'timeout'         => 20,
@@ -256,10 +268,11 @@ INST;
         // draft e fonti disabilitati (qualità insufficiente su Haiku).
         // whataboutism_suggested è solo classificazione testuale, abilitato anche su Haiku.
         $haiku = $this->callClaude(
-            self::MODEL_HAIKU, $systemPrompt, $commentText,
+            $this->modelFast, $systemPrompt, $commentText,
             null,
             factCheckFlag: true, factCheckFull: false,
             whataboutismFlag: $whataboutismLicensed,
+            fast: true,
         );
 
         if ($haiku->decision === 'reportable') {
@@ -289,7 +302,7 @@ INST;
 
         // Stage 2: Sonnet — moderazione + fact-check completo
         $sonnet = $this->callClaude(
-            self::MODEL_SONNET, $systemPrompt, $commentText,
+            $this->modelDeep, $systemPrompt, $commentText,
             $haiku,
             factCheckFlag: $factCheckLicensed, factCheckFull: $factCheckLicensed,
             whataboutismFlag: $whataboutismLicensed,
@@ -331,6 +344,50 @@ INST;
     // Private helpers
     // ──────────────────────────────────────────────────────────────────
 
+    /**
+     * Parametri per modello: max_tokens e, per le famiglie che ragionano di default
+     * (Haiku/Sonnet 5.x, Opus 5.x…), `output_config.effort` più un margine di token per il
+     * ragionamento. Per i modelli precedenti la richiesta resta identica a prima.
+     *
+     * @return array<string, mixed>
+     */
+    private function tuning(string $model, int $maxTokens, bool $fast = false): array
+    {
+        if (!preg_match(self::REASONING_FAMILY, $model)) {
+            return ['max_tokens' => $maxTokens];
+        }
+        $effort = $fast ? $this->effortFast : $this->effortDeep;
+        if (!in_array($effort, self::EFFORT_LEVELS, true)) {
+            $effort = 'medium';
+        }
+        return [
+            'max_tokens'    => $maxTokens + self::REASONING_HEADROOM,
+            'output_config' => ['effort' => $effort],
+        ];
+    }
+
+    /**
+     * Testo della risposta: concatena i blocchi `text`, saltando `thinking` e gli altri tipi.
+     * Con i modelli che ragionano il primo blocco può non essere il testo.
+     *
+     * @param array<string, mixed>|null $body
+     */
+    private function extractText(?array $body, string $model): string
+    {
+        $text = '';
+        foreach (($body['content'] ?? []) as $block) {
+            if (($block['type'] ?? '') === 'text') {
+                $text .= (string) ($block['text'] ?? '');
+            }
+        }
+        if ($text === '') {
+            $this->logger?->warning("Claude [{$model}]: risposta senza testo (stop_reason=" . ($body['stop_reason'] ?? '?') . ')');
+        } elseif (($body['stop_reason'] ?? '') === 'max_tokens') {
+            $this->logger?->warning("Claude [{$model}]: risposta troncata da max_tokens");
+        }
+        return $text;
+    }
+
     private function callClaude(
         string            $model,
         string            $systemPrompt,
@@ -339,14 +396,13 @@ INST;
         bool              $factCheckFlag   = true,  // abilita fact_check_suggested (solo flag)
         bool              $factCheckFull   = true,  // abilita draft + fonti (solo Sonnet)
         bool              $whataboutismFlag = true, // abilita whataboutism_suggested (solo flag)
+        bool              $fast            = false, // primo passaggio (veloce) o approfondito
     ): ModerationResult {
         $userContent = $previousResult
             ? $this->buildEscalationPrompt($commentText, $previousResult)
             : "Evaluate the following comment:\n\n\"{$commentText}\"";
 
-        $maxTokens       = ($model === self::MODEL_HAIKU)
-            ? self::MAX_TOKENS_HAIKU
-            : self::MAX_TOKENS_SONNET;
+        $maxTokens       = $fast ? self::MAX_TOKENS_HAIKU : self::MAX_TOKENS_SONNET;
 
         $effectiveSystem = $systemPrompt;
 
@@ -374,7 +430,7 @@ INST;
                 ],
                 'json' => [
                     'model'      => $model,
-                    'max_tokens' => $maxTokens,
+                    ...$this->tuning($model, $maxTokens, $fast),
                     'system'     => $effectiveSystem,
                     'messages'   => [
                         ['role' => 'user', 'content' => $userContent],
@@ -384,8 +440,8 @@ INST;
 
             $latencyMs = (int) ((hrtime(true) - $start) / 1_000_000);
             $body      = json_decode((string) $response->getBody(), true);
-            $this->usage?->record($model === self::MODEL_HAIKU ? 'moderation_fast' : 'moderation_deep', $model, $body);
-            $raw       = $body['content'][0]['text'] ?? '{}';
+            $this->usage?->record($fast ? 'moderation_fast' : 'moderation_deep', $model, $body);
+            $raw       = $this->extractText($body, $model) ?: '{}';
 
             return $this->parseResponse($raw, $model, $latencyMs, $factCheckFlag, $factCheckFull, $whataboutismFlag);
 
@@ -433,8 +489,8 @@ FCASSESS;
                     'content-type'      => 'application/json',
                 ],
                 'json' => [
-                    'model'      => self::MODEL_SONNET,
-                    'max_tokens' => 1200,
+                    'model'      => $this->modelDeep,
+                    ...$this->tuning($this->modelDeep, 1200),
                     'system'     => $system,
                     'messages'   => [[
                         'role'    => 'user',
@@ -445,8 +501,8 @@ FCASSESS;
 
             $latencyMs = (int) ((hrtime(true) - $start) / 1_000_000);
             $body      = json_decode((string) $response->getBody(), true);
-            $this->usage?->record('fact_check', self::MODEL_SONNET, $body);
-            $raw       = $body['content'][0]['text'] ?? '{}';
+            $this->usage?->record('fact_check', $this->modelDeep, $body);
+            $raw       = $this->extractText($body, $this->modelDeep) ?: '{}';
             $clean     = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
             $data      = json_decode($clean, true);
 
@@ -503,8 +559,8 @@ WBASSESS;
                     'content-type'      => 'application/json',
                 ],
                 'json' => [
-                    'model'      => self::MODEL_SONNET,
-                    'max_tokens' => 800,
+                    'model'      => $this->modelDeep,
+                    ...$this->tuning($this->modelDeep, 800),
                     'system'     => $system,
                     'messages'   => [[
                         'role'    => 'user',
@@ -515,8 +571,8 @@ WBASSESS;
 
             $latencyMs = (int) ((hrtime(true) - $start) / 1_000_000);
             $body      = json_decode((string) $response->getBody(), true);
-            $this->usage?->record('whataboutism', self::MODEL_SONNET, $body);
-            $raw       = $body['content'][0]['text'] ?? '{}';
+            $this->usage?->record('whataboutism', $this->modelDeep, $body);
+            $raw       = $this->extractText($body, $this->modelDeep) ?: '{}';
             $clean     = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
             $data      = json_decode($clean, true);
 
@@ -567,8 +623,8 @@ WBVERIFY;
                     'content-type'      => 'application/json',
                 ],
                 'json' => [
-                    'model'      => self::MODEL_SONNET,
-                    'max_tokens' => 80,
+                    'model'      => $this->modelDeep,
+                    ...$this->tuning($this->modelDeep, 80, true),
                     'system'     => $system,
                     'messages'   => [[
                         'role'    => 'user',
@@ -578,8 +634,8 @@ WBVERIFY;
             ]);
 
             $body  = json_decode((string) $response->getBody(), true);
-            $this->usage?->record('whataboutism_verify', self::MODEL_SONNET, $body);
-            $raw   = $body['content'][0]['text'] ?? '{}';
+            $this->usage?->record('whataboutism_verify', $this->modelDeep, $body);
+            $raw   = $this->extractText($body, $this->modelDeep) ?: '{}';
             $clean = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
             $data  = json_decode($clean, true);
 
@@ -625,15 +681,15 @@ FCSOURCES;
                         'content-type'      => 'application/json',
                     ],
                     'json' => [
-                        'model'      => self::MODEL_SONNET,
-                        'max_tokens' => self::MAX_TOKENS_SONNET,
+                        'model'      => $this->modelDeep,
+                        ...$this->tuning($this->modelDeep, self::MAX_TOKENS_SONNET),
                         'system'     => $system,
                         'tools'      => $tools,
                         'messages'   => $messages,
                     ],
                 ]);
                 $body = json_decode((string) $response->getBody(), true);
-                $this->usage?->record('fact_check_sources', self::MODEL_SONNET, $body);
+                $this->usage?->record('fact_check_sources', $this->modelDeep, $body);
                 if (($body['stop_reason'] ?? '') !== 'pause_turn') break;
                 $messages[] = ['role' => 'assistant', 'content' => $body['content'] ?? []];
             }
@@ -738,16 +794,16 @@ V;
                     'content-type'      => 'application/json',
                 ],
                 'json' => [
-                    'model'      => self::MODEL_SONNET,
-                    'max_tokens' => 300,
+                    'model'      => $this->modelDeep,
+                    ...$this->tuning($this->modelDeep, 300, true),
                     'system'     => $system,
                     'messages'   => [['role' => 'user', 'content' => $userMsg]],
                 ],
             ]);
 
             $body  = json_decode((string) $response->getBody(), true);
-            $this->usage?->record('fact_check_verify', self::MODEL_SONNET, $body);
-            $raw   = $body['content'][0]['text'] ?? '{}';
+            $this->usage?->record('fact_check_verify', $this->modelDeep, $body);
+            $raw   = $this->extractText($body, $this->modelDeep) ?: '{}';
             $clean = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
             $data  = json_decode($clean, true);
             if (!is_array($data) || !is_array($data['results'] ?? null)) return [];
@@ -814,15 +870,15 @@ POSTCTX;
                     'content-type'      => 'application/json',
                 ],
                 'json' => [
-                    'model'      => self::MODEL_HAIKU,
-                    'max_tokens' => 400,
+                    'model'      => $this->modelFast,
+                    ...$this->tuning($this->modelFast, 400, true),
                     'system'     => $system,
                     'messages'   => [['role' => 'user', 'content' => $content]],
                 ],
             ]);
             $body = json_decode((string) $response->getBody(), true);
-            $this->usage?->record('post_context', self::MODEL_HAIKU, $body);
-            $out  = trim((string) ($body['content'][0]['text'] ?? ''));
+            $this->usage?->record('post_context', $this->modelFast, $body);
+            $out  = trim($this->extractText($body, $this->modelFast));
             return $out !== '' ? mb_substr($out, 0, 1000) : null;
         };
 
@@ -878,15 +934,15 @@ TRAIN;
                     'content-type'      => 'application/json',
                 ],
                 'json' => [
-                    'model'      => self::MODEL_SONNET,
-                    'max_tokens' => 12000,
+                    'model'      => $this->modelDeep,
+                    ...$this->tuning($this->modelDeep, 12000),
                     'system'     => $system,
                     'messages'   => [['role' => 'user', 'content' => $user]],
                 ],
             ]);
             $body = json_decode((string) $response->getBody(), true);
-            $this->usage?->record('ai_training', self::MODEL_SONNET, $body);
-            $raw  = (string) ($body['content'][0]['text'] ?? '');
+            $this->usage?->record('ai_training', $this->modelDeep, $body);
+            $raw  = $this->extractText($body, $this->modelDeep);
         } catch (GuzzleException $e) {
             $this->logger?->error('AI training analysis API error: ' . $e->getMessage());
             return null;
@@ -904,7 +960,7 @@ TRAIN;
 
     public function postContextModel(): string
     {
-        return self::MODEL_HAIKU;
+        return $this->modelFast;
     }
 
     /** Scarica una pagina e ne estrae il testo (HTML ripulito), stringa vuota se non leggibile. */

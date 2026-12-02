@@ -25,6 +25,8 @@ class ApiUsageService
     private const PRICES = [
         'claude-haiku-4-5'  => [1.0, 5.0],
         'claude-sonnet-4-6' => [3.0, 15.0],
+        'claude-haiku-5-5'  => [0.1, 0.5],   // prompt fino a 100.000 token
+        'claude-sonnet-5-5' => [2.0, 10.0],
     ];
 
     /** Moltiplicatori sul prezzo input per la cache (durata 5 minuti). */

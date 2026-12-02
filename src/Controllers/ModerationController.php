@@ -1750,6 +1750,11 @@ class ModerationController
             'removal_reply_enabled'        => '1',
             // Costo medio stimato sulla pagina pubblica del prompt (spento di default)
             'public_cost_enabled'          => '0',
+            // Modelli e ragionamento AI (vuoto = predefinito / .env)
+            'ai_model_fast'                => '',
+            'ai_model_deep'                => '',
+            'ai_effort_fast'               => 'medium',
+            'ai_effort_deep'               => 'medium',
             'removal_reply_template'       => 'Ciao @{nome}, il tuo commento è stato rimosso perché {reason}.',
             // Hide reply templates (PRO)
             'hide_reply_template'            => 'Ciao {nome}, il tuo commento è stato temporaneamente nascosto perché {reason}.\n\nSe ritieni che ci sia un errore, puoi richiedere una revisione: {appeal_url}',
@@ -1790,6 +1795,9 @@ class ModerationController
         $merged['reason_max_words']      = (int)($merged['reason_max_words'] ?? 40);
         $merged['removal_reply_enabled'] = (bool)(int)($merged['removal_reply_enabled'] ?? 1);
         $merged['public_cost_enabled']   = (bool)(int)($merged['public_cost_enabled'] ?? 0);
+        // Valori in uso quando il campo è vuoto (per mostrarli in dashboard)
+        $merged['ai_model_fast_default'] = ($_ENV['CLAUDE_MODEL_FAST'] ?? '') ?: \ModerationHub\Services\ClaudeService::DEFAULT_MODEL_FAST;
+        $merged['ai_model_deep_default'] = ($_ENV['CLAUDE_MODEL_DEEP'] ?? '') ?: \ModerationHub\Services\ClaudeService::DEFAULT_MODEL_DEEP;
         $merged['data_retention_days']      = (int)($merged['data_retention_days'] ?? 0);
         $merged['violation_retention_days'] = (int)($merged['violation_retention_days'] ?? 0);
         $merged['post_context_enabled']     = (bool)(int)($merged['post_context_enabled'] ?? 1);
@@ -1855,6 +1863,11 @@ class ModerationController
             'reason_max_words'             => fn($v) => (string) max(10, min(200, (int) $v)),
             'removal_reply_enabled'        => fn($v) => $v ? '1' : '0',
             'public_cost_enabled'          => fn($v) => $v ? '1' : '0',
+            // Modelli e ragionamento AI — liberi per tutte le licenze
+            'ai_model_fast'                => fn($v) => preg_match('/^claude-[a-z0-9][a-z0-9.\-]{2,60}$/', trim((string) $v)) ? trim((string) $v) : '',
+            'ai_model_deep'                => fn($v) => preg_match('/^claude-[a-z0-9][a-z0-9.\-]{2,60}$/', trim((string) $v)) ? trim((string) $v) : '',
+            'ai_effort_fast'               => fn($v) => in_array($v, \ModerationHub\Services\ClaudeService::EFFORT_LEVELS, true) ? $v : 'medium',
+            'ai_effort_deep'               => fn($v) => in_array($v, \ModerationHub\Services\ClaudeService::EFFORT_LEVELS, true) ? $v : 'medium',
             'removal_reply_template'       => fn($v) => substr(trim((string) $v), 0, 512),
             // Ban escalation
             'ban_level_1_hours'            => fn($v) => (string) max(1, (int) $v),

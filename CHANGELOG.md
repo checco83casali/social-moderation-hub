@@ -11,6 +11,10 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **AI models and reasoning in Settings → AI** (all licenses) — the fast and the deep model can be chosen (empty = default,
+  or `CLAUDE_MODEL_FAST` / `CLAUDE_MODEL_DEEP` in `.env`) with a reasoning level (low / medium / high) for 5.x models.
+  Default models are unchanged; "medium" is recommended after a side-by-side test of Haiku 5.5 / Sonnet 5.5 against
+  Haiku 4.5 / Sonnet 4.6. The price list for the cost estimate now includes the 5.5 models.
 - **Estimated AI costs** — every Anthropic API response records tokens, web searches and an estimated cost (table
   `api_usage`, migration 015; no text or personal data). Last-30-days summary per feature in Settings → AI (admin
   only, `GET /api/usage/costs`). Off-by-default option to show only the average moderation cost per comment on the
@@ -93,6 +97,9 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - Sidebar badges hidden when the count is 0.
 
 ### Fixed
+- **Models that reason before answering** — the reply was read from the first content block only, so a leading `thinking`
+  block produced an empty answer and sent the comment to the human queue. Text blocks are now collected by type, a
+  reply with no text or cut by `max_tokens` is logged, and `ClaudeService` finally receives the logger.
 - **Apache log noise** — optional OAuth keys missing from `.env` (Google, Microsoft) no longer raise an "Undefined array
   key" warning on every request; a provider without keys stays disabled, as before.
 - **Retention: hidden and removed comments** — their content (and the free text of their moderation log and

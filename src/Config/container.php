@@ -53,6 +53,19 @@ return function (ContainerBuilder $builder) {
             // Falls back to .env defaults if the table doesn't exist yet
             $haikuThreshold  = (float) ($_ENV['HAIKU_CONFIDENCE_THRESHOLD']  ?? 0.80);
             $sonnetThreshold = (float) ($_ENV['SONNET_CONFIDENCE_THRESHOLD'] ?? 0.70);
+            // Modelli e livello di ragionamento: impostazioni > .env > predefiniti
+            $ai = [
+                'ai_model_fast'  => ($_ENV['CLAUDE_MODEL_FAST'] ?? '') ?: ClaudeService::DEFAULT_MODEL_FAST,
+                'ai_model_deep'  => ($_ENV['CLAUDE_MODEL_DEEP'] ?? '') ?: ClaudeService::DEFAULT_MODEL_DEEP,
+                'ai_effort_fast' => 'medium',
+                'ai_effort_deep' => 'medium',
+            ];
+            try {
+                foreach (\Illuminate\Database\Capsule\Manager::table('app_settings')
+                    ->whereIn('key', array_keys($ai))->pluck('value', 'key') as $k => $v) {
+                    if (trim((string) $v) !== '') $ai[$k] = trim((string) $v);
+                }
+            } catch (\Throwable) { /* tabella non ancora migrata */ }
             try {
                 $h = \Illuminate\Database\Capsule\Manager::table('app_settings')
                     ->where('key', 'haiku_confidence_threshold')->value('value');
@@ -67,7 +80,12 @@ return function (ContainerBuilder $builder) {
                 haikuThreshold:  $haikuThreshold,
                 sonnetThreshold: $sonnetThreshold,
                 license:         $c->get(LicenseService::class),
+                logger:          $c->get(Logger::class),
                 usage:           new ApiUsageService($c->get(Logger::class)),
+                modelFast:       $ai['ai_model_fast'],
+                modelDeep:       $ai['ai_model_deep'],
+                effortFast:      $ai['ai_effort_fast'],
+                effortDeep:      $ai['ai_effort_deep'],
             );
         },
 

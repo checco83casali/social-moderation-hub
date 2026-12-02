@@ -11,6 +11,11 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Modelli AI e ragionamento in Impostazioni → AI** (tutte le licenze) — si possono scegliere il modello veloce e quello
+  approfondito (vuoto = predefinito, oppure `CLAUDE_MODEL_FAST` / `CLAUDE_MODEL_DEEP` nel `.env`) e il livello di
+  ragionamento (basso / medio / alto) per i modelli 5.x. I modelli predefiniti non cambiano; “medio” è il valore
+  consigliato dopo una prova a confronto tra Haiku 5.5 / Sonnet 5.5 e Haiku 4.5 / Sonnet 4.6. Il listino per la stima dei
+  costi ora comprende i modelli 5.5.
 - **Costi AI stimati** — ogni risposta dell'API Anthropic registra token, ricerche web e costo stimato (tabella
   `api_usage`, migrazione 015; nessun testo né dato personale). Riepilogo degli ultimi 30 giorni per funzione in
   Impostazioni → AI (solo admin, `GET /api/usage/costs`). Opzione, spenta di default, per mostrare sulla pagina
@@ -117,6 +122,9 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 - I badge della barra laterale scompaiono quando il conteggio è 0.
 
 ### Fixed
+- **Modelli che ragionano prima di rispondere** — la risposta veniva letta dal solo primo blocco: un blocco `thinking`
+  iniziale dava una risposta vuota e il commento finiva in coda umana. Ora i blocchi di testo sono raccolti per tipo,
+  una risposta senza testo o troncata da `max_tokens` finisce nel log e `ClaudeService` riceve finalmente il logger.
 - **Rumore nel log di Apache** — le chiavi OAuth facoltative assenti dal `.env` (Google, Microsoft) non generano più
   un avviso "Undefined array key" a ogni richiesta; un provider senza chiavi resta disattivato, come prima.
 - **Conservazione: commenti nascosti e rimossi** — il loro contenuto (e il testo libero del log di moderazione

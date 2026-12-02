@@ -81,6 +81,8 @@ async function loadSettings() {
     if (replyPanel) replyPanel.style.display = isAdmin ? 'block' : 'none';
     if (gdprPanel)  gdprPanel.style.display  = isAdmin ? 'block' : 'none';
     if (gdprPanel && isAdmin) loadGdprAuditLog();
+    const modelPanel = document.getElementById('ai-model-panel');
+    if (modelPanel) modelPanel.style.display = isAdmin ? 'block' : 'none';
     const costPanel = document.getElementById('ai-cost-panel');
     if (costPanel) costPanel.style.display = isAdmin ? 'block' : 'none';
     const brandingPanel = document.getElementById('branding-panel');
@@ -123,6 +125,14 @@ async function loadSettings() {
       const violRetEl = document.getElementById('set-violation-retention-days');
       if (violRetEl) violRetEl.value = parseInt(d.violation_retention_days ?? 0, 10);
       loadRetentionStatus();
+
+      // Modelli e ragionamento AI
+      const mf = document.getElementById('set-model-fast'), md = document.getElementById('set-model-deep');
+      if (mf) { mf.value = d.ai_model_fast || ''; mf.placeholder = d.ai_model_fast_default || 'predefinito'; }
+      if (md) { md.value = d.ai_model_deep || ''; md.placeholder = d.ai_model_deep_default || 'predefinito'; }
+      const ef = document.getElementById('set-effort-fast'), ed = document.getElementById('set-effort-deep');
+      if (ef) ef.value = d.ai_effort_fast || 'medium';
+      if (ed) ed.value = d.ai_effort_deep || 'medium';
 
       // Costi AI stimati
       const costEl = document.getElementById('set-public-cost-enabled');
@@ -434,6 +444,10 @@ async function saveSettings() {
       reason_max_words:              reasonMaxWords,
       removal_reply_enabled:         replyEnabled,
       public_cost_enabled:           document.getElementById('set-public-cost-enabled')?.checked ?? false,
+      ai_model_fast:                 document.getElementById('set-model-fast')?.value.trim() ?? '',
+      ai_model_deep:                 document.getElementById('set-model-deep')?.value.trim() ?? '',
+      ai_effort_fast:                document.getElementById('set-effort-fast')?.value ?? 'medium',
+      ai_effort_deep:                document.getElementById('set-effort-deep')?.value ?? 'medium',
       ban_level_1_hours:             banL1Hours,
       ban_level_2_days:              banL2Days,
       ban_level_3_days:              banL3Days,
