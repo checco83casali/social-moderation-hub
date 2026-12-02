@@ -721,16 +721,16 @@
             <div class="policy-form">
               <div class="form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
                 <div>
-                  <label for="set-model-fast">Modello veloce (primo passaggio)</label>
-                  <input type="text" id="set-model-fast" list="ai-model-list" placeholder="predefinito" autocomplete="off" spellcheck="false">
-                  <label for="set-effort-fast" style="margin-top:8px">Ragionamento</label>
-                  <select id="set-effort-fast"><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option></select>
+                  <label class="form-label" for="set-model-fast">Modello veloce (primo passaggio)</label>
+                  <input type="text" class="form-input" style="width:100%;box-sizing:border-box" id="set-model-fast" list="ai-model-list" placeholder="predefinito" autocomplete="off" spellcheck="false">
+                  <label class="form-label" for="set-effort-fast" style="margin-top:14px">Ragionamento</label>
+                  <select class="form-input" id="set-effort-fast" style="width:100%;box-sizing:border-box"><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option></select>
                 </div>
                 <div>
-                  <label for="set-model-deep">Modello approfondito (dubbi, fact-check)</label>
-                  <input type="text" id="set-model-deep" list="ai-model-list" placeholder="predefinito" autocomplete="off" spellcheck="false">
-                  <label for="set-effort-deep" style="margin-top:8px">Ragionamento</label>
-                  <select id="set-effort-deep"><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option></select>
+                  <label class="form-label" for="set-model-deep">Modello approfondito (dubbi, fact-check)</label>
+                  <input type="text" class="form-input" style="width:100%;box-sizing:border-box" id="set-model-deep" list="ai-model-list" placeholder="predefinito" autocomplete="off" spellcheck="false">
+                  <label class="form-label" for="set-effort-deep" style="margin-top:14px">Ragionamento</label>
+                  <select class="form-input" id="set-effort-deep" style="width:100%;box-sizing:border-box"><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option></select>
                 </div>
               </div>
               <datalist id="ai-model-list">
