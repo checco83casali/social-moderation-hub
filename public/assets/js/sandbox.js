@@ -90,6 +90,14 @@ async function runSandbox() {
   renderSandbox();
 }
 
+// Riporta post e commento di una prova nel modulo, per modificarli e rilanciare
+function reuseSandbox(item) {
+  sbEl('sb-post').value    = item.post;
+  sbEl('sb-comment').value = item.comment;
+  sbEl('sb-comment').focus();
+  sbEl('sb-comment').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 function clearSandbox() {
   sandboxHistory = [];
   renderSandbox();
@@ -103,6 +111,7 @@ function sbOutcome(d) {
 function sbResultNode(item) {
   const node = sbClone('sb-tpl-result');
   sbSet(node, 'comment', item.comment);
+  sbField(node, 'reuse').addEventListener('click', () => reuseSandbox(item));
   const rows = ['outcome-row', 'ai-meta', 'categories', 'reason-row', 'public-row', 'fc-row', 'wb-row', 'fb-row', 'ctx-note', 'cost', 'calls-table'];
 
   if (item.error) {
