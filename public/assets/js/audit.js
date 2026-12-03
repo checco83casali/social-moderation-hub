@@ -17,6 +17,7 @@ const AUDIT_ACTIONS = {
   'ai_training.stop':    { label: 'Training AI fermato',  tone: ''     },
   'ai_training.note':    { label: 'Nota di addestramento', tone: ''    },
   'ai_training.analysis':{ label: 'Proposta di prompt generata', tone: 'ok' },
+  'sandbox.run':         { label: 'Test della moderazione', tone: ''     },
 };
 const AUDIT_ROLES = { admin: 'Admin', supervisor: 'Supervisore', moderator: 'Moderatore' };
 const AUDIT_STATUS = {

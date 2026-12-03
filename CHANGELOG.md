@@ -11,6 +11,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Moderation test (Enterprise, admin only)** — new "Test" screen before Settings: enter a fictitious post and comment and watch them go through the real moderation pipeline with the global settings (models, thresholds, active prompt, fact-check, whataboutism, post context). The result shows the decision, drafts, verified sources, the Facebook actions that *would* run (hide, reply, delete) and the cost. Nothing is saved or published: database writes run in a transaction that is always rolled back, Facebook is simulated and push notifications are off; only the API usage is kept (the cost is real). Feature key `sandbox`; licenses with `prompt_stats` get it too.
 - **AI models and reasoning in Settings → AI** (all licenses) — the fast and the deep model can be chosen (empty = default,
   or `CLAUDE_MODEL_FAST` / `CLAUDE_MODEL_DEEP` in `.env`) with a reasoning level (low / medium / high) for 5.x models (high adds token headroom so replies are not cut).
   Default models are unchanged; "medium" is recommended after a side-by-side test of Haiku 5.5 / Sonnet 5.5 against

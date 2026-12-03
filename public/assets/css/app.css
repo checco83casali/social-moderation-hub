@@ -939,3 +939,29 @@ body.sidebar-open #mobile-menu-btn { display: none !important; }
 .ctx-time { margin-left: auto; font-size: 11px; color: var(--muted); }
 .ctx-text { font-size: 12.5px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
 .ctx-foot { margin-top: 8px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+/* ── Test della moderazione (sezione Enterprise) ─────────────────────────── */
+.sb-wrap        { max-width: 900px; }
+.sb-hidden      { display: none; }
+.sb-help        { margin-top: 0; }
+.sb-hint        { margin-top: 4px; }
+.sb-field       { width: 100%; box-sizing: border-box; resize: vertical; }
+.sb-label-gap   { margin-top: 14px; }
+.sb-actions     { margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.sb-status      { font-size: 12.5px; color: var(--muted); }
+.sb-results     { margin-top: 16px; }
+.sb-comment     { font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sb-row         { margin-top: 8px; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.sb-row--meta   { margin-top: 4px; color: var(--muted); }
+.sb-error       { color: var(--danger); }
+.sb-box         { background: var(--bg-hover); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sb-muted       { color: var(--muted); }
+.sb-chip        { display: inline-block; font-size: 11.5px; padding: 1px 8px; margin: 0 4px 4px 0; border: 1px solid var(--border); border-radius: 99px; color: var(--muted); }
+.sb-calls       { width: 100%; font-size: 12px; border-collapse: collapse; margin-top: 4px; }
+.sb-calls th    { text-align: left; font-weight: 500; color: var(--muted); }
+.sb-calls td, .sb-calls th { padding: 3px 6px; border-bottom: 1px solid var(--border); }
+.sb-wall        { max-width: 480px; margin: 60px auto; text-align: center; padding: 40px 32px; background: var(--bg-card); border: 1px solid rgba(99,102,241,.25); border-radius: var(--radius-lg); }
+.sb-wall-icon   { width: 40px; height: 40px; color: var(--accent); margin-bottom: 16px; }
+.sb-wall-title  { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.sb-wall-text   { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 24px; }
+.nav-tag        { display: none; font-size: 9px; font-weight: 600; padding: 1px 6px; border-radius: 10px; background: rgba(99,102,241,.2); color: var(--accent); margin-left: auto; flex-shrink: 0; }

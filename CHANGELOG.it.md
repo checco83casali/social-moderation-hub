@@ -11,6 +11,7 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Test della moderazione (Enterprise, solo admin)** — nuova schermata “Test” prima delle Impostazioni: si inseriscono un post e un commento fittizi e attraversano la vera moderazione con le impostazioni globali (modelli, soglie, prompt attivo, fact-check, whataboutism, contesto del post). Il risultato mostra decisione, bozze, fonti verificate, le azioni su Facebook che *verrebbero* eseguite (nascondi, rispondi, elimina) e il costo. Non viene salvato né pubblicato nulla: le scritture sul database avvengono in una transazione sempre annullata, Facebook è simulato e le notifiche push sono spente; si conservano solo i consumi dell'API (il costo è reale). Funzione `sandbox`; la ottengono anche le licenze con `prompt_stats`.
 - **Modelli AI e ragionamento in Impostazioni → AI** (tutte le licenze) — si possono scegliere il modello veloce e quello
   approfondito (vuoto = predefinito, oppure `CLAUDE_MODEL_FAST` / `CLAUDE_MODEL_DEEP` nel `.env`) e il livello di
   ragionamento (basso / medio / alto) per i modelli 5.x (con “alto” il margine di token cresce, per non troncare le risposte). I modelli predefiniti non cambiano; “medio” è il valore

@@ -30,6 +30,7 @@ document.querySelectorAll('.nav-item[data-screen]').forEach(item => {
       'hidden-comments':  'Commenti nascosti',
       'approved-comments':'Commenti approvati',
       mentions:           'Menzioni',
+      sandbox:            'Test della moderazione',
       settings:           'Impostazioni',
       appeals:            'Ricorsi',
       audit:              'Registro audit',
@@ -45,6 +46,7 @@ document.querySelectorAll('.nav-item[data-screen]').forEach(item => {
     if (sc === 'hidden-comments')   loadHiddenComments();
     if (sc === 'approved-comments') loadApprovedComments();
     if (sc === 'mentions')          loadMentions();
+    if (sc === 'sandbox')           initSandbox();
     if (sc === 'settings')          loadSettings();
     if (sc === 'appeals')           loadAppeals();
     if (sc === 'audit')             loadAudit();
@@ -69,6 +71,7 @@ async function initApp() {
     if (currentUserRole === 'admin') {
       document.getElementById('nav-settings').style.display = 'flex';
       document.getElementById('nav-audit').style.display    = 'flex';
+      document.getElementById('nav-sandbox').style.display  = 'flex';
       const menuUsers = document.getElementById('menu-manage-users');
       if (menuUsers) menuUsers.style.display = 'flex';
       const dp = document.getElementById('dev-mode-panel');
@@ -113,6 +116,11 @@ async function initApp() {
       const hasMentions = features.includes('mentions') || features.includes('prompt_stats');
       const menBadge = document.getElementById('nav-mentions-pro-badge');
       if (menBadge) menBadge.style.display = hasMentions ? 'none' : 'inline-block';
+      // Test della moderazione: Enterprise (come LicenseService::canUseSandbox())
+      const hasSandbox = features.includes('sandbox') || features.includes('prompt_stats');
+      const sbBadge = document.getElementById('nav-sandbox-pro-badge');
+      if (sbBadge) sbBadge.style.display = hasSandbox ? 'none' : 'inline-block';
+      setSandboxLicensed(hasSandbox);
     } catch(e) {}
 
   } catch (e) {}

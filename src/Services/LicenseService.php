@@ -56,6 +56,9 @@ use Monolog\Logger;
  *   mentions            — read-only "Menzioni" list: comments tagging a connected page under
  *                         posts of OTHER pages (not moderable with the page token). Enterprise
  *                         tier: licenses with `prompt_stats` get it too — see canViewMentions().
+ *   sandbox             — "Test" screen: a fictitious post + comment goes through the real moderation
+ *                         pipeline and the outcome is shown, nothing is saved or published. Admin-only.
+ *                         Enterprise tier: licenses with `prompt_stats` get it too — see canUseSandbox().
  *   post_context        — at the first comment on a post Haiku summarises the post (text,
  *                         shared link, image); the summary is sent to the AI with every
  *                         comment of that post. Admin toggle: app_settings.post_context_enabled.
@@ -120,6 +123,7 @@ class LicenseService
         'edit_recheck',
         'prompt_stats',
         'mentions',
+        'sandbox',
     ];
 
     /** Human-readable labels for display in the license panel (server-side only). */
@@ -139,6 +143,7 @@ class LicenseService
         'edit_recheck'        => 'Rianalisi commenti modificati',
         'prompt_stats'        => 'Utilizzo ed efficacia del prompt',
         'mentions'            => 'Menzioni su altre pagine',
+        'sandbox'             => 'Test della moderazione',
     ];
 
     // ── State ────────────────────────────────────────────────────────
@@ -227,6 +232,15 @@ class LicenseService
     public function canViewMentions(): bool
     {
         return $this->hasFeature('mentions') || $this->hasFeature('prompt_stats');
+    }
+
+    /**
+     * Sezione Test della moderazione (Enterprise): licenza `sandbox`, oppure qualsiasi licenza
+     * Enterprise (`prompt_stats`), così le licenze già emesse la ottengono senza aspettare il server.
+     */
+    public function canUseSandbox(): bool
+    {
+        return $this->hasFeature('sandbox') || $this->hasFeature('prompt_stats');
     }
 
     /**

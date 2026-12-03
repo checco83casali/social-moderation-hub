@@ -269,6 +269,33 @@ Disconnect page (soft delete, data preserved).
 
 ---
 
+## Moderation test
+
+### POST `/api/sandbox/moderate` *(admin only; Enterprise: `sandbox` or `prompt_stats`)*
+Runs a fictitious comment (and optional post text) through the real moderation pipeline with the global
+settings. Nothing is persisted or published: database writes run in a transaction that is always rolled
+back, Facebook calls are simulated and push notifications are off. Only the API usage (`api_usage`) is
+kept, because the AI calls are real. Body: `post` (optional, max 3000 chars, used as post context when
+that feature is on) and `comment` (max 4000 chars). Errors: `403` (not admin, or `{"feature": "sandbox"}`
+without the license), `422` (empty/too long text, or no connected page), `500` (the run failed).
+
+```json
+{
+  "action": "fact_check_queued_human", "action_detail": {"reason": "…"}, "comment_status": "escalated_human",
+  "post_context_used": true,
+  "ai": {"stage": "haiku", "decision": "approve", "confidence": 0.93, "reason": "…", "public_reason": null,
+         "categories": [], "severity": null, "model": "claude-haiku-5-5",
+         "fact_check": {"suggested": true, "draft": "…", "confidence": 0.8, "sources": []},
+         "whataboutism": {"suggested": false, "draft": null, "confidence": null}},
+  "facebook": [{"type": "hide"}, {"type": "reply", "text": "…"}],
+  "calls": [{"type": "moderation_fast", "model": "claude-haiku-5-5", "in": 1200, "out": 150, "searches": 0, "cost": 0.00195}],
+  "cost_usd": 0.00195, "duration_ms": 2400
+}
+```
+`facebook` lists the actions that *would* have changed the page (`hide`, `unhide`, `delete`, `reply`).
+
+---
+
 ## Mentions
 
 ### GET `/api/mentions` *(Enterprise: `mentions` or `prompt_stats`)*

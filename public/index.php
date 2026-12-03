@@ -7,6 +7,7 @@ use ModerationHub\Controllers\AuthController;
 use ModerationHub\Controllers\LicenseController;
 use ModerationHub\Controllers\ModerationController;
 use ModerationHub\Controllers\PagesController;
+use ModerationHub\Controllers\SandboxController;
 use ModerationHub\Controllers\PolicyController;
 use ModerationHub\Controllers\PolicyStatsController;
 use ModerationHub\Controllers\UsageController;
@@ -311,6 +312,9 @@ $app->group('/api', function ($group) {
 
     // Menzioni su post di altre pagine (Enterprise, sola lettura)
     $group->get('/mentions',                   [ModerationController::class, 'mentions']);
+
+    // Test della moderazione (Enterprise, solo admin): post e commento fittizi nella pipeline vera, senza effetti
+    $group->post('/sandbox/moderate',          [SandboxController::class, 'moderate']);
 
     // Appeals
     $group->get('/appeals',                    [ModerationController::class, 'appealQueue']);

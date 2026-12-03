@@ -26,6 +26,9 @@ final class PushService
     private static array $excerpts = [];
     private static bool $hooked = false;
 
+    /** Sezione Test (Enterprise): niente notifiche per le prove. */
+    private static bool $suppressed = false;
+
     /** @var list<array{host:string,status:int}> esito dell'ultimo invio, per la diagnostica */
     private array $lastStatuses = [];
 
@@ -41,8 +44,16 @@ final class PushService
      * Accoda la notifica e la invia a risposta già consegnata: il webhook di Meta
      * deve rispondere subito e non aspettare i push service dei browser.
      */
+    public static function suppress(bool $on): void
+    {
+        self::$suppressed = $on;
+    }
+
     public static function notifyLater(string $kind, ?string $text = null): void
     {
+        if (self::$suppressed) {
+            return;
+        }
         self::$pending[$kind] = true;
         if ($text !== null && trim($text) !== '') {
             self::$excerpts[$kind] = $text;

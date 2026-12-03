@@ -7,7 +7,7 @@
 // Strategia: network-first con ripiego sulla cache. Quando sei online ottieni
 // sempre l'ultima versione appena deployata (nessuno sfasamento tra HTML e JS);
 // offline l'app si apre comunque e mostra lo stato "Offline".
-const VERSION = 'mh-v34';
+const VERSION = 'mh-v35';
 const SHELL_CACHE = `${VERSION}-shell`;
 const FONT_CACHE  = `${VERSION}-fonts`;
 
@@ -25,6 +25,7 @@ const SHELL = [
   '/assets/js/settings.js',
   '/assets/js/gdpr.js',
   '/assets/js/audit.js',
+  '/assets/js/sandbox.js',
   '/assets/js/app.js',
   '/assets/js/pwa.js',
   '/assets/js/branding.js',

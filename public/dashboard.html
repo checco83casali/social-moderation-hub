@@ -77,6 +77,7 @@
       <div class="nav-item" data-screen="pages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>Pagine Facebook</div>
       <div class="nav-item" data-screen="policy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Prompt AI</div>
       <div class="nav-item" data-screen="audit" id="nav-audit" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>Registro audit<span id="nav-audit-pro-badge" style="display:none;font-size:9px;font-weight:600;padding:1px 6px;border-radius:10px;background:rgba(99,102,241,.2);color:var(--accent);margin-left:auto;flex-shrink:0">PRO</span></div>
+      <div class="nav-item" data-screen="sandbox" id="nav-sandbox" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a2 2 0 001.8 3h11.4a2 2 0 001.8-3L14 9.5V3"/><line x1="7.5" y1="15" x2="16.5" y2="15"/></svg>Test<span class="nav-tag" id="nav-sandbox-pro-badge">ENT</span></div>
       <div class="nav-item" data-screen="settings" id="nav-settings" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Impostazioni</div>
     </div>
   </nav>
@@ -1373,6 +1374,66 @@
       </div>
     </div>
 
+    <!-- ── Test della moderazione (Enterprise, solo admin) ─────────────── -->
+    <div class="screen" id="screen-sandbox">
+      <div id="sandbox-content" class="sb-wrap">
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">🧪 Test della moderazione</div></div>
+          <div class="policy-form">
+            <p class="whd-help sb-help">
+              Inserisci un post e un commento fittizi: attraversano la moderazione vera, con le impostazioni globali
+              (modelli, soglie, prompt attivo, fact-check e whataboutism), e vedi l'esito come in produzione.
+              <strong>Non viene salvato né pubblicato nulla</strong>: niente commento nel database, niente azioni su Facebook, niente notifiche.
+              Le chiamate all'AI sono reali e finiscono nei costi AI.
+            </p>
+            <label class="form-label" for="sb-post">Post (testo o riassunto — diventa il contesto del post)</label>
+            <textarea class="form-input sb-field" id="sb-post" rows="4" maxlength="3000" placeholder="Es.: Articolo sul bilancio dei morti civili a Gaza secondo l'ONU…"></textarea>
+            <div class="whd-help sb-hint">Il contesto del post viene usato solo se la funzione “Contesto del post” è attiva nelle Impostazioni, come in produzione.</div>
+            <label class="form-label sb-label-gap" for="sb-comment">Commento</label>
+            <textarea class="form-input sb-field" id="sb-comment" rows="3" maxlength="4000" placeholder="Scrivi il commento da provare (Ctrl/Cmd + Invio per inviare)"></textarea>
+            <div class="sb-actions">
+              <button class="btn-primary" id="sb-run" type="button">Modera</button>
+              <button class="panel-action" id="sb-clear" type="button">Svuota risultati</button>
+              <span class="sb-status" id="sb-status"></span>
+            </div>
+          </div>
+        </div>
+        <div class="panel sb-results sb-hidden" id="sb-results-panel">
+          <div class="panel-head"><div class="panel-title">Risultati</div></div>
+          <div id="sb-results"></div>
+        </div>
+      </div>
+      <div id="sandbox-upgrade-wall" class="sb-wall sb-hidden">
+        <svg class="sb-wall-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        <div class="sb-wall-title">Funzionalità Enterprise</div>
+        <div class="sb-wall-text">Il <strong>Test della moderazione</strong> (post e commento fittizi nella pipeline vera) è incluso nella licenza Enterprise.</div>
+        <button class="btn-primary" type="button" id="sb-wall-btn">Attiva licenza →</button>
+      </div>
+
+      <!-- Modelli del risultato: la logica (sandbox.js) li clona e riempie solo i testi -->
+      <template id="sb-tpl-result">
+        <div class="bc-item">
+          <div class="bc-content sb-comment" data-f="comment"></div>
+          <div class="sb-row sb-error sb-hidden" data-f="error"></div>
+          <div class="sb-row" data-f="outcome-row"><b>Esito in produzione:</b> <span data-f="outcome"></span> <span class="sb-muted" data-f="detail"></span></div>
+          <div class="sb-row sb-row--meta" data-f="ai-meta"></div>
+          <div class="sb-row" data-f="categories"></div>
+          <div class="sb-row" data-f="reason-row"><b>Motivazione AI:</b> <span data-f="reason"></span></div>
+          <div class="sb-row" data-f="public-row"><b>Motivo pubblico:</b> <span data-f="public"></span></div>
+          <div class="sb-row" data-f="fc-row"><b>Bozza fact-check</b> <span class="sb-muted" data-f="fc-conf"></span><div class="sb-box" data-f="fc-draft"></div><div class="sb-muted" data-f="fc-sources"></div></div>
+          <div class="sb-row" data-f="wb-row"><b>Bozza whataboutism</b> <span class="sb-muted" data-f="wb-conf"></span><div class="sb-box" data-f="wb-draft"></div></div>
+          <div class="sb-row" data-f="fb-row"><b>Su Facebook (simulato):</b><div data-f="fb-list"></div></div>
+          <div class="sb-row sb-muted" data-f="ctx-note">Il contesto del post non è stato usato: la funzione “Contesto del post” non è attiva.</div>
+          <div class="sb-row sb-muted" data-f="cost"></div>
+          <table class="sb-calls" data-f="calls-table"><thead><tr><th>chiamata</th><th>modello</th><th>in</th><th>out</th><th>costo</th></tr></thead><tbody data-f="calls"></tbody></table>
+        </div>
+      </template>
+      <template id="sb-tpl-chip"><span class="sb-chip"></span></template>
+      <template id="sb-tpl-link"><a target="_blank" rel="noopener"></a></template>
+      <template id="sb-tpl-fb"><div data-f="fb-item"><span data-f="fb-text"></span><div class="sb-box sb-hidden" data-f="fb-reply"></div></div></template>
+      <template id="sb-tpl-call"><tr><td data-f="type"></td><td data-f="model"></td><td data-f="in"></td><td data-f="out"></td><td data-f="cost"></td></tr></template>
+    </div>
+
   </div><!-- /content -->
 </div><!-- /main -->
 
@@ -1717,6 +1778,7 @@
 <script src="assets/js/branding.js"></script>
 <script src="assets/js/webhook-debug.js"></script>
 <script src="assets/js/audit.js"></script>
+<script src="assets/js/sandbox.js"></script>
 <script src="assets/js/app.js"></script>
 <script src="assets/js/pwa.js"></script>
 
