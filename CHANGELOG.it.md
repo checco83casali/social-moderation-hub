@@ -122,6 +122,9 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 - I badge della barra laterale scompaiono quando il conteggio è 0.
 
 ### Fixed
+- **Fact-check: la ricerca web è il giudizio decisivo** — prima dell'auto-pubblicazione la ricerca deve confermare che il claim è falso (esito `refuted`); la prima valutazione usa solo la memoria del modello e può sbagliare sui fatti recenti. Se la ricerca trova il claim corretto o inconcludente, la bozza va in coda umana. Le fonti possono correggere la bozza.
+- **Fact-check: whitelist delle fonti** — i risultati di ricerca di tutti i turni del ciclo alimentano la whitelist degli URL e, senza risultati, nessuna fonte viene accettata (prima il filtro veniva saltato). Le pagine delle fonti si scaricano solo da indirizzi pubblici (bloccati gli intervalli privati e i redirect verso di essi).
+- **Whataboutism: la verifica a freddo riceve il riassunto del post** — la deviazione si giudica rispetto all'argomento del post.
 - **Modelli che ragionano prima di rispondere** — la risposta veniva letta dal solo primo blocco: un blocco `thinking`
   iniziale dava una risposta vuota e il commento finiva in coda umana. Ora i blocchi di testo sono raccolti per tipo,
   una risposta senza testo o troncata da `max_tokens` finisce nel log e `ClaudeService` riceve finalmente il logger.

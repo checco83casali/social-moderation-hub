@@ -97,6 +97,9 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - Sidebar badges hidden when the count is 0.
 
 ### Fixed
+- **Fact-check: the web search is now the deciding judgment** — before auto-publishing, the search must confirm the claim is false (verdict `refuted`); the first assessment only uses the model's memory and may be wrong on recent facts. If the search finds the claim accurate or inconclusive, the draft goes to the human queue. Sources can revise the draft.
+- **Fact-check: source whitelist** — search results from every turn of the search loop now feed the URL whitelist, and with no results no source is accepted (previously the filter was skipped). Source pages are only downloaded from public addresses (private ranges and redirects to them are blocked).
+- **Whataboutism: the cold verification now receives the post summary** — a deflection is judged against the post topic.
 - **Models that reason before answering** — the reply was read from the first content block only, so a leading `thinking`
   block produced an empty answer and sent the comment to the human queue. Text blocks are now collected by type, a
   reply with no text or cut by `max_tokens` is logged, and `ClaudeService` finally receives the logger.

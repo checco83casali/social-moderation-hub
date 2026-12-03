@@ -598,22 +598,31 @@ WBASSESS;
      * FASE B del whataboutism — verifica fredda (parità architetturale con
      * groundFactCheck, ma senza web search: per il whataboutism non esistono
      * "fonti" da cercare). Una seconda istanza Sonnet a contesto pulito rilegge
-     * SOLO il commento e conferma sì/no se si tratta di whataboutism. È il
-     * gate aggiuntivo per l'auto-publish: serve a evitare che la prima call
-     * confermi sé stessa.
+     * il commento (più il riassunto del post, se disponibile) e conferma sì/no
+     * se si tratta di whataboutism. È il gate aggiuntivo per l'auto-publish:
+     * serve a evitare che la prima call confermi sé stessa. Il contesto del post
+     * è essenziale: una deviazione si giudica rispetto all'argomento del post.
      *
+     * @param ?string $postContext Riassunto del post (PostContextService), null se assente
      * @return bool true se confermato, false altrimenti
      */
-    public function verifyWhataboutism(string $commentText): bool
+    public function verifyWhataboutism(string $commentText, ?string $postContext = null): bool
     {
         $system = <<<'WBVERIFY'
-You are a strict editorial reviewer. Given ONLY a user comment, decide if it is clearly an instance of whataboutism: a rhetorical deflection that pivots from the discussion topic to an unrelated grievance ("e allora le foibe?", "ma X ha fatto peggio?", "perché non parlate di Y?").
+You are a strict editorial reviewer. Given a user comment, decide if it is clearly an instance of whataboutism: a rhetorical deflection that pivots from the discussion topic to an unrelated grievance ("e allora le foibe?", "ma X ha fatto peggio?", "perché non parlate di Y?").
 
 Be conservative: only confirm when the pivot is unambiguous. On-topic disagreement, good-faith parallels, and pure insults are NOT whataboutism.
 
 Respond ONLY with valid JSON, no markdown fences:
 {"is_whataboutism": true | false}
 WBVERIFY;
+        $system .= self::POST_CONTEXT_RULE;
+        if ($postContext !== null && trim($postContext) !== '') {
+            $system .= "\nWhen a POST CONTEXT is given, a pivot counts only if the comment really leaves the topic of that post; a comparison that is relevant to the post is NOT whataboutism.";
+        }
+        $userMsg = ($postContext !== null && trim($postContext) !== '')
+            ? "POST CONTEXT (summary of the post the comment was written under — background only):\n{$postContext}\n\nComment to review:\n\n\"{$commentText}\""
+            : "Comment to review:\n\n\"{$commentText}\"";
 
         try {
             $response = $this->http->post(self::API_URL, [
@@ -628,7 +637,7 @@ WBVERIFY;
                     'system'     => $system,
                     'messages'   => [[
                         'role'    => 'user',
-                        'content' => "Comment to review:\n\n\"{$commentText}\"",
+                        'content' => $userMsg,
                     ]],
                 ],
             ]);
@@ -649,30 +658,47 @@ WBVERIFY;
 
     /**
      * FASE B del fact-check — web search server-side (costosa, eseguita SOLO dopo
-     * il gating sulla confidenza). Data la coppia claim + bozza, cerca sul web
-     * fonti reali a sostegno della correzione e ritorna SOLO URL effettivamente
-     * presenti tra i risultati di ricerca (niente URL inventate/alterate). La
-     * verifica di pertinenza vera e propria avviene poi in verifyAndFilterSources().
+     * il gating sulla confidenza). La valutazione precedente (callClaudeFactCheck)
+     * si basa solo sulla memoria del modello e può sbagliare, soprattutto su fatti
+     * recenti: qui la RICERCA è il giudizio decisivo. Il modello cerca sul web,
+     * decide se il claim è confutato dai risultati e, se serve, corregge la bozza.
+     * Ritorna SOLO URL effettivamente presenti tra i risultati di ricerca (niente
+     * URL inventate/alterate); la pertinenza è poi controllata da verifyAndFilterSources().
      *
-     * @return list<array{title:string,url:string,summary:string}>
+     * verdict: 'refuted' (claim smentito dalle fonti) | 'confirmed' (claim corretto o
+     * sostanzialmente corretto) | 'unclear' (prove insufficienti/contrastanti, o ricerca
+     * fallita). Solo 'refuted' consente l'auto-pubblicazione; le fonti sono restituite
+     * solo in quel caso.
+     *
+     * @return array{verdict:string, sources:list<array{title:string,url:string,summary:string}>, draft:?string}
      */
     public function groundFactCheck(string $claim, string $draft): array
     {
-        $tools  = [['type' => 'web_search_20260209', 'name' => 'web_search', 'max_uses' => 5]];
-        $system = <<<'FCSOURCES'
-You find authoritative web sources. Given a user comment (the claim) and a drafted correction, USE the web_search tool to find 1-3 real, authoritative, currently-online sources that substantiate the correction (government sites, major outlets, scientific journals).
+        $unclear = ['verdict' => 'unclear', 'sources' => [], 'draft' => null];
+        $tools   = [['type' => 'web_search_20260209', 'name' => 'web_search', 'max_uses' => 5]];
+        $system  = <<<'FCSOURCES'
+You are a fact-checking researcher. Given a user comment (the claim) and a correction drafted from memory, USE the web_search tool to check the claim against current, authoritative sources (government sites, major outlets, scientific journals). The draft may be wrong or outdated: decide from the search results, never from the draft.
 Respond ONLY with valid JSON, no markdown fences:
-{"fact_check_sources": [{"title":"publication + title","url":"https://...","summary":"one sentence in Italian"}]}
-Only cite URLs that appear in the web_search results — never invent, guess, or modify a URL.
+{"verdict": "refuted" | "confirmed" | "unclear",
+ "fact_check_sources": [{"title":"publication + title","url":"https://...","summary":"one sentence in Italian"}],
+ "revised_draft": null | "ready-to-publish reply in Italian, max 3 sentences, neutral, as the page editor"}
+RULES:
+- refuted: the results clearly show the claim is inaccurate.
+- confirmed: the results show the claim is accurate or substantially accurate.
+- unclear: evidence is missing, conflicting, or the claim concerns very recent events the results do not cover. When in doubt, answer unclear.
+- fact_check_sources: 1-3 sources, ONLY when verdict is refuted; otherwise []. Only cite URLs that appear in the web_search results — never invent, guess, or modify a URL.
+- revised_draft: only if the drafted correction must be changed to match the sources (wrong figure, missing nuance); otherwise null. Never call the user a liar.
 FCSOURCES;
         $messages = [[
             'role'    => 'user',
-            'content' => "CLAIM:\n{$claim}\n\nDRAFTED CORRECTION:\n{$draft}\n\nFind sources that substantiate the correction.",
+            'content' => "CLAIM:\n{$claim}\n\nDRAFTED CORRECTION (from memory, unverified):\n{$draft}\n\nSearch the web and give your verdict.",
         ]];
 
         try {
-            // Loop per stop_reason=pause_turn (vedi sopra).
-            $body = null;
+            // Loop per stop_reason=pause_turn. I risultati di ricerca di TUTTI i turni
+            // alimentano la whitelist: i turni intermedi non compaiono nell'ultimo body.
+            $body     = null;
+            $realUrls = [];
             for ($turn = 0; $turn < 4; $turn++) {
                 $response = $this->http->post(self::API_URL, [
                     'headers' => [
@@ -690,40 +716,45 @@ FCSOURCES;
                 ]);
                 $body = json_decode((string) $response->getBody(), true);
                 $this->usage?->record('fact_check_sources', $this->modelDeep, $body);
+                foreach (($body['content'] ?? []) as $block) {
+                    if (($block['type'] ?? '') !== 'web_search_tool_result' || !is_array($block['content'] ?? null)) continue;
+                    foreach ($block['content'] as $r) {
+                        if (!empty($r['url'])) $realUrls[rtrim((string) $r['url'], '/')] = true;
+                    }
+                }
                 if (($body['stop_reason'] ?? '') !== 'pause_turn') break;
                 $messages[] = ['role' => 'assistant', 'content' => $body['content'] ?? []];
             }
 
-            // URL realmente restituite dalla ricerca (whitelist) + ultimo blocco text (JSON).
-            $realUrls = [];
-            $raw      = '{}';
+            // Ultimo blocco text = JSON finale.
+            $raw = '{}';
             foreach (($body['content'] ?? []) as $block) {
-                $type = $block['type'] ?? '';
-                if ($type === 'web_search_tool_result') {
-                    foreach (($block['content'] ?? []) as $r) {
-                        if (!empty($r['url'])) $realUrls[rtrim((string) $r['url'], '/')] = true;
-                    }
-                } elseif ($type === 'text' && isset($block['text'])) {
-                    $raw = $block['text'];
-                }
+                if (($block['type'] ?? '') === 'text' && isset($block['text'])) $raw = $block['text'];
             }
 
             $clean = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
             $data  = json_decode($clean, true);
-            if (!is_array($data)) return [];
+            if (!is_array($data)) return $unclear;
 
-            $sources = $this->sanitizeSources($data['fact_check_sources'] ?? []);
-            if (!empty($realUrls)) {
-                $sources = array_values(array_filter(
-                    $sources,
-                    fn($s) => isset($realUrls[rtrim($s['url'], '/')]),
-                ));
-            }
-            return $sources;
+            $verdict = strtolower(trim((string) ($data['verdict'] ?? '')));
+            if (!in_array($verdict, ['refuted', 'confirmed'], true)) return $unclear;
+            if ($verdict === 'confirmed') return ['verdict' => 'confirmed', 'sources' => [], 'draft' => null];
+
+            // refuted: serve almeno una URL realmente restituita dalla ricerca. Senza
+            // risultati di ricerca non c'è alcuna whitelist, quindi nessuna fonte è accettata.
+            $sources = array_values(array_filter(
+                $this->sanitizeSources($data['fact_check_sources'] ?? []),
+                fn($s) => isset($realUrls[rtrim($s['url'], '/')]),
+            ));
+
+            $revised = $data['revised_draft'] ?? null;
+            $revised = is_string($revised) && trim($revised) !== '' ? mb_substr(trim($revised), 0, 700) : null;
+
+            return ['verdict' => 'refuted', 'sources' => $sources, 'draft' => $revised];
 
         } catch (\Throwable $e) {
             $this->logger?->warning("Fact-check grounding (web search) failed: " . $e->getMessage());
-            return [];
+            return $unclear;
         }
     }
 
@@ -964,14 +995,35 @@ TRAIN;
     }
 
     /** Scarica una pagina e ne estrae il testo (HTML ripulito), stringa vuota se non leggibile. */
+    /** true se l'URL è https/http verso un host che si risolve SOLO a indirizzi pubblici (anti-SSRF). */
+    private function isPublicUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+        $host  = strtolower((string) ($parts['host'] ?? ''));
+        if (!in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true) || $host === '') return false;
+        $host = trim($host, '[]');
+        $ips  = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+        if ($ips === []) return false;
+        foreach ($ips as $ip) {
+            if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return false;
+        }
+        return true;
+    }
+
     private function fetchUrlText(string $url): string
     {
+        if (!$this->isPublicUrl($url)) return ''; // mai scaricare indirizzi interni/privati
         try {
             $resp = $this->http->get($url, [
                 'timeout'         => 8,
                 'connect_timeout' => 4,
                 'http_errors'     => false,
-                'allow_redirects' => true,
+                'allow_redirects' => [
+                    'max'         => 4,
+                    'on_redirect' => function ($req, $res, $uri) {
+                        if (!$this->isPublicUrl((string) $uri)) throw new \RuntimeException('redirect verso indirizzo non pubblico');
+                    },
+                ],
                 'headers'         => ['User-Agent' => 'ModerationHub/1.0 (+fact-check verifier)'],
             ]);
             if ($resp->getStatusCode() >= 400) return '';

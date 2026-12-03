@@ -833,6 +833,21 @@ class ModerationService
         DB::table('comments')->where('id', $commentId)->update(['appeal_token' => $appealToken]);
     }
 
+    /**
+     * Riassunto del post del commento (già in cache dopo la moderazione), null se assente/disattivato.
+     *
+     * @param array<string,mixed> $page
+     */
+    private function postContextForComment(int $commentId, array $page): ?string
+    {
+        try {
+            $postId = (string) (DB::table('comments')->where('id', $commentId)->value('platform_post_id') ?? '');
+            return $page !== [] ? $this->postContext->forPost($page, $postId) : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     private function approveComment(int $commentId, ModerationResult $result, array $page = [], array $socialUser = [], int $logId = 0): array
     {
         // ── Fact-check: bozza di risposta editoriale anti-disinformazione ──
@@ -855,13 +870,21 @@ class ModerationService
             //   Fase B: groundFactCheck (web search) → fonti reali candidate
             //   poi verifyAndFilterSources → tiene solo le esistenti+pertinenti
             //   (scarta URL inventate, soft-404 e pagine fuori tema).
+            //   La ricerca è il giudizio DECISIVO: la valutazione precedente usa solo la
+            //   memoria del modello. Auto-pubblica solo se la ricerca conferma che il claim
+            //   è smentito (verdict 'refuted'); la bozza può essere corretta dalle fonti.
             $verifiedSources = [];
+            $verdict         = null;
             if ($highConfidence) {
-                $claim      = (string) (DB::table('comments')->where('id', $commentId)->value('content') ?? '');
-                $candidates = $this->claude->groundFactCheck($claim, $result->factCheckDraft);
-                $verifiedSources = $this->claude->verifyAndFilterSources(
-                    $claim, $result->factCheckDraft, $candidates,
-                );
+                $claim     = (string) (DB::table('comments')->where('id', $commentId)->value('content') ?? '');
+                $grounding = $this->claude->groundFactCheck($claim, $result->factCheckDraft);
+                $verdict   = $grounding['verdict'];
+                if ($verdict === 'refuted') {
+                    if ($grounding['draft'] !== null) $result->factCheckDraft = $grounding['draft'];
+                    $verifiedSources = $this->claude->verifyAndFilterSources(
+                        $claim, $result->factCheckDraft, $grounding['sources'],
+                    );
+                }
             }
 
             if ($highConfidence && count($verifiedSources) >= 1) {
@@ -919,9 +942,11 @@ class ModerationService
                 DB::table('moderation_log')->where('id', $logId)->update(['final_action' => 'pending_human']);
             }
 
-            $reason = !$highConfidence
-                ? "confidenza {$result->factCheckConfidence} < soglia {$threshold}"
-                : 'nessuna fonte verificata (URL inesistenti, soft-404 o non pertinenti)';
+            $reason = match (true) {
+                !$highConfidence      => "confidenza {$result->factCheckConfidence} < soglia {$threshold}",
+                $verdict !== 'refuted' => "la ricerca web non conferma che il claim sia falso (esito: {$verdict})",
+                default               => 'nessuna fonte verificata (URL inesistenti, soft-404 o non pertinenti)',
+            };
             $this->logger?->info("Comment #{$commentId} → coda umana con bozza fact-check ({$reason})");
 
             return [
@@ -952,7 +977,7 @@ class ModerationService
             $verified = false;
             if ($highConfidence) {
                 $claim    = (string) (DB::table('comments')->where('id', $commentId)->value('content') ?? '');
-                $verified = $this->claude->verifyWhataboutism($claim);
+                $verified = $this->claude->verifyWhataboutism($claim, $this->postContextForComment($commentId, $page));
             }
 
             if ($highConfidence && $verified) {
