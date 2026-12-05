@@ -1,6 +1,48 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: bin/backfill-mentions.php
+
+		-
+			message: '#^Parameter \#2 \$timestamp of function date expects int\|null, int\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: bin/backfill-mentions.php
+
+		-
+			message: '#^Offset ''reason'' might not exist on array\{skipped\: bool, reason\?\: string, retention_days\?\: int, violation_retention_days\?\: int, cutoff\?\: string\|null, violation_cutoff\?\: string\|null, anonymised\?\: array\<string, int\>, started_at\?\: string, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: bin/retention-purge.php
+
+		-
+			message: '#^Offset ''skipped'' on array\{skipped\: bool, reason\?\: string, retention_days\?\: int, violation_retention_days\?\: int, cutoff\?\: string\|null, violation_cutoff\?\: string\|null, anonymised\?\: array\<string, int\>, started_at\?\: string, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: bin/retention-purge.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$content\.$#'
+			identifier: property.notFound
+			count: 1
+			path: public/appeal/index.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: public/appeal/index.php
+
+		-
+			message: '#^Function verifyToken\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: public/appeal/index.php
+
+		-
 			message: '#^Variable \$appUrl might not be defined\.$#'
 			identifier: variable.undefined
 			count: 7
@@ -85,10 +127,76 @@ parameters:
 			path: public/dpia.php
 
 		-
-			message: '#^Variable \$appealsAccept might not be defined\.$#'
-			identifier: variable.undefined
-			count: 4
-			path: public/lia.php
+			message: '#^Cannot call method fetchAll\(\) on PDOStatement\|false\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: public/install.php
+
+		-
+			message: '#^Comparison operation "\>\=" between int\<80100, 80599\> and 80100 is always true\.$#'
+			identifier: greaterOrEqual.alwaysTrue
+			count: 1
+			path: public/install.php
+
+		-
+			message: '#^Function buildEnv\(\) has parameter \$values with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: public/install.php
+
+		-
+			message: '#^Function buildEnv\(\) should return string but returns string\|false\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: public/install.php
+
+		-
+			message: '#^Function readExistingEnv\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: public/install.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: public/install.php
+
+		-
+			message: '#^Parameter \#1 \$string of function rtrim expects string, string\|false\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: public/install.php
+
+		-
+			message: '#^Parameter \#2 \$string of function explode expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: public/install.php
+
+		-
+			message: '#^Parameter \#2 \$subject of function preg_match expects string, string\|false\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: public/install.php
+
+		-
+			message: '#^Parameter \#3 \$subject of function preg_replace expects array\<float\|int\|string\>\|string, string\|false\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: public/install.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-falsy\-string and '''' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: public/install.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 2
+			path: public/install.php
 
 		-
 			message: '#^Variable \$appUrl might not be defined\.$#'
@@ -100,6 +208,12 @@ parameters:
 			message: '#^Variable \$appVersion might not be defined\.$#'
 			identifier: variable.undefined
 			count: 2
+			path: public/lia.php
+
+		-
+			message: '#^Variable \$appealsAccept might not be defined\.$#'
+			identifier: variable.undefined
+			count: 4
 			path: public/lia.php
 
 		-
@@ -175,52 +289,40 @@ parameters:
 			path: public/lia.php
 
 		-
-			message: '#^Offset ''skipped'' on array\{skipped\: bool, reason\?\: string, retention_days\?\: int, violation_retention_days\?\: int, cutoff\?\: string\|null, violation_cutoff\?\: string\|null, anonymised\?\: array\<string, int\>, started_at\?\: string, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
+			message: '#^Access to an undefined property object\:\:\$description\.$#'
+			identifier: property.notFound
 			count: 1
-			path: bin/retention-purge.php
+			path: public/policy.php
 
 		-
-			message: '#^Function verifyToken\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: public/appeal/index.php
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: public/policy.php
 
 		-
-			message: '#^Comparison operation "\>\=" between int\<80100, 80599\> and 80100 is always true\.$#'
-			identifier: greaterOrEqual.alwaysTrue
-			count: 1
-			path: public/install.php
-
-		-
-			message: '#^Function buildEnv\(\) has parameter \$values with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: public/install.php
-
-		-
-			message: '#^Function readExistingEnv\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: public/install.php
-
-		-
-			message: '#^Left side of && is always true\.$#'
-			identifier: booleanAnd.leftAlwaysTrue
-			count: 1
-			path: public/install.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between non\-falsy\-string and '''' will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: public/install.php
-
-		-
-			message: '#^Ternary operator condition is always true\.$#'
-			identifier: ternary.alwaysTrue
+			message: '#^Access to an undefined property object\:\:\$moderation_prompt\.$#'
+			identifier: property.notFound
 			count: 2
-			path: public/install.php
+			path: public/policy.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: public/policy.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: public/policy.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$version\.$#'
+			identifier: property.notFound
+			count: 1
+			path: public/policy.php
 
 		-
 			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
@@ -307,6 +409,66 @@ parameters:
 			path: public/registro.php
 
 		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/AiTrainingController.php
+
+		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/AiTrainingController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fclose expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/AuditController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fputcsv expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Controllers/AuditController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fwrite expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/AuditController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function rewind expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/AuditController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function stream_get_contents expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/AuditController.php
+
+		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/AuditController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Controllers/AuthController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$role\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/AuthController.php
+
+		-
 			message: '#^Method ModerationHub\\Controllers\\AuthController\:\:callback\(\) has parameter \$args with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -317,6 +479,96 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: src/Controllers/AuthController.php
+
+		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 8
+			path: src/Controllers/AuthController.php
+
+		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/BrandingController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Controllers/GdprController.php
+
+		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Controllers/GdprController.php
+
+		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/LicenseController.php
+
+		-
+			message: '#^Parameter \#2 \$domain of method ModerationHub\\Services\\LicenseService\:\:activate\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/LicenseController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$content\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$page_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$platform_comment_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$received_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$social_user_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$version\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/ModerationController.php
 
 		-
 			message: '#^Method ModerationHub\\Controllers\\ModerationController\:\:banUser\(\) has parameter \$args with no value type specified in iterable type array\.$#'
@@ -385,6 +637,72 @@ parameters:
 			path: src/Controllers/ModerationController.php
 
 		-
+			message: '#^Parameter \#1 \$stream of function fclose expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fputcsv expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Parameter \#1 \$string of function rtrim expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 6
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Parameter \#2 \$subject of function preg_match expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Parameter \#3 \$subject of function preg_replace expects array\<float\|int\|string\>\|string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/ModerationController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$disconnected_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Controllers/PagesController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$fact_check_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/PagesController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$haiku_confidence_threshold\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Controllers/PagesController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Controllers/PagesController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$sonnet_confidence_threshold\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Controllers/PagesController.php
+
+		-
 			message: '#^Method ModerationHub\\Controllers\\PagesController\:\:disconnect\(\) has parameter \$args with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -415,6 +733,42 @@ parameters:
 			path: src/Controllers/PagesController.php
 
 		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/PagesController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/PolicyController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$moderation_prompt\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/PolicyController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/PolicyController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/PolicyController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$version\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Controllers/PolicyController.php
+
+		-
 			message: '#^Method ModerationHub\\Controllers\\PolicyController\:\:activate\(\) has parameter \$args with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -431,6 +785,162 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: src/Controllers/PolicyController.php
+
+		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/PolicyController.php
+
+		-
+			message: '#^Parameter \#1 \$scope of method ModerationHub\\Services\\PolicyStatsService\:\:compute\(\) expects ''all''\|''dev''\|''prod'', string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/PolicyStatsController.php
+
+		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/PushController.php
+
+		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Controllers/WebhookController.php
+
+		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controllers/WebhookDebugController.php
+
+		-
+			message: '#^Parameter \#1 \$string of method Psr\\Http\\Message\\StreamInterface\:\:write\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Middleware/AuthMiddleware.php
+
+		-
+			message: '#^Parameter \#1 \$stream of class Slim\\Psr7\\Stream constructor expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Middleware/RedactActorsMiddleware.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$ai_confidence\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$ai_decision\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$ai_reason\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$error\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$finished_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 11
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$moderation_prompt\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$proposed_policy_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$stage\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$started_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$summary\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$target\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$version\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/AiTrainingService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$ban_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/BanService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$expires_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/BanService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/BanService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$reason\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/BanService.php
 
 		-
 			message: '#^Method ModerationHub\\Services\\BanService\:\:applyUserBan\(\) has parameter \$categories with no value type specified in iterable type array\.$#'
@@ -460,6 +970,12 @@ parameters:
 			message: '#^Method ModerationHub\\Services\\BanService\:\:loadBanConfig\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
+			path: src/Services/BanService.php
+
+		-
+			message: '#^Parameter \#2 \$timestamp of function date expects int\|null, int\|false given\.$#'
+			identifier: argument.type
+			count: 3
 			path: src/Services/BanService.php
 
 		-
@@ -505,6 +1021,24 @@ parameters:
 			path: src/Services/ClaudeService.php
 
 		-
+			message: '#^Access to an undefined property object\:\:\$social_user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/GdprService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$checked_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/LicenseService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/LicenseService.php
+
+		-
 			message: '#^Method ModerationHub\\Services\\LicenseService\:\:buildFreeState\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -531,6 +1065,12 @@ parameters:
 		-
 			message: '#^Method ModerationHub\\Services\\LicenseService\:\:persistCache\(\) has parameter \$result with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
+			count: 1
+			path: src/Services/LicenseService.php
+
+		-
+			message: '#^Method ModerationHub\\Services\\LicenseService\:\:remoteValidate\(\) should return array\{status\: string, plan\: string, features\: list\<string\>, expires_at\: string, domain\: string, raw\: string\} but returns array\{status\: string, plan\: string, features\: array, expires_at\: string, domain\: string, raw\: string\}\.$#'
+			identifier: return.type
 			count: 1
 			path: src/Services/LicenseService.php
 
@@ -589,6 +1129,12 @@ parameters:
 			path: src/Services/LicenseService.php
 
 		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/MentionService.php
+
+		-
 			message: '#^Method ModerationHub\\Services\\MetaGraphService\:\:getComment\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -629,6 +1175,84 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: src/Services/MetaGraphService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$content\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/ModerationService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$content_hash\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/ModerationService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$display_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/ModerationService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$edit_baseline_hash\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/ModerationService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$haiku_confidence_threshold\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/ModerationService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 28
+			path: src/Services/ModerationService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$moderation_prompt\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/ModerationService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$page_access_token\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/ModerationService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$page_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/ModerationService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$platform_comment_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/ModerationService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$social_user_id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Services/ModerationService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$sonnet_confidence_threshold\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/ModerationService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 6
+			path: src/Services/ModerationService.php
 
 		-
 			message: '#^Method ModerationHub\\Services\\ModerationService\:\:applyHumanDecision\(\) return type has no value type specified in iterable type array\.$#'
@@ -775,6 +1399,42 @@ parameters:
 			path: src/Services/ModerationService.php
 
 		-
+			message: '#^Access to an undefined property object\:\:\$avatar_url\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Services/OAuthService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/OAuthService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 6
+			path: src/Services/OAuthService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/OAuthService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$password_hash\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/OAuthService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$role\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Services/OAuthService.php
+
+		-
 			message: '#^Method ModerationHub\\Services\\OAuthService\:\:__construct\(\) has parameter \$providers with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -793,6 +1453,72 @@ parameters:
 			path: src/Services/OAuthService.php
 
 		-
+			message: '#^Parameter \#1 \$string of function substr expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Services/OAuthService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$checked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/PostContextService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Services/PostContextService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$platform_post_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/PostContextService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$source_hash\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/PostContextService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/PostContextService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$summary\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/PostContextService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$auth\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/PushService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$endpoint\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/PushService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/PushService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$p256dh\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/PushService.php
+
+		-
 			message: '#^Method ModerationHub\\Services\\RetentionService\:\:lastRun\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -803,3 +1529,33 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: src/Services/RetentionService.php
+
+		-
+			message: '#^Parameter \#2 \$timestamp of function date expects int\|null, int\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Services/RetentionService.php
+
+		-
+			message: '#^Cannot access offset ''ec'' on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Services/WebPush.php
+
+		-
+			message: '#^Cannot access offset ''host'' on array\{scheme\?\: string, host\?\: string, port\?\: int\<0, 65535\>, user\?\: string, pass\?\: string, path\?\: string, query\?\: string, fragment\?\: string\}\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Services/WebPush.php
+
+		-
+			message: '#^Cannot access offset ''scheme'' on array\{scheme\?\: string, host\?\: string, port\?\: int\<0, 65535\>, user\?\: string, pass\?\: string, path\?\: string, query\?\: string, fragment\?\: string\}\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Services/WebPush.php
+
+		-
+			message: '#^Parameter \#1 \$codepoint of function chr expects int\<0, 255\>, int\<1, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Services/WebPush.php

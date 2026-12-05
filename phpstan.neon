@@ -1,12 +1,12 @@
 includes:
-    # Errori preesistenti "congelati" al livello 6 (per lo più: tipi generici degli
+    # Errori preesistenti "congelati" al livello 7 (per lo più: tipi generici degli
     # array non specificati nei service + falsi positivi nelle view che usano
     # extract($vars), + nullability degli stub illuminate). Il NUOVO codice deve
-    # passare il livello 6 — la baseline va ridotta a tappe.
+    # passare il livello 7 — la baseline va ridotta a tappe.
     - phpstan-baseline.neon
 
 parameters:
-    level: 6
+    level: 7
     paths:
         - src
         - bin

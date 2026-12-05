@@ -60,6 +60,7 @@ class SandboxController
             return $this->json($response, ['error' => 'Testo troppo lungo.'], 422);
         }
 
+        /** @var \stdClass|null $page */
         $page = DB::table('connected_pages')->where('is_active', 1)->orderBy('id')->first()
             ?? DB::table('connected_pages')->orderBy('id')->first();
         if (!$page) {
@@ -102,7 +103,9 @@ class SandboxController
             $action = $service->processWebhookComment($wh, $pageArr);
             $ms     = (int) ((hrtime(true) - $t0) / 1e6);
 
+            /** @var \stdClass|null $row */
             $row = DB::table('comments')->where('platform_comment_id', $wh['id'])->first();
+            /** @var \stdClass|null $log */
             $log = $row ? DB::table('moderation_log')->where('comment_id', $row->id)->orderByDesc('id')->first() : null;
             $usage = DB::table('api_usage')->where('id', '>', $usageFrom)->orderBy('id')->get()
                 ->map(fn($u) => (array) $u)->all();
@@ -171,7 +174,7 @@ class SandboxController
 
     private function json(Response $response, mixed $data, int $status = 200): ResponseInterface
     {
-        $response->getBody()->write(json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+        $response->getBody()->write((string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
         return $response->withHeader('Content-Type', 'application/json')->withStatus($status);
     }
 }

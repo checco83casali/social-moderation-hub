@@ -32,15 +32,19 @@ class SandboxMetaGraphService extends MetaGraphService
             $raw  = (string) $req->getBody();
             $body = json_decode($raw, true);
             if (!is_array($body)) {
+                $body = [];
                 parse_str($raw, $body);
             }
+            // Chiavi sempre stringa, per il tipo del registro
+            $query = array_combine(array_map('strval', array_keys($query)), $query);
+            $body  = array_combine(array_map('strval', array_keys($body)), $body);
             $this->requests[] = [
                 'method' => $req->getMethod(),
                 'path'   => (string) preg_replace('#^/?v\d+\.\d+/#', '', ltrim($req->getUri()->getPath(), '/')),
                 'query'  => $query,
                 'body'   => $body,
             ];
-            return Create::promiseFor(new Response(200, ['Content-Type' => 'application/json'], json_encode([
+            return Create::promiseFor(new Response(200, ['Content-Type' => 'application/json'], (string) json_encode([
                 'success'      => true,
                 'id'           => 'sandbox_' . bin2hex(random_bytes(4)),
                 'from'         => ['id' => 'sandbox_page', 'name' => 'Pagina di prova'],
