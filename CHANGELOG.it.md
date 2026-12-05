@@ -12,6 +12,7 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ### Security
 - **OAuth solo per account esistenti** — l'accesso con Google, Meta e Microsoft non crea più account (prima un utente sconosciuto entrava come moderatore, salvo `OAUTH_ALLOWED_EMAIL_DOMAINS`): l'account va creato prima da un amministratore e viene collegato tramite l'email al primo accesso OAuth. Gli account disattivati non possono più entrare tramite OAuth.
+- **Font ospitati in locale (GDPR)** — dashboard, pagine pubbliche e pagina di presentazione non caricano più i font da Google Fonts (che riceveva l'IP dei visitatori): DM Sans/DM Mono e Inter/Syne sono serviti dal server stesso (`public/assets/fonts/`, `docs/assets/fonts/`, con licenza OFL). Nessun altro JS o CSS veniva caricato da CDN esterni. Il service worker non mette più in cache le richieste dei font Google.
 - **Dipendenze aggiornate** — `composer audit` segnalava 21 avvisi in 5 pacchetti (Guzzle, guzzlehttp/psr7, Dompdf, Slim, php-jwt); ora sono tutti risolti: Guzzle 7.17, psr7 2.13, Dompdf 3.1.6, Slim 4.16, **php-jwt 7** più aggiornamenti minori. php-jwt 7 rifiuta le chiavi HMAC più corte di 32 byte: `APP_SECRET` deve avere almeno 32 caratteri (gli installer ne generano 64). L'auto-deploy esegue `composer install` da solo; senza auto-deploy, eseguire `composer install --no-dev` dopo l'aggiornamento.
 
 ### Fixed

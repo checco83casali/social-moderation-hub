@@ -7,9 +7,8 @@
 // Strategia: network-first con ripiego sulla cache. Quando sei online ottieni
 // sempre l'ultima versione appena deployata (nessuno sfasamento tra HTML e JS);
 // offline l'app si apre comunque e mostra lo stato "Offline".
-const VERSION = 'mh-v39';
+const VERSION = 'mh-v40';
 const SHELL_CACHE = `${VERSION}-shell`;
-const FONT_CACHE  = `${VERSION}-fonts`;
 
 const SHELL = [
   '/dashboard.html',
@@ -18,6 +17,10 @@ const SHELL = [
   '/favicon.svg',
   '/assets/css/app.css',
   '/assets/css/pwa.css',
+  '/assets/css/fonts.css',
+  '/assets/fonts/dm-sans-300-600-latin.woff2',
+  '/assets/fonts/dm-mono-400-latin.woff2',
+  '/assets/fonts/dm-mono-500-latin.woff2',
   '/assets/js/config.js',
   '/assets/js/auth.js',
   '/assets/js/moderation.js',
@@ -50,7 +53,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const keep = new Set([SHELL_CACHE, FONT_CACHE]);
+    const keep = new Set([SHELL_CACHE]);
     for (const key of await caches.keys()) {
       if (!keep.has(key)) await caches.delete(key);
     }
@@ -97,12 +100,6 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(req.url);
 
-  // Font di Google: cache a lungo termine (cambiano raramente).
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    event.respondWith(staleWhileRevalidate(req, FONT_CACHE));
-    return;
-  }
-
   if (url.origin !== self.location.origin) return;
   if (BYPASS.some(p => url.pathname.startsWith(p))) return;
 
@@ -120,6 +117,12 @@ self.addEventListener('fetch', event => {
             || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       }
     })());
+    return;
+  }
+
+  // Font (ospitati in locale, cambiano di rado): subito dalla cache, aggiornati in background.
+  if (url.pathname.startsWith('/assets/fonts/')) {
+    event.respondWith(staleWhileRevalidate(req, SHELL_CACHE));
     return;
   }
 

@@ -209,6 +209,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Installazione · Moderation Hub</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/assets/css/fonts.css">
 <style>
   :root{--bg:#0e0f11;--card:#16181c;--hover:#1e2126;--border:#262a30;--text:#e6e8eb;
     --muted:#8b919a;--accent:#4f8ef7;--accent-bg:rgba(79,142,247,.12);

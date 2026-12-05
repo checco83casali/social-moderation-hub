@@ -12,6 +12,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 - **OAuth only for existing accounts** — Google, Meta and Microsoft sign-in no longer creates accounts (previously any unknown user joined as moderator unless `OAUTH_ALLOWED_EMAIL_DOMAINS` was set): the account must be created by an administrator first and is linked by email on the first OAuth login. Deactivated accounts can no longer log in through OAuth.
+- **Self-hosted fonts (GDPR)** — the dashboard, the public pages and the landing page no longer load fonts from Google Fonts (which received visitors' IP addresses): DM Sans/DM Mono and Inter/Syne are now served locally (`public/assets/fonts/`, `docs/assets/fonts/`, OFL license included). No other JS or CSS was loaded from external CDNs. The service worker no longer caches Google font requests.
 - **Dependencies updated** — `composer audit` reported 21 advisories in 5 packages (Guzzle, guzzlehttp/psr7, Dompdf, Slim, php-jwt); all are fixed: Guzzle 7.17, psr7 2.13, Dompdf 3.1.6, Slim 4.16, **php-jwt 7** plus minor updates. php-jwt 7 rejects HMAC keys shorter than 32 bytes: `APP_SECRET` must be at least 32 characters (installers generate 64). The auto-deploy runs `composer install` by itself; without it, run `composer install --no-dev` after updating.
 
 ### Fixed

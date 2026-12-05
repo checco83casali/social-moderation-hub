@@ -230,8 +230,7 @@ $promptHtml = promptToHtml($promptRaw);
   <title>Regole di Moderazione – Social Moderation Hub</title>
   <link rel="icon" type="image/png" sizes="192x192" href="/pwa/icon/192.png">
 <link rel="apple-touch-icon" href="/pwa/icon/apple.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/fonts.css">
   <style>
     :root {
       --bg:#0e0f11; --bg-card:#16181c; --bg-hover:#1e2126;

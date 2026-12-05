@@ -27,6 +27,7 @@ RewriteRule ^ index.php [QSA,L]
 # Il service worker deve essere sempre riletto dal browser (mai servito da una
 # cache HTTP vecchia), altrimenti gli aggiornamenti dell'app non arrivano.
 AddType application/manifest+json .webmanifest
+AddType font/woff2 .woff2
 <IfModule mod_headers.c>
   # Asset dell'app: il browser li riconferma sempre (ETag → 304 se invariati) invece di
   # tenerli in cache "a stima": così un deploy arriva a tutti subito.
