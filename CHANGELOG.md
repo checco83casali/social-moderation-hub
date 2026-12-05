@@ -10,6 +10,12 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Whataboutism is never auto-published** — the draft always goes to the human queue (the setting `whataboutism_auto_publish_threshold`, its Settings panel and the cold verification call are removed; stored values are ignored).
+- **High reasoning for fact-check and whataboutism** — the assessment, the web research and the whataboutism draft always run at `high` reasoning, regardless of the AI settings.
+- **"Not verified" label** — in the review queue, fact-check sources that did not go through web research and the relevance check (e.g. those suggested by the model from memory) are marked "non verificata".
+- **Moderation test** — results show fact-check and whataboutism as badges next to the moderation categories; long texts are collapsed with "Show all"; "Modify and retry" puts the post and comment back in the form.
+
 ### Added
 - **Moderation test (Enterprise, admin only)** — new "Test" screen before Settings: enter a fictitious post and comment and watch them go through the real moderation pipeline with the global settings (models, thresholds, active prompt, fact-check, whataboutism, post context). The result shows the decision, drafts, verified sources, the Facebook actions that *would* run (hide, reply, delete) and the cost. Nothing is saved or published: database writes run in a transaction that is always rolled back, Facebook is simulated and push notifications are off; only the API usage is kept (the cost is real). Feature key `sandbox`; licenses with `prompt_stats` get it too.
 - **AI models and reasoning in Settings → AI** (all licenses) — the fast and the deep model can be chosen (empty = default,

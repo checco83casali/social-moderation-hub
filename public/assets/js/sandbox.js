@@ -9,7 +9,6 @@ let sandboxBound    = false;
 const SB_ACTIONS = {
   auto_fact_checked:         'Approvato + fact-check pubblicato in automatico',
   fact_check_queued_human:   'Approvato, ma la bozza di fact-check va in coda umana',
-  auto_whataboutism_replied: 'Approvato + risposta whataboutism pubblicata in automatico',
   whataboutism_queued_human: 'Approvato, ma la bozza whataboutism va in coda umana',
   duplicate_approved:        'Approvato (commento già visto)',
   auto_hidden_banned_user:   'Nascosto (utente sospeso)',
@@ -132,13 +131,18 @@ function sbResultNode(item) {
     : '';
   sbShow(sbField(node, 'ai-meta'), sbSet(node, 'ai-meta', meta));
 
+  // Badge: categorie di moderazione + fact-check / whataboutism
+  const badges = (ai.categories || []).map(c => ({ text: c, kind: '' }));
+  if (ai.fact_check?.suggested || ai.fact_check?.draft) badges.push({ text: 'fact-check', kind: 'fc' });
+  if (ai.whataboutism?.suggested || ai.whataboutism?.draft) badges.push({ text: 'whataboutism', kind: 'wb' });
   const cats = sbField(node, 'categories');
-  (ai.categories || []).forEach(c => {
+  badges.forEach(b => {
     const chip = sbClone('sb-tpl-chip');
-    chip.textContent = c;
+    chip.textContent = b.text;
+    if (b.kind) chip.classList.add(`sb-chip--${b.kind}`);
     cats.appendChild(chip);
   });
-  sbShow(cats, (ai.categories || []).length > 0);
+  sbShow(cats, badges.length > 0);
   sbRow(node, 'reason-row', 'reason', ai.reason);
   sbRow(node, 'public-row', 'public', ai.public_reason);
 
@@ -150,12 +154,12 @@ function sbResultNode(item) {
     sbSet(node, 'fc-draft', fc.draft);
     const src = sbField(node, 'fc-sources');
     (fc.sources || []).forEach((s, i) => {
-      if (i === 0) src.append('Fonti verificate: ');
-      else src.append(' · ');
+      src.append(i === 0 ? 'Fonti: ' : ' · ');
       const a = sbClone('sb-tpl-link');
       a.href = s.url;
       a.textContent = s.title || s.url;
       src.appendChild(a);
+      if (!s.verified) src.append(' (non verificata)');
     });
   }
   const wb = ai.whataboutism || {};
@@ -195,8 +199,23 @@ function sbResultNode(item) {
   return node;
 }
 
+// Testi lunghi: ridotti a poche righe, con «Mostra tutto» solo se servono davvero.
+// Va chiamata a nodi già inseriti nella pagina, altrimenti non si può misurare l'altezza.
+function sbCollapse(root) {
+  root.querySelectorAll('.sb-clamp').forEach(el => {
+    if (el.scrollHeight <= el.clientHeight + 1) return;
+    const btn = sbClone('sb-tpl-more');
+    btn.addEventListener('click', () => {
+      const open = el.classList.toggle('sb-open');
+      btn.textContent = open ? 'Mostra meno' : 'Mostra tutto';
+    });
+    el.after(btn);
+  });
+}
+
 function renderSandbox() {
   const list = sbEl('sb-results');
   list.replaceChildren(...sandboxHistory.map(sbResultNode));
+  sbCollapse(list);
   sbShow(sbEl('sb-results-panel'), sandboxHistory.length > 0);
 }

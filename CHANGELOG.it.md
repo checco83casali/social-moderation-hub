@@ -10,6 +10,12 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Changed
+- **Il whataboutism non si pubblica più in automatico** — la bozza va sempre in coda umana (impostazione `whataboutism_auto_publish_threshold`, relativo pannello nelle Impostazioni e chiamata di verifica fredda rimossi; i valori già salvati vengono ignorati).
+- **Ragionamento alto per fact-check e whataboutism** — valutazione, ricerca web e bozza whataboutism usano sempre il ragionamento `high`, indipendentemente dalle impostazioni AI.
+- **Etichetta “non verificata”** — nella coda di revisione le fonti del fact-check che non sono passate dalla ricerca web e dal controllo di pertinenza (es. quelle suggerite dal modello a memoria) sono contrassegnate “non verificata”.
+- **Test della moderazione** — nei risultati fact-check e whataboutism compaiono come badge accanto alle categorie di moderazione; i testi lunghi sono ridotti con «Mostra tutto»; «Modifica e riprova» rimette post e commento nel modulo.
+
 ### Added
 - **Test della moderazione (Enterprise, solo admin)** — nuova schermata “Test” prima delle Impostazioni: si inseriscono un post e un commento fittizi e attraversano la vera moderazione con le impostazioni globali (modelli, soglie, prompt attivo, fact-check, whataboutism, contesto del post). Il risultato mostra decisione, bozze, fonti verificate, le azioni su Facebook che *verrebbero* eseguite (nascondi, rispondi, elimina) e il costo. Non viene salvato né pubblicato nulla: le scritture sul database avvengono in una transazione sempre annullata, Facebook è simulato e le notifiche push sono spente; si conservano solo i consumi dell'API (il costo è reale). Funzione `sandbox`; la ottengono anche le licenze con `prompt_stats`.
 - **Modelli AI e ragionamento in Impostazioni → AI** (tutte le licenze) — si possono scegliere il modello veloce e quello

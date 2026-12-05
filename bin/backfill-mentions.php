@@ -32,7 +32,7 @@ try {
     $container = $builder->build();
     $container->get('db');
 
-    $apply = in_array('--apply', $argv, true);
+    $apply = in_array('--apply', $_SERVER['argv'] ?? [], true);
     $svc   = $container->get(MentionService::class);
     $meta  = $container->get(MetaGraphService::class);
 

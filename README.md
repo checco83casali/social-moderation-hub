@@ -75,7 +75,7 @@ offline-mode setting for fully air-gapped installs).
 - **Multi-page Facebook integration** — connect several pages in one click
 - **Per-page AI thresholds** — custom Haiku / Sonnet confidence per page
 - **AI fact-check** — when a comment contains a verifiable claim, Sonnet drafts a public reply with cited sources, web-grounded; auto-publish above threshold
-- **AI whataboutism detection** — rhetorical-deflection detection with educational draft reply that brings the discussion back on topic; auto-publish above threshold — *NEW*
+- **AI whataboutism detection** — rhetorical-deflection detection with an educational draft reply that brings the discussion back on topic; always reviewed by a moderator, never auto-published — *NEW*
 - **Dangerous reports queue** — dedicated lane to review auto-hidden potentially-illegal content and escalate to authorities, with legal-dossier PDF export
 - **Advanced statistics** — 30-day dashboard, AI stage distribution, decision charts, category trends
 - **Audit log** — who did what on comments, bans, appeals, policy and settings; admin-only screen + CSV export (included with the Advanced license; the log is always recorded, the license only unlocks reading it)

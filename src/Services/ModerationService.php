@@ -833,21 +833,6 @@ class ModerationService
         DB::table('comments')->where('id', $commentId)->update(['appeal_token' => $appealToken]);
     }
 
-    /**
-     * Riassunto del post del commento (già in cache dopo la moderazione), null se assente/disattivato.
-     *
-     * @param array<string,mixed> $page
-     */
-    private function postContextForComment(int $commentId, array $page): ?string
-    {
-        try {
-            $postId = (string) (DB::table('comments')->where('id', $commentId)->value('platform_post_id') ?? '');
-            return $page !== [] ? $this->postContext->forPost($page, $postId) : null;
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
     private function approveComment(int $commentId, ModerationResult $result, array $page = [], array $socialUser = [], int $logId = 0): array
     {
         // ── Fact-check: bozza di risposta editoriale anti-disinformazione ──
@@ -889,6 +874,8 @@ class ModerationService
 
             if ($highConfidence && count($verifiedSources) >= 1) {
                 // Conserva solo le fonti verificate (le altre vengono scartate).
+                // Solo queste fonti sono passate dalla ricerca web e dal controllo di pertinenza
+                $verifiedSources = array_map(fn(array $src) => $src + ['verified' => true], $verifiedSources);
                 $result->factCheckSources = $verifiedSources;
 
                 // Pubblica automaticamente la bozza (solo testo editoriale, niente URL inline)
@@ -958,70 +945,10 @@ class ModerationService
         }
 
         // ── Whataboutism: bozza di risposta educativa che riporta in-topic ──
-        // Stessa filosofia del fact-check, ma SENZA fonti esterne. Il "secondo
-        // gate" prima dell'auto-publish è una call Sonnet fredda di verifica
-        // (verifyWhataboutism) — niente web search perché qui non ci sono URL
-        // da cercare. Sopra soglia + verifica conferma → auto-pubblica; altrimenti
-        // coda umana con bozza pronta.
+        // Mai auto-pubblicata: capire se una deviazione è davvero tale dipende dal
+        // contesto, quindi la decisione resta sempre a un moderatore umano, che trova
+        // la bozza già pronta da rivedere.
         if ($result->whataboutismSuggested && $result->whataboutismDraft !== null) {
-            $threshold = 0.95;
-            try {
-                $t = DB::table('app_settings')->where('key', 'whataboutism_auto_publish_threshold')->value('value');
-                if ($t !== null) $threshold = (float) $t;
-            } catch (\Throwable) {}
-
-            $highConfidence = $result->whataboutismConfidence >= $threshold;
-
-            // GATING COSTI: la verifica fredda (1 call Sonnet aggiuntiva) parte
-            // SOLO se siamo già sopra soglia. Sotto soglia → coda umana diretta.
-            $verified = false;
-            if ($highConfidence) {
-                $claim    = (string) (DB::table('comments')->where('id', $commentId)->value('content') ?? '');
-                $verified = $this->claude->verifyWhataboutism($claim, $this->postContextForComment($commentId, $page));
-            }
-
-            if ($highConfidence && $verified) {
-                // Pubblica automaticamente la bozza come reply al commento.
-                $autoPublished = false;
-                if (!$this->isDevMode() && !empty($page['page_access_token'])) {
-                    $comment = DB::table('comments')->find($commentId);
-                    if ($comment) {
-                        $autoPublished = (bool) $this->meta->replyToComment(
-                            $comment->platform_comment_id,
-                            $result->whataboutismDraft,
-                            $page['page_access_token'],
-                        );
-                    }
-                }
-
-                if ($logId) {
-                    DB::table('moderation_log')->where('id', $logId)->update([
-                        'final_action'       => 'auto_whataboutism_replied',
-                        'removal_reply_sent' => $autoPublished ? 1 : 0,
-                        'removal_reply_text' => $result->whataboutismDraft,
-                    ]);
-                }
-
-                DB::table('comments')->where('id', $commentId)->update([
-                    'status'       => 'approved',
-                    'processed_at' => date('Y-m-d H:i:s'),
-                ]);
-
-                $this->logger?->info(
-                    "Comment #{$commentId} approved + whataboutism auto-replied " .
-                    "(confidence: {$result->whataboutismConfidence}, verified: yes, dev: " .
-                    ($this->isDevMode() ? 'yes' : 'no') . ")"
-                );
-
-                return [
-                    'action'                  => 'auto_whataboutism_replied',
-                    'comment_id'              => $commentId,
-                    'whataboutism_published'  => $autoPublished,
-                    'whataboutism_confidence' => $result->whataboutismConfidence,
-                ];
-            }
-
-            // Non auto-pubblicato → coda umana con la bozza pronta.
             DB::table('comments')->where('id', $commentId)->update([
                 'status'       => 'escalated_human',
                 'processed_at' => date('Y-m-d H:i:s'),
@@ -1031,16 +958,12 @@ class ModerationService
                 DB::table('moderation_log')->where('id', $logId)->update(['final_action' => 'pending_human']);
             }
 
-            $reason = !$highConfidence
-                ? "confidenza {$result->whataboutismConfidence} < soglia {$threshold}"
-                : 'verifica fredda Sonnet non conferma whataboutism';
-            $this->logger?->info("Comment #{$commentId} → coda umana con bozza whataboutism ({$reason})");
+            $this->logger?->info("Comment #{$commentId} → coda umana con bozza whataboutism");
 
             return [
                 'action'                  => 'whataboutism_queued_human',
                 'comment_id'              => $commentId,
                 'whataboutism_confidence' => $result->whataboutismConfidence,
-                'reason'                  => $reason,
             ];
         }
 

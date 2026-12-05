@@ -44,6 +44,8 @@ class ClaudeService
     /** Famiglie che ragionano di default e accettano `output_config.effort` (Haiku 4.5 e Sonnet 4.6 no / non servono). */
     private const REASONING_FAMILY = '/^claude-(haiku-5|sonnet-5|opus-5|fable|mythos)/';
     public const EFFORT_LEVELS = ['low', 'medium', 'high'];
+    /** Ragionamento fisso per fact-check e whataboutism: lì un errore costa più che altrove. */
+    private const EFFORT_FACTUAL = 'high';
 
     /** Margine aggiunto a max_tokens per i modelli che ragionano: il ragionamento consuma lo stesso budget del testo. */
     private const REASONING_HEADROOM = ['low' => 2000, 'medium' => 2000, 'high' => 6000];
@@ -351,12 +353,12 @@ INST;
      *
      * @return array<string, mixed>
      */
-    private function tuning(string $model, int $maxTokens, bool $fast = false): array
+    private function tuning(string $model, int $maxTokens, bool $fast = false, ?string $effort = null): array
     {
         if (!preg_match(self::REASONING_FAMILY, $model)) {
             return ['max_tokens' => $maxTokens];
         }
-        $effort = $fast ? $this->effortFast : $this->effortDeep;
+        $effort ??= $fast ? $this->effortFast : $this->effortDeep;
         if (!in_array($effort, self::EFFORT_LEVELS, true)) {
             $effort = 'medium';
         }
@@ -490,7 +492,7 @@ FCASSESS;
                 ],
                 'json' => [
                     'model'      => $this->modelDeep,
-                    ...$this->tuning($this->modelDeep, 1200),
+                    ...$this->tuning($this->modelDeep, 1200, effort: self::EFFORT_FACTUAL),
                     'system'     => $system,
                     'messages'   => [[
                         'role'    => 'user',
@@ -560,7 +562,7 @@ WBASSESS;
                 ],
                 'json' => [
                     'model'      => $this->modelDeep,
-                    ...$this->tuning($this->modelDeep, 800),
+                    ...$this->tuning($this->modelDeep, 800, effort: self::EFFORT_FACTUAL),
                     'system'     => $system,
                     'messages'   => [[
                         'role'    => 'user',
@@ -592,68 +594,6 @@ WBASSESS;
         }
 
         return $prev;
-    }
-
-    /**
-     * FASE B del whataboutism — verifica fredda (parità architetturale con
-     * groundFactCheck, ma senza web search: per il whataboutism non esistono
-     * "fonti" da cercare). Una seconda istanza Sonnet a contesto pulito rilegge
-     * il commento (più il riassunto del post, se disponibile) e conferma sì/no
-     * se si tratta di whataboutism. È il gate aggiuntivo per l'auto-publish:
-     * serve a evitare che la prima call confermi sé stessa. Il contesto del post
-     * è essenziale: una deviazione si giudica rispetto all'argomento del post.
-     *
-     * @param ?string $postContext Riassunto del post (PostContextService), null se assente
-     * @return bool true se confermato, false altrimenti
-     */
-    public function verifyWhataboutism(string $commentText, ?string $postContext = null): bool
-    {
-        $system = <<<'WBVERIFY'
-You are a strict editorial reviewer. Given a user comment, decide if it is clearly an instance of whataboutism: a rhetorical deflection that pivots from the discussion topic to an unrelated grievance ("e allora le foibe?", "ma X ha fatto peggio?", "perché non parlate di Y?").
-
-Be conservative: only confirm when the pivot is unambiguous. On-topic disagreement, good-faith parallels, and pure insults are NOT whataboutism.
-
-Respond ONLY with valid JSON, no markdown fences:
-{"is_whataboutism": true | false}
-WBVERIFY;
-        $system .= self::POST_CONTEXT_RULE;
-        if ($postContext !== null && trim($postContext) !== '') {
-            $system .= "\nWhen a POST CONTEXT is given, a pivot counts only if the comment really leaves the topic of that post; a comparison that is relevant to the post is NOT whataboutism.";
-        }
-        $userMsg = ($postContext !== null && trim($postContext) !== '')
-            ? "POST CONTEXT (summary of the post the comment was written under — background only):\n{$postContext}\n\nComment to review:\n\n\"{$commentText}\""
-            : "Comment to review:\n\n\"{$commentText}\"";
-
-        try {
-            $response = $this->http->post(self::API_URL, [
-                'headers' => [
-                    'x-api-key'         => $this->apiKey,
-                    'anthropic-version' => self::API_VERSION,
-                    'content-type'      => 'application/json',
-                ],
-                'json' => [
-                    'model'      => $this->modelDeep,
-                    ...$this->tuning($this->modelDeep, 80, true),
-                    'system'     => $system,
-                    'messages'   => [[
-                        'role'    => 'user',
-                        'content' => $userMsg,
-                    ]],
-                ],
-            ]);
-
-            $body  = json_decode((string) $response->getBody(), true);
-            $this->usage?->record('whataboutism_verify', $this->modelDeep, $body);
-            $raw   = $this->extractText($body, $this->modelDeep) ?: '{}';
-            $clean = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
-            $data  = json_decode($clean, true);
-
-            return is_array($data) && (bool) ($data['is_whataboutism'] ?? false);
-
-        } catch (\Throwable $e) {
-            $this->logger?->warning("Whataboutism verify call failed: " . $e->getMessage());
-            return false; // failsafe: se la verifica non parte, NO auto-publish
-        }
     }
 
     /**
@@ -708,7 +648,7 @@ FCSOURCES;
                     ],
                     'json' => [
                         'model'      => $this->modelDeep,
-                        ...$this->tuning($this->modelDeep, self::MAX_TOKENS_SONNET),
+                        ...$this->tuning($this->modelDeep, self::MAX_TOKENS_SONNET, effort: self::EFFORT_FACTUAL),
                         'system'     => $system,
                         'tools'      => $tools,
                         'messages'   => $messages,

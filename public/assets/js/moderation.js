@@ -663,6 +663,7 @@ function renderDetail(c) {
               <span style="font-size:10px;color:var(--muted);font-weight:600">${i + 1}</span>
               <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"
                  style="color:var(--accent);font-size:12px;font-weight:500;text-decoration:none;word-break:break-word">${esc(s.title)}</a>
+              ${s.verified ? '' : '<span style="font-size:10px;color:var(--warn)">non verificata</span>'}
             </div>
             <div style="color:var(--muted);font-size:11.5px;padding-left:16px">${esc(s.summary)}</div>
           </div>`).join('')}

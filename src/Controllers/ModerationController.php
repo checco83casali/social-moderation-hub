@@ -1904,8 +1904,6 @@ class ModerationController
             'violation_retention_days'           => fn($v) => (string) max(0, (int) $v),
             // feature: fact_check
             'fact_check_auto_publish_threshold'  => fn($v) => (string) max(0.5, min(1.0, (float) $v)),
-            // feature: whataboutism
-            'whataboutism_auto_publish_threshold' => fn($v) => (string) max(0.5, min(1.0, (float) $v)),
             // feature: post_context
             'post_context_enabled'               => fn($v) => $v ? '1' : '0',
             // feature: edit_recheck

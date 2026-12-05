@@ -163,15 +163,6 @@ async function loadSettings() {
         if (fcRange) fcRange.value = fcPct;
       }
 
-      // PRO: whataboutism auto-publish threshold
-      const wbEl = document.getElementById('set-whataboutism-threshold');
-      if (wbEl) {
-        const wbPct = Math.round(parseFloat(d.whataboutism_auto_publish_threshold ?? 0.95) * 100);
-        wbEl.value = wbPct;
-        const wbRange = document.getElementById('set-wb-range');
-        if (wbRange) wbRange.value = wbPct;
-      }
-
       // PRO: hide reply templates
       setVal('set-hide-reply-template',            d.hide_reply_template            ?? '');
       setVal('set-hide-reportable-reply-template', d.hide_reportable_reply_template ?? '');
@@ -498,12 +489,6 @@ async function saveSettings() {
       const fcPct = parseInt(fcThEl.value, 10);
       if (!isNaN(fcPct) && fcPct >= 50 && fcPct <= 100) payload.fact_check_auto_publish_threshold = fcPct / 100;
     }
-    const wbThEl = document.getElementById('set-whataboutism-threshold');
-    if (wbThEl && !wbThEl.disabled) {
-      const wbPct = parseInt(wbThEl.value, 10);
-      if (!isNaN(wbPct) && wbPct >= 50 && wbPct <= 100) payload.whataboutism_auto_publish_threshold = wbPct / 100;
-    }
-
     // Anthropic API key — solo se l'utente ha inserito qualcosa
     const apiKeyEl = document.getElementById('set-anthropic-key');
     if (apiKeyEl && apiKeyEl.value.trim()) {
