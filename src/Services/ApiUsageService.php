@@ -105,7 +105,8 @@ class ApiUsageService
      * Riepilogo degli ultimi $days giorni.
      *
      * @return array{period_days:int,total_usd:float,evaluations:int,moderation_usd:float,
-     *               moderation_avg_usd:float|null,unpriced_calls:int,by_type:list<array<string,mixed>>}
+     *               moderation_avg_usd:float|null,unpriced_calls:int,prompt_tokens_avg:int|null,
+     *               totals:array<string,int|float>,by_type:list<array<string,mixed>>}
      */
     public function summary(int $days = 30): array
     {
@@ -113,6 +114,7 @@ class ApiUsageService
             ->where('created_at', '>=', date('Y-m-d H:i:s', time() - $days * 86400))
             ->selectRaw('call_type, COUNT(*) AS calls, SUM(input_tokens) AS input_tokens,
                          SUM(output_tokens) AS output_tokens, SUM(web_searches) AS web_searches,
+                         SUM(cache_write_tokens) AS cache_write_tokens, SUM(cache_read_tokens) AS cache_read_tokens,
                          SUM(cost_usd) AS cost_usd,
                          SUM(CASE WHEN cost_usd IS NULL THEN 1 ELSE 0 END) AS unpriced')
             ->groupBy('call_type')
@@ -124,6 +126,8 @@ class ApiUsageService
         $unpriced = 0;
         $unpricedModeration = 0;
         $byType = [];
+        $totals = ['calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0, 'cache_write_tokens' => 0, 'cache_read_tokens' => 0];
+        $promptTokensAvg = null;
         foreach ($rows as $r) {
             $cost = (float) $r->cost_usd;
             $total    += $cost;
@@ -132,13 +136,26 @@ class ApiUsageService
                 $moderation         += $cost;
                 $unpricedModeration += (int) $r->unpriced;
             }
-            if ($r->call_type === 'moderation_fast') $evaluations = (int) $r->calls;
+            if ($r->call_type === 'moderation_fast') {
+                $evaluations = (int) $r->calls;
+                // Dimensione reale del prompt: ciò che è stato letto, scritto in cache o inviato normalmente
+                $promptTokensAvg = $evaluations > 0
+                    ? (int) round(((int) $r->input_tokens + (int) $r->cache_write_tokens + (int) $r->cache_read_tokens) / $evaluations)
+                    : null;
+            }
+            $totals['calls']              += (int) $r->calls;
+            $totals['input_tokens']       += (int) $r->input_tokens;
+            $totals['output_tokens']      += (int) $r->output_tokens;
+            $totals['cache_write_tokens'] += (int) $r->cache_write_tokens;
+            $totals['cache_read_tokens']  += (int) $r->cache_read_tokens;
             $byType[] = [
                 'type'          => $r->call_type,
                 'label'         => self::LABELS[$r->call_type] ?? $r->call_type,
                 'calls'         => (int) $r->calls,
                 'input_tokens'  => (int) $r->input_tokens,
                 'output_tokens' => (int) $r->output_tokens,
+                'cache_write_tokens' => (int) $r->cache_write_tokens,
+                'cache_read_tokens'  => (int) $r->cache_read_tokens,
                 'web_searches'  => (int) $r->web_searches,
                 'cost_usd'      => round($cost, 6),
             ];
@@ -155,6 +172,8 @@ class ApiUsageService
                 ? round($moderation / $evaluations, 6)
                 : null,
             'unpriced_calls'     => $unpriced,
+            'prompt_tokens_avg'  => $promptTokensAvg,
+            'totals'             => $totals + ['cost_usd' => round($total, 6)],
             'by_type'            => $byType,
         ];
     }

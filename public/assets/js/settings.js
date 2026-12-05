@@ -268,6 +268,9 @@ async function loadAiCosts() {
   let d;
   try { d = await api('/usage/costs'); }
   catch (e) { box.textContent = 'Costi non disponibili: ' + e.message; return; }
+  // Dimensione reale del prompt, nel testo del pannello «Cache del prompt»
+  const sizeEl = document.getElementById('prompt-cache-size');
+  if (sizeEl && d.prompt_tokens_avg) sizeEl.textContent = `circa ${Number(d.prompt_tokens_avg).toLocaleString('it-IT')} token, misurati sulle ultime chiamate`;
   if (!d.by_type.length) {
     box.textContent = 'Ancora nessun dato: la registrazione parte dalle prossime chiamate all’AI.';
     return;
@@ -277,13 +280,17 @@ async function loadAiCosts() {
   const cell = 'padding:6px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap';
   const first = 'padding:6px 8px;border-bottom:1px solid var(--border);text-align:left';
   const rows = d.by_type.map(r => `<tr><td style="${first}">${esc(r.label)}</td><td style="${cell}">${num(r.calls)}</td>
-    <td style="${cell}">${num(r.input_tokens)}</td><td style="${cell}">${num(r.output_tokens)}</td><td style="${cell}">${usd(r.cost_usd, 4)}</td></tr>`).join('');
+    <td style="${cell}">${num(r.input_tokens)}</td><td style="${cell}">${num(r.cache_read_tokens)}</td><td style="${cell}">${num(r.output_tokens)}</td><td style="${cell}">${usd(r.cost_usd, 4)}</td></tr>`).join('');
+  const t = d.totals;
+  const bold = 'font-weight:600;';
+  const totalRow = `<tr><td style="${first}${bold}">Totale</td><td style="${cell}${bold}">${num(t.calls)}</td>
+    <td style="${cell}${bold}">${num(t.input_tokens)}</td><td style="${cell}${bold}">${num(t.cache_read_tokens)}</td><td style="${cell}${bold}">${num(t.output_tokens)}</td><td style="${cell}${bold}">${usd(t.cost_usd, 4)}</td></tr>`;
   box.innerHTML = `<div style="margin-bottom:10px">Ultimi ${num(d.period_days)} giorni: <strong>${usd(d.total_usd)}</strong>
       · media moderazione per commento: <strong>${d.moderation_avg_usd === null ? '—' : usd(d.moderation_avg_usd, 4)}</strong>
       (${num(d.evaluations)} valutazioni)</div>
     <table style="width:100%;border-collapse:collapse;margin-bottom:10px">
-      <thead><tr><th style="${first}">Funzione</th><th style="${cell}">Chiamate</th><th style="${cell}">Token input</th><th style="${cell}">Token output</th><th style="${cell}">Costo</th></tr></thead>
-      <tbody>${rows}</tbody>
+      <thead><tr><th style="${first}">Funzione</th><th style="${cell}">Chiamate</th><th style="${cell}">Token input</th><th style="${cell}">Da cache</th><th style="${cell}">Token output</th><th style="${cell}">Costo</th></tr></thead>
+      <tbody>${rows}${totalRow}</tbody>
     </table>`
     + (d.unpriced_calls ? `<div style="color:var(--warn)">${num(d.unpriced_calls)} chiamate di un modello non a listino non sono incluse nel costo.</div>` : '');
 }
