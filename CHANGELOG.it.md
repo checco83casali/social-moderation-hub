@@ -11,6 +11,8 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Fixed
+- **Scrittura del `.env`** (ad esempio al salvare la chiave di licenza) — se il file non fosse stato leggibile, sarebbe stato sovrascritto con una sola riga; ora l'operazione si ferma con un errore. I valori con `$1` o backslash vengono scritti alla lettera e una scrittura fallita non lascia più un file a metà.
+- **Attivazione della licenza** — un `app_url` malformato non passa più `false` come dominio.
 - **Notifiche push** — un'iscrizione con endpoint malformato non interrompe più l'invio agli altri iscritti: conta come fallita. Gestione più robusta delle chiavi non leggibili.
 
 ### Changed

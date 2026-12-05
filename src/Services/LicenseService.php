@@ -601,7 +601,7 @@ class LicenseService
         ];
     }
 
-    private function stateFromCache(object $cached): array
+    private function stateFromCache(\stdClass $cached): array
     {
         $features = [];
         if (!empty($cached->features)) {

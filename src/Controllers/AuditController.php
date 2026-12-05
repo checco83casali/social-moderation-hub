@@ -106,7 +106,7 @@ class AuditController
         $rows = $this->baseQuery($request)->select($this->columns())
             ->orderByDesc('a.id')->limit(self::EXPORT_MAX)->get();
 
-        $fh = fopen('php://temp', 'r+');
+        $fh = fopen('php://temp', 'r+') ?: throw new \RuntimeException('Impossibile creare il file temporaneo.');
         fwrite($fh, "\xEF\xBB\xBF");   // BOM: Excel legge correttamente l'UTF-8
         fputcsv($fh, ['id', 'data', 'chi', 'ruolo', 'azione', 'commento', 'estratto_commento', 'utente_sociale', 'nota', 'dettagli'], ';', '"', '');
         foreach ($rows as $r) {
@@ -134,7 +134,7 @@ class AuditController
 
     private function json(Response $response, mixed $data, int $status = 200): ResponseInterface
     {
-        $response->getBody()->write(json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        $response->getBody()->write((string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
         return $response->withHeader('Content-Type', 'application/json')->withStatus($status);
     }
 }

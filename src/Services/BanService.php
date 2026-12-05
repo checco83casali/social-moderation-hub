@@ -135,12 +135,12 @@ class BanService
 
         // Compute duration: level 1 → hours, level 2 → days_2, level 3+ → days_3 (repeats)
         if ($level === 1) {
-            $expiresAt = date('Y-m-d H:i:s', strtotime("+{$cfg['hours_1']} hours"));
+            $expiresAt = date('Y-m-d H:i:s', (int) strtotime("+{$cfg['hours_1']} hours"));
         } elseif ($level === 2) {
-            $expiresAt = date('Y-m-d H:i:s', strtotime("+{$cfg['days_2']} days"));
+            $expiresAt = date('Y-m-d H:i:s', (int) strtotime("+{$cfg['days_2']} days"));
         } else {
             // Level 3 and every subsequent ban: repeat the level-3 duration
-            $expiresAt = date('Y-m-d H:i:s', strtotime("+{$cfg['days_3']} days"));
+            $expiresAt = date('Y-m-d H:i:s', (int) strtotime("+{$cfg['days_3']} days"));
         }
 
         // Deactivate any prior user-scope bans (superseded)

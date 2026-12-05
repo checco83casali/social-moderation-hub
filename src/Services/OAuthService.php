@@ -100,7 +100,7 @@ class OAuthService
         // Check domain / allow-list (optional, enforced via env)
         $allowedDomains = array_filter(explode(',', $_ENV['OAUTH_ALLOWED_EMAIL_DOMAINS'] ?? ''));
         if (!empty($allowedDomains)) {
-            $emailDomain = substr(strrchr($profile['email'], '@'), 1);
+            $emailDomain = substr((string) strrchr($profile['email'], '@'), 1);
             if (!in_array($emailDomain, $allowedDomains, true)) {
                 throw new \RuntimeException("Email domain not allowed: {$emailDomain}");
             }

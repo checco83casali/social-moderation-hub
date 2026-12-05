@@ -42,7 +42,7 @@ try {
     }
 
     $days   = (int) (DB::table('app_settings')->where('key', 'data_retention_days')->value('value') ?? 0);
-    $cutoff = $days > 0 ? date('Y-m-d H:i:s', strtotime("-{$days} days")) : null;
+    $cutoff = $days > 0 ? date('Y-m-d H:i:s', (int) strtotime("-{$days} days")) : null;
 
     $query = DB::table('webhook_events')
         ->where('payload', 'like', '%"mention"%')

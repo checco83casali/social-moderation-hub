@@ -1887,7 +1887,7 @@ class ModerationController
                 return in_array($tz, \DateTimeZone::listIdentifiers(), true) ? $tz : 'Europe/Rome';
             },
             // Privacy policy
-            'app_url'                      => fn($v) => rtrim(filter_var(trim((string) $v), FILTER_SANITIZE_URL), '/'),
+            'app_url'                      => fn($v) => rtrim((string) filter_var(trim((string) $v), FILTER_SANITIZE_URL), '/'),
             'privacy_org_name'             => fn($v) => substr(trim((string) $v), 0, 255),
             'privacy_org_address'          => fn($v) => substr(trim((string) $v), 0, 512),
             'privacy_org_email'            => function ($v) {
@@ -2168,7 +2168,7 @@ class ModerationController
 
         // CSV output
         ob_start();
-        $out = fopen('php://output', 'w');
+        $out = fopen('php://output', 'w') ?: throw new \RuntimeException('Impossibile aprire l\'output.');
         if (!empty($rows)) {
             fputcsv($out, array_keys($rows[0]), ',', '"', '');
             foreach ($rows as $row) {
@@ -2376,7 +2376,7 @@ class ModerationController
 
     private function json(Response $response, mixed $data, int $status = 200): ResponseInterface
     {
-        $response->getBody()->write(json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        $response->getBody()->write((string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
         return $response
             ->withHeader('Content-Type', 'application/json')
             ->withStatus($status);
@@ -2394,18 +2394,26 @@ class ModerationController
         }
 
         $content = file_get_contents($envFile);
+        if ($content === false) {
+            // Mai riscrivere il .env partendo da un contenuto non letto: lo si troncherebbe
+            throw new \RuntimeException('.env non leggibile.');
+        }
         $quoted  = '"' . addcslashes($value, '"\\') . '"';
         $pattern = '/^' . preg_quote($key, '/') . '=.*$/m';
+        $line    = $key . '=' . $quoted;
 
         if (preg_match($pattern, $content)) {
-            $content = preg_replace($pattern, $key . '=' . $quoted, $content);
+            // Callback: il valore non viene interpretato come riferimento ($1, \1) da preg_replace
+            $content = (string) preg_replace_callback($pattern, fn() => $line, $content);
         } else {
-            $content .= "\n" . $key . '=' . $quoted . "\n";
+            $content .= "\n" . $line . "\n";
         }
 
         $tmp = $envFile . '.tmp.' . getmypid();
-        file_put_contents($tmp, $content, LOCK_EX);
-        rename($tmp, $envFile);
+        if (file_put_contents($tmp, $content, LOCK_EX) === false || !rename($tmp, $envFile)) {
+            @unlink($tmp);
+            throw new \RuntimeException('.env non scrivibile.');
+        }
 
         $_ENV[$key] = $value;
         putenv("{$key}={$value}");

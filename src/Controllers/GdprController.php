@@ -63,7 +63,7 @@ class GdprController
         $auth = $request->getAttribute('auth_user');
         $this->gdpr->logAction('export', $socialUserId, (int) $auth->sub, 'Export dati (art. 15/20 GDPR)');
 
-        $response->getBody()->write(json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        $response->getBody()->write((string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
         return $response
             ->withHeader('Content-Type', 'application/json; charset=utf-8')
             ->withHeader('Content-Disposition', 'attachment; filename="dsar-export-' . $socialUserId . '-' . date('Y-m-d') . '.json"');
@@ -125,7 +125,7 @@ class GdprController
 
     private function json(Response $response, mixed $data, int $status = 200): ResponseInterface
     {
-        $response->getBody()->write(json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        $response->getBody()->write((string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
         return $response
             ->withHeader('Content-Type', 'application/json')
             ->withStatus($status);

@@ -60,7 +60,7 @@ class WebhookController
                     'result' => 'rifiutato: firma X-Hub-Signature-256 non valida o assente',
                 ]);
             }
-            $response->getBody()->write(json_encode(['error' => 'invalid signature']));
+            $response->getBody()->write((string) json_encode(['error' => 'invalid signature']));
             return $response->withHeader('Content-Type', 'application/json')->withStatus(403);
         }
 
@@ -183,7 +183,7 @@ class WebhookController
         $state['finished'] = true;
 
         // Meta requires a 200 response quickly
-        $response->getBody()->write(json_encode(['ok' => true]));
+        $response->getBody()->write((string) json_encode(['ok' => true]));
         return $response->withHeader('Content-Type', 'application/json')->withStatus(200);
     }
 

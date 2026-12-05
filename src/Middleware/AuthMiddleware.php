@@ -56,7 +56,7 @@ class AuthMiddleware implements MiddlewareInterface
     private function unauthorized(string $message): Response
     {
         $response = new Response();
-        $response->getBody()->write(json_encode(['error' => $message]));
+        $response->getBody()->write((string) json_encode(['error' => $message]));
         return $response
             ->withHeader('Content-Type', 'application/json')
             ->withStatus(401);
@@ -65,7 +65,7 @@ class AuthMiddleware implements MiddlewareInterface
     private function forbidden(string $message): Response
     {
         $response = new Response();
-        $response->getBody()->write(json_encode(['error' => $message]));
+        $response->getBody()->write((string) json_encode(['error' => $message]));
         return $response
             ->withHeader('Content-Type', 'application/json')
             ->withStatus(403);

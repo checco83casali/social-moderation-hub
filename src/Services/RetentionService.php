@@ -89,8 +89,8 @@ class RetentionService
             ];
         }
 
-        $cutoff          = $days > 0 ? date('Y-m-d H:i:s', strtotime("-{$days} days")) : null;
-        $violationCutoff = $effectiveViolationDays > 0 ? date('Y-m-d H:i:s', strtotime("-{$effectiveViolationDays} days")) : null;
+        $cutoff          = $days > 0 ? date('Y-m-d H:i:s', (int) strtotime("-{$days} days")) : null;
+        $violationCutoff = $effectiveViolationDays > 0 ? date('Y-m-d H:i:s', (int) strtotime("-{$effectiveViolationDays} days")) : null;
 
         $counts = [
             // Commenti, log e ricorsi: finestra generale, ma quella delle violazioni per i

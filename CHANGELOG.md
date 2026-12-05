@@ -11,6 +11,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **`.env` writing** (e.g. when saving the license key) — if the file could not be read, it would have been overwritten with a single line; now the operation stops with an error. Values containing `$1` or backslashes are written literally, and a failed write no longer leaves a partial file.
+- **License activation** — a malformed `app_url` no longer passes `false` as the domain.
 - **Push notifications** — a push subscription with a malformed endpoint no longer interrupts delivery to the other subscribers: it counts as failed. Hardened the handling of unreadable keys.
 
 ### Changed

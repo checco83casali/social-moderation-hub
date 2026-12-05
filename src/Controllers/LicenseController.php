@@ -76,7 +76,7 @@ class LicenseController
         // Infer domain from app_url if not provided
         if ($domain === '') {
             $appUrl = DB::table('app_settings')->where('key', 'app_url')->value('value') ?? '';
-            $domain = parse_url($appUrl, PHP_URL_HOST) ?? '';
+            $domain = (string) (parse_url($appUrl, PHP_URL_HOST) ?: '');
         }
 
         $result = $this->license->activate($key, $domain, $auth->sub);
@@ -140,7 +140,7 @@ class LicenseController
 
     private function json(Response $response, mixed $data, int $status = 200): ResponseInterface
     {
-        $response->getBody()->write(json_encode($data, JSON_UNESCAPED_UNICODE));
+        $response->getBody()->write((string) json_encode($data, JSON_UNESCAPED_UNICODE));
         return $response
             ->withHeader('Content-Type', 'application/json')
             ->withStatus($status);

@@ -85,7 +85,7 @@ class AuthController
             return $this->error($response, $e->getMessage(), 401);
         }
 
-        $response->getBody()->write(json_encode($result));
+        $response->getBody()->write((string) json_encode($result));
         return $response->withHeader('Content-Type', 'application/json');
     }
 
@@ -94,7 +94,7 @@ class AuthController
     public function me(ServerRequestInterface $request, Response $response): ResponseInterface
     {
         $auth = $request->getAttribute('auth_user');
-        $response->getBody()->write(json_encode([
+        $response->getBody()->write((string) json_encode([
             'id'           => $auth->sub,
             'name'         => $auth->name,
             'email'        => $auth->email,
@@ -127,7 +127,7 @@ class AuthController
             return $this->error($response, $e->getMessage(), 422);
         }
 
-        $response->getBody()->write(json_encode(['ok' => true]));
+        $response->getBody()->write((string) json_encode(['ok' => true]));
         return $response->withHeader('Content-Type', 'application/json');
     }
 
@@ -146,7 +146,7 @@ class AuthController
             ->get(['id', 'name', 'email', 'role', 'last_login_at', 'is_active'])
             ->toArray();
 
-        $response->getBody()->write(json_encode(array_values($users)));
+        $response->getBody()->write((string) json_encode(array_values($users)));
         return $response->withHeader('Content-Type', 'application/json');
     }
 
@@ -188,7 +188,7 @@ class AuthController
 
         AuditService::log($auth, 'user.create', ['details' => ['email' => $email, 'role' => $role]]);
 
-        $response->getBody()->write(json_encode([
+        $response->getBody()->write((string) json_encode([
             'ok'            => true,
             'temp_password' => $result['temp_password'],
         ]));
@@ -230,7 +230,7 @@ class AuthController
 
         AuditService::log($auth, 'user.password_reset', ['details' => ['user_id' => $targetId, 'email' => $target->email, 'role' => $target->role]]);
 
-        $response->getBody()->write(json_encode([
+        $response->getBody()->write((string) json_encode([
             'ok'            => true,
             'email'         => $target->email,
             'temp_password' => $result['temp_password'],
@@ -247,13 +247,13 @@ class AuthController
             'meta'      => !empty($_ENV['OAUTH_META_CLIENT_ID'])      && !empty($_ENV['OAUTH_META_CLIENT_SECRET']),
             'microsoft' => !empty($_ENV['OAUTH_MICROSOFT_CLIENT_ID']) && !empty($_ENV['OAUTH_MICROSOFT_CLIENT_SECRET']),
         ];
-        $response->getBody()->write(json_encode($configured));
+        $response->getBody()->write((string) json_encode($configured));
         return $response->withHeader('Content-Type', 'application/json');
     }
 
     private function error(Response $response, string $message, int $status): ResponseInterface
     {
-        $response->getBody()->write(json_encode(['error' => $message]));
+        $response->getBody()->write((string) json_encode(['error' => $message]));
         return $response
             ->withHeader('Content-Type', 'application/json')
             ->withStatus($status);

@@ -40,7 +40,11 @@ final class RedactActorsMiddleware implements MiddlewareInterface
             return $response;
         }
 
-        $body = new Stream(fopen('php://temp', 'r+'));
+        $handle = fopen('php://temp', 'r+');
+        if ($handle === false) {
+            return $response;
+        }
+        $body = new Stream($handle);
         $body->write((string) json_encode(self::redact($data), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
         $body->rewind();
 

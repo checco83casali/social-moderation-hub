@@ -32,7 +32,8 @@ class PolicyStatsController
                 'feature' => 'prompt_stats',
             ], 403);
         }
-        $scope = (string) ($request->getQueryParams()['scope'] ?? 'all');
+        $scope = $request->getQueryParams()['scope'] ?? 'all';
+        $scope = in_array($scope, ['all', 'dev', 'prod'], true) ? $scope : 'all';
         return $this->json($response, (new PolicyStatsService())->compute($scope));
     }
 
