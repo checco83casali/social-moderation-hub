@@ -2302,7 +2302,7 @@ class ModerationController
         $retentionDays = (int)($settings['data_retention_days'] ?? 0);
         $violationRetentionDaysRaw = (int)($settings['violation_retention_days'] ?? 0);
         $violationRetentionDays = $violationRetentionDaysRaw > 0 ? $violationRetentionDaysRaw : $retentionDays;
-        $appVersion = defined('MH_VERSION') ? MH_VERSION : '1.5.0';
+        $appVersion = defined('MH_VERSION') ? MH_VERSION : '1.6.0';
         $today      = date('d/m/Y');
 
         $totComments = DB::table('comments')->count();
@@ -2348,7 +2348,7 @@ class ModerationController
         $orgEmail   = $settings['privacy_org_email']   ?? '[Email non configurata]';
         $orgCountry = $settings['privacy_org_country'] ?? '[Paese non configurato]';
         $appUrl     = rtrim($settings['app_url'] ?? '', '/');
-        $appVersion = defined('MH_VERSION') ? MH_VERSION : '1.5.0';
+        $appVersion = defined('MH_VERSION') ? MH_VERSION : '1.6.0';
         $today      = date('d/m/Y');
 
         $recidivismLimit = (int) ($settings['recidivism_comment_ban_limit'] ?? 3);

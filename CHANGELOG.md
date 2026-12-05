@@ -10,6 +10,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.6.0] — 2026-12-05
+
 ### Security
 - **OAuth only for existing accounts** — Google, Meta and Microsoft sign-in no longer creates accounts (previously any unknown user joined as moderator unless `OAUTH_ALLOWED_EMAIL_DOMAINS` was set): the account must be created by an administrator first and is linked by email on the first OAuth login. Deactivated accounts can no longer log in through OAuth.
 - **Self-hosted fonts (GDPR)** — the dashboard, the public pages and the landing page no longer load fonts from Google Fonts (which received visitors' IP addresses): DM Sans/DM Mono and Inter/Syne are now served locally (`public/assets/fonts/`, `docs/assets/fonts/`, OFL license included). No other JS or CSS was loaded from external CDNs. The service worker no longer caches Google font requests.
@@ -21,6 +23,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Push notifications** — a push subscription with a malformed endpoint no longer interrupts delivery to the other subscribers: it counts as failed. Hardened the handling of unreadable keys.
 
 ### Changed
+- **Public page: screenshots and link previews** — new "What your moderators see" section with three dashboard screenshots (review queue, statistics, fact-check reply with sources) taken with made-up demo data; Open Graph and Twitter card tags with a 1200×630 preview image, so shared links show a title, description and picture; favicon on every page (the legal pages pointed to a `/favicon.svg` that does not exist on GitHub Pages). Copy fixes: the threat detection card no longer says "trained policy" (it is a moderation prompt you can read and edit), the decision log card says the full audit log is Enterprise, and the fact-check lane mentions the automatic posting when verified sources disprove a claim.
 - **Public page: pricing updated** — plans now match the license server: Pro (fact-check, post context, edited-comment re-analysis, per-page settings, templates, log export, retention) and **Enterprise** (formerly "Advanced": every Pro feature plus multi-page, whataboutism, reports queue, advanced statistics, audit log, AI training, prompt statistics, mentions, moderation test, prompt cache). Pro and Enterprise are available now; features in design are listed as coming soon. Annual prices are translated too. README aligned.
 - **First login is local** — the guided installer (web and CLI) creates the first administrator with email and password (stored only as a bcrypt hash in `admin_users`); `php bin/create-admin.php` is there only to recover access. OAuth (Google, Meta, Microsoft) is now optional: the installer no longer requires Google, `.env.example` ships empty OAuth keys, and an OAuth login can no longer create the first administrator.
 - **PHP 8.3 or later is now required** (was 8.1, which no longer receives security fixes): `composer.json`, installers, Docker image (`php:8.3-apache`) and CI updated.
@@ -242,6 +245,7 @@ features will require a separate license key when released.
 - **Learning data export**: human ban decisions available as structured data for policy refinement
 - **MIT License**
 
-[Unreleased]: https://github.com/checco83casali/social-moderation-hub/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/checco83casali/social-moderation-hub/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.0.0...v1.5.0
 [1.0.0]: https://github.com/checco83casali/social-moderation-hub/releases/tag/v1.0.0

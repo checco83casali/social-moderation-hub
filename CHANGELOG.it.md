@@ -10,6 +10,8 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+## [1.6.0] — 2026-12-05
+
 ### Security
 - **OAuth solo per account esistenti** — l'accesso con Google, Meta e Microsoft non crea più account (prima un utente sconosciuto entrava come moderatore, salvo `OAUTH_ALLOWED_EMAIL_DOMAINS`): l'account va creato prima da un amministratore e viene collegato tramite l'email al primo accesso OAuth. Gli account disattivati non possono più entrare tramite OAuth.
 - **Font ospitati in locale (GDPR)** — dashboard, pagine pubbliche e pagina di presentazione non caricano più i font da Google Fonts (che riceveva l'IP dei visitatori): DM Sans/DM Mono e Inter/Syne sono serviti dal server stesso (`public/assets/fonts/`, `docs/assets/fonts/`, con licenza OFL). Nessun altro JS o CSS veniva caricato da CDN esterni. Il service worker non mette più in cache le richieste dei font Google.
@@ -21,6 +23,7 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 - **Notifiche push** — un'iscrizione con endpoint malformato non interrompe più l'invio agli altri iscritti: conta come fallita. Gestione più robusta delle chiavi non leggibili.
 
 ### Changed
+- **Pagina pubblica: screenshot e anteprime dei link** — nuova sezione "Cosa vedono i tuoi moderatori" con tre screenshot della dashboard (coda di revisione, statistiche, risposta fact-check con fonti) realizzati con dati di prova inventati; meta Open Graph e Twitter con un'immagine di anteprima 1200×630, così i link condivisi mostrano titolo, descrizione e immagine; favicon su tutte le pagine (le pagine legali puntavano a un `/favicon.svg` che su GitHub Pages non esiste). Testi corretti: la scheda sul rilevamento delle minacce non parla più di "policy addestrata" (è un prompt di moderazione leggibile e modificabile), la scheda sul registro delle decisioni dice che il registro audit completo è Enterprise, e la corsia fact-check cita la pubblicazione automatica quando fonti verificate smentiscono l'affermazione.
 - **Pagina pubblica: prezzi aggiornati** — i piani ora coincidono con il server di licenze: Pro (fact-check, contesto del post, rianalisi dei commenti modificati, impostazioni per pagina, template, export del log, conservazione dati) ed **Enterprise** (prima "Advanced": tutte le funzioni Pro più multi-pagina, whataboutism, coda segnalazioni, statistiche avanzate, registro audit, training AI, statistiche del prompt, menzioni, test della moderazione, cache del prompt). Pro ed Enterprise sono acquistabili da subito; le funzioni in progettazione sono indicate come in arrivo. Tradotti anche i prezzi annuali. README allineato.
 - **Il primo accesso è locale** — la procedura guidata di installazione (web e riga di comando) crea il primo amministratore con email e password (nel database solo l'hash bcrypt, tabella `admin_users`); `php bin/create-admin.php` serve solo a recuperare l'accesso. OAuth (Google, Meta, Microsoft) ora è facoltativo: l'installer non richiede più Google, `.env.example` ha le chiavi OAuth vuote e un login OAuth non può più creare il primo amministratore.
 - **Ora serve PHP 8.3 o successivo** (prima 8.1, che non riceve più correzioni di sicurezza): aggiornati `composer.json`, installer, immagine Docker (`php:8.3-apache`) e CI.
@@ -302,6 +305,7 @@ editoriale. Queste funzioni richiederanno una chiave di licenza separata al rila
 - **Export dei dati per l'apprendimento**: decisioni di ban umane disponibili come dati strutturati per affinare la policy
 - **Licenza MIT**
 
-[Unreleased]: https://github.com/checco83casali/social-moderation-hub/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/checco83casali/social-moderation-hub/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.0.0...v1.5.0
 [1.0.0]: https://github.com/checco83casali/social-moderation-hub/releases/tag/v1.0.0
