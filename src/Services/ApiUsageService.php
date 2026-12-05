@@ -31,6 +31,7 @@ class ApiUsageService
 
     /** Moltiplicatori sul prezzo input per la cache (durata 5 minuti). */
     private const CACHE_WRITE_FACTOR = 1.25;
+    private const CACHE_WRITE_1H_FACTOR = 2.0;
     private const CACHE_READ_FACTOR  = 0.10;
 
     /** Ricerca web: 10 USD ogni 1.000 ricerche. */
@@ -64,8 +65,11 @@ class ApiUsageService
             if (!str_starts_with($model, $prefix)) continue;
 
             $t = self::tokens($usage);
+            // Le scritture con durata di 1 ora costano il doppio (l'API le riporta a parte)
+            $write1h    = min($t['cache_write_tokens'], (int) ($usage['cache_creation']['ephemeral_1h_input_tokens'] ?? 0));
             $inputUnits = $t['input_tokens']
-                + $t['cache_write_tokens'] * self::CACHE_WRITE_FACTOR
+                + ($t['cache_write_tokens'] - $write1h) * self::CACHE_WRITE_FACTOR
+                + $write1h * self::CACHE_WRITE_1H_FACTOR
                 + $t['cache_read_tokens']  * self::CACHE_READ_FACTOR;
 
             return ($inputUnits * $inputPrice + $t['output_tokens'] * $outputPrice) / 1_000_000

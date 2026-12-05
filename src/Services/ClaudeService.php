@@ -44,6 +44,8 @@ class ClaudeService
     /** Famiglie che ragionano di default e accettano `output_config.effort` (Haiku 4.5 e Sonnet 4.6 no / non servono). */
     private const REASONING_FAMILY = '/^claude-(haiku-5|sonnet-5|opus-5|fable|mythos)/';
     public const EFFORT_LEVELS = ['low', 'medium', 'high'];
+    /** Durate ammesse per la cache del prompt (l'API accetta solo queste due). */
+    public const CACHE_TTLS = ['5m', '1h'];
     /** Ragionamento fisso per fact-check e whataboutism: lì un errore costa più che altrove. */
     private const EFFORT_FACTUAL = 'high';
 
@@ -222,6 +224,7 @@ INST;
         private readonly string         $modelDeep = self::DEFAULT_MODEL_DEEP,
         private readonly string         $effortFast = 'medium', // moderazione veloce
         private readonly string         $effortDeep = 'medium', // moderazione approfondita, fact-check, whataboutism, formazione
+        private readonly string         $promptCacheTtl = '',   // cache del prompt di moderazione: '' = spenta, '5m' o '1h'
     ) {
         $this->http = new Client([
             'timeout'         => 20,
@@ -347,6 +350,30 @@ INST;
     // ──────────────────────────────────────────────────────────────────
 
     /**
+     * Prompt di sistema della moderazione. Con la cache attiva il blocco stabile (prompt
+     * dell'operatore + parte tecnica, uguale per ogni commento) porta il marcatore di cache e
+     * le righe variabili seguono in un secondo blocco; con la cache spenta resta una stringa
+     * unica, identica a prima.
+     *
+     * @return string|list<array<string,mixed>>
+     */
+    private function systemBlocks(string $stable, string $variable): string|array
+    {
+        if (!in_array($this->promptCacheTtl, self::CACHE_TTLS, true)) {
+            return $stable . $variable;
+        }
+        $blocks = [[
+            'type'          => 'text',
+            'text'          => $stable,
+            'cache_control' => ['type' => 'ephemeral', 'ttl' => $this->promptCacheTtl],
+        ]];
+        if (trim($variable) !== '') {
+            $blocks[] = ['type' => 'text', 'text' => ltrim($variable)];
+        }
+        return $blocks;
+    }
+
+    /**
      * Parametri per modello: max_tokens e, per le famiglie che ragionano di default
      * (Haiku/Sonnet 5.x, Opus 5.x…), `output_config.effort` più un margine di token per il
      * ragionamento. Per i modelli precedenti la richiesta resta identica a prima.
@@ -406,7 +433,9 @@ INST;
 
         $maxTokens       = $fast ? self::MAX_TOKENS_HAIKU : self::MAX_TOKENS_SONNET;
 
-        $effectiveSystem = $systemPrompt;
+        // Parte variabile del prompt di sistema: sta DOPO il blocco stabile, così la cache
+        // del prompt di moderazione non si invalida a ogni combinazione di opzioni.
+        $effectiveSystem = '';
 
         if (!$factCheckFull) {
             // Haiku: può segnalare fact_check_suggested ma NON produrre draft/fonti
@@ -433,7 +462,7 @@ INST;
                 'json' => [
                     'model'      => $model,
                     ...$this->tuning($model, $maxTokens, $fast),
-                    'system'     => $effectiveSystem,
+                    'system'     => $this->systemBlocks($systemPrompt, $effectiveSystem),
                     'messages'   => [
                         ['role' => 'user', 'content' => $userContent],
                     ],

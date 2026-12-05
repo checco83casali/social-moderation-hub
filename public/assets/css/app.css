@@ -972,3 +972,11 @@ span.sb-clamp.sb-open { display: inline; }
 .sb-wall-title  { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
 .sb-wall-text   { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 24px; }
 .nav-tag        { display: none; font-size: 9px; font-weight: 600; padding: 1px 6px; border-radius: 10px; background: rgba(99,102,241,.2); color: var(--accent); margin-left: auto; flex-shrink: 0; }
+
+/* Impostazioni AI: pannello cache del prompt */
+.ai-panel          { max-width: 900px; margin-top: 20px; }
+.ai-panel--hidden  { display: none; }
+.nav-tag--inline   { display: inline-block; margin-left: 6px; }
+.ai-cache-gap      { margin-top: 14px; }
+.ai-cache-select   { width: 100%; max-width: 260px; box-sizing: border-box; }
+.ai-cache-locked   { display: none; color: var(--warn); }

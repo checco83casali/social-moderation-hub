@@ -134,6 +134,19 @@ async function loadSettings() {
       if (ef) ef.value = d.ai_effort_fast || 'medium';
       if (ed) ed.value = d.ai_effort_deep || 'medium';
 
+      // Cache del prompt (Enterprise): senza licenza il pannello resta visibile ma bloccato
+      const cachePanel = document.getElementById('ai-cache-panel');
+      if (cachePanel) {
+        cachePanel.style.display = 'block';
+        const cacheOn = document.getElementById('set-prompt-cache');
+        const cacheTtl = document.getElementById('set-prompt-cache-ttl');
+        const allowed = !!d.prompt_cache_available;
+        cacheOn.checked  = allowed && !!d.ai_prompt_cache;
+        cacheTtl.value   = d.ai_prompt_cache_ttl || '5m';
+        cacheOn.disabled = cacheTtl.disabled = !allowed;
+        document.getElementById('prompt-cache-locked').style.display = allowed ? 'none' : 'block';
+      }
+
       // Costi AI stimati
       const costEl = document.getElementById('set-public-cost-enabled');
       if (costEl) costEl.checked = !!d.public_cost_enabled;
@@ -439,6 +452,10 @@ async function saveSettings() {
       ai_model_deep:                 document.getElementById('set-model-deep')?.value.trim() ?? '',
       ai_effort_fast:                document.getElementById('set-effort-fast')?.value ?? 'medium',
       ai_effort_deep:                document.getElementById('set-effort-deep')?.value ?? 'medium',
+      ...(document.getElementById('set-prompt-cache')?.disabled ? {} : {
+        ai_prompt_cache:             document.getElementById('set-prompt-cache')?.checked ?? false,
+        ai_prompt_cache_ttl:         document.getElementById('set-prompt-cache-ttl')?.value ?? '5m',
+      }),
       ban_level_1_hours:             banL1Hours,
       ban_level_2_days:              banL2Days,
       ban_level_3_days:              banL3Days,

@@ -59,6 +59,9 @@ use Monolog\Logger;
  *   sandbox             — "Test" screen: a fictitious post + comment goes through the real moderation
  *                         pipeline and the outcome is shown, nothing is saved or published. Admin-only.
  *                         Enterprise tier: licenses with `prompt_stats` get it too — see canUseSandbox().
+ *   prompt_cache        — Settings → AI: prompt caching of the moderation system prompt (lower input cost
+ *                         on busy pages). Enterprise tier: licenses with `prompt_stats` get it too —
+ *                         see canUsePromptCache().
  *   post_context        — at the first comment on a post Haiku summarises the post (text,
  *                         shared link, image); the summary is sent to the AI with every
  *                         comment of that post. Admin toggle: app_settings.post_context_enabled.
@@ -124,6 +127,7 @@ class LicenseService
         'prompt_stats',
         'mentions',
         'sandbox',
+        'prompt_cache',
     ];
 
     /** Human-readable labels for display in the license panel (server-side only). */
@@ -144,6 +148,7 @@ class LicenseService
         'prompt_stats'        => 'Utilizzo ed efficacia del prompt',
         'mentions'            => 'Menzioni su altre pagine',
         'sandbox'             => 'Test della moderazione',
+        'prompt_cache'        => 'Cache del prompt AI',
     ];
 
     // ── State ────────────────────────────────────────────────────────
@@ -241,6 +246,15 @@ class LicenseService
     public function canUseSandbox(): bool
     {
         return $this->hasFeature('sandbox') || $this->hasFeature('prompt_stats');
+    }
+
+    /**
+     * Cache del prompt AI (Enterprise): licenza `prompt_cache`, oppure qualsiasi licenza
+     * Enterprise (`prompt_stats`), come per canUseSandbox().
+     */
+    public function canUsePromptCache(): bool
+    {
+        return $this->hasFeature('prompt_cache') || $this->hasFeature('prompt_stats');
     }
 
     /**

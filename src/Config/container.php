@@ -59,6 +59,8 @@ return function (ContainerBuilder $builder) {
                 'ai_model_deep'  => ($_ENV['CLAUDE_MODEL_DEEP'] ?? '') ?: ClaudeService::DEFAULT_MODEL_DEEP,
                 'ai_effort_fast' => 'medium',
                 'ai_effort_deep' => 'medium',
+                'ai_prompt_cache'     => '0',
+                'ai_prompt_cache_ttl' => '5m',
             ];
             try {
                 foreach (\Illuminate\Database\Capsule\Manager::table('app_settings')
@@ -75,17 +77,24 @@ return function (ContainerBuilder $builder) {
                 if ($s !== null) $sonnetThreshold = (float) $s;
             } catch (\Throwable) { /* table not yet migrated or DB not ready */ }
 
+            // Cache del prompt: solo se acceso nelle impostazioni E la licenza lo consente
+            $license  = $c->get(LicenseService::class);
+            $cacheTtl = ($ai['ai_prompt_cache'] === '1' && $license->canUsePromptCache()
+                && in_array($ai['ai_prompt_cache_ttl'], ClaudeService::CACHE_TTLS, true))
+                ? $ai['ai_prompt_cache_ttl'] : '';
+
             return new ClaudeService(
                 apiKey:          $_ENV['ANTHROPIC_API_KEY'],
                 haikuThreshold:  $haikuThreshold,
                 sonnetThreshold: $sonnetThreshold,
-                license:         $c->get(LicenseService::class),
+                license:         $license,
                 logger:          $c->get(Logger::class),
                 usage:           new ApiUsageService($c->get(Logger::class)),
                 modelFast:       $ai['ai_model_fast'],
                 modelDeep:       $ai['ai_model_deep'],
                 effortFast:      $ai['ai_effort_fast'],
                 effortDeep:      $ai['ai_effort_deep'],
+                promptCacheTtl:  $cacheTtl,
             );
         },
 

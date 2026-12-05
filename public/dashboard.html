@@ -705,6 +705,35 @@
           </div>
         </div>
 
+        <!-- ── Cache del prompt AI (solo admin · Enterprise) ────────────── -->
+        <div id="ai-cache-panel" class="ai-panel ai-panel--hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">⚡ Cache del prompt <span class="nav-tag nav-tag--inline">ENT</span></div>
+            </div>
+            <div class="policy-form">
+              <label class="whd-switch ok">
+                <input type="checkbox" id="set-prompt-cache">
+                <span class="whd-track" aria-hidden="true"></span>
+                <span>Usa la cache del prompt di moderazione</span>
+              </label>
+              <label class="form-label ai-cache-gap" for="set-prompt-cache-ttl">Tipo di cache</label>
+              <select class="form-input ai-cache-select" id="set-prompt-cache-ttl">
+                <option value="5m">5 minuti (consigliata)</option>
+                <option value="1h">1 ora</option>
+              </select>
+              <p class="whd-help" id="prompt-cache-hint">
+                Il prompt di moderazione (circa 4.600 token) è uguale per ogni commento. Con la cache l'AI non lo rielabora ogni volta: le letture costano circa il 5–10% dell'ingresso normale, e la qualità delle risposte non cambia.
+                Conviene se i commenti arrivano con frequenza.<br>
+                <strong>5 minuti</strong>: scrittura +25%, ogni commento rinnova la cache; adatta se arriva almeno un commento ogni pochi minuti.<br>
+                <strong>1 ora</strong>: scrittura doppia, ma regge le pause lunghe; adatta se arrivano almeno 3 commenti all'ora ma a intervalli irregolari.<br>
+                Con pochissimi commenti la cache scade prima di essere riusata e costa un po' di più. Cambiare il prompt, il modello o la lunghezza dei motivi la azzera una volta. I consumi si vedono nei “Costi AI”. Premi “Salva” per applicare.
+              </p>
+              <p class="whd-help ai-cache-locked" id="prompt-cache-locked">Funzione Enterprise: serve una licenza Enterprise.</p>
+            </div>
+          </div>
+        </div>
+
         <!-- ── Costi AI stimati (solo admin) ────────────────────────────── -->
         <div id="ai-cost-panel" style="display:none;max-width:900px;margin-top:20px">
           <div class="panel">
