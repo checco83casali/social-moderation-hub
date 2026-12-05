@@ -10,6 +10,9 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Push notifications** — a push subscription with a malformed endpoint no longer interrupts delivery to the other subscribers: it counts as failed. Hardened the handling of unreadable keys.
+
 ### Changed
 - **Whataboutism is never auto-published** — the draft always goes to the human queue (the setting `whataboutism_auto_publish_threshold`, its Settings panel and the cold verification call are removed; stored values are ignored).
 - **High reasoning for fact-check and whataboutism** — the assessment, the web research and the whataboutism draft always run at `high` reasoning, regardless of the AI settings.

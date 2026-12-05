@@ -7,6 +7,8 @@ includes:
 
 parameters:
     level: 7
+    stubFiles:
+        - phpstan-stubs/query-builder.stub
     paths:
         - src
         - bin
@@ -16,3 +18,11 @@ parameters:
         # table()/raw()/transaction()/schema() via __callStatic sul Capsule Manager.
         # Non sono metodi statici "reali", quindi PHPStan non li riconosce.
         - '#Call to an undefined static method Illuminate\\Database\\Capsule\\Manager::[a-zA-Z]+\(\)#'
+        # Pagine generate dal controller con extract($vars): le variabili esistono a runtime
+        # (vedi il commento in testa a ciascun file), PHPStan non può saperlo.
+        -
+            identifier: variable.undefined
+            paths:
+                - public/dpia.php
+                - public/lia.php
+                - public/registro.php

@@ -1,0 +1,24 @@
+<?php
+
+// Stub solo per l'analisi statica (non viene mai caricato a runtime).
+// illuminate/database, usato senza Laravel, dichiara `first()`/`find()` restituiscono `object`:
+// qui diciamo a PHPStan che le righe sono oggetti con proprietà dinamiche
+// (le colonne della tabella), così non segnala ogni `$row->colonna` come proprietà inesistente.
+
+namespace Illuminate\Database\Query;
+
+class Builder
+{
+    /**
+     * @param  array<int,string>|string $columns
+     * @return \stdClass|null
+     */
+    public function first($columns = ['*']) {}
+
+    /**
+     * @param  mixed                    $id
+     * @param  array<int,string>|string $columns
+     * @return \stdClass|null
+     */
+    public function find($id, $columns = ['*']) {}
+}

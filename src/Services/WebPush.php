@@ -104,10 +104,15 @@ final class WebPush
      */
     public function send(array $sub, string $payload, string $urgency = 'normal', int $ttl = 3600): int
     {
+        // Un'iscrizione con endpoint malformato non deve fermare l'invio alle altre: conta come fallita.
+        $p = parse_url($sub['endpoint']);
+        if (!is_array($p) || !isset($p['scheme'], $p['host'])) {
+            return 0;
+        }
+
         $this->loadKeys();
         $body = self::encrypt($payload, self::b64uDecode($sub['p256dh']), self::b64uDecode($sub['auth']));
 
-        $p   = parse_url($sub['endpoint']);
         $aud = $p['scheme'] . '://' . $p['host'];
         $jwt = JWT::encode([
             'aud' => $aud,
@@ -147,7 +152,11 @@ final class WebPush
         if ($eph === false) {
             throw new \RuntimeException('Chiave effimera non valida');
         }
-        $ec       = openssl_pkey_get_details($eph)['ec'];
+        $details = openssl_pkey_get_details($eph);
+        if ($details === false || !isset($details['ec'])) {
+            throw new \RuntimeException('Chiave effimera non leggibile');
+        }
+        $ec       = $details['ec'];
         $asPublic = "\x04" . str_pad($ec['x'], 32, "\0", STR_PAD_LEFT) . str_pad($ec['y'], 32, "\0", STR_PAD_LEFT);
 
         $peer = openssl_pkey_get_public(self::spkiPem($uaPublic));
@@ -169,7 +178,7 @@ final class WebPush
         if ($cipher === false) {
             throw new \RuntimeException('Cifratura fallita');
         }
-        return $salt . pack('N', 4096) . chr(strlen($asPublic)) . $asPublic . $cipher . $tag;
+        return $salt . pack('N', 4096) . chr(strlen($asPublic) & 0xFF) . $asPublic . $cipher . $tag;
     }
 
     private static function spkiPem(string $point): string

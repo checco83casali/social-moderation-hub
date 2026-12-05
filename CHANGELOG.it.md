@@ -10,6 +10,9 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Fixed
+- **Notifiche push** — un'iscrizione con endpoint malformato non interrompe più l'invio agli altri iscritti: conta come fallita. Gestione più robusta delle chiavi non leggibili.
+
 ### Changed
 - **Il whataboutism non si pubblica più in automatico** — la bozza va sempre in coda umana (impostazione `whataboutism_auto_publish_threshold`, relativo pannello nelle Impostazioni e chiamata di verifica fredda rimossi; i valori già salvati vengono ignorati).
 - **Ragionamento alto per fact-check e whataboutism** — valutazione, ricerca web e bozza whataboutism usano sempre il ragionamento `high`, indipendentemente dalle impostazioni AI.
