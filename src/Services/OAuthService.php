@@ -19,6 +19,9 @@ class OAuthService
 {
     private const JWT_ALGO = 'HS256';
 
+    /**
+     * @param array<string,array<string,mixed>> $providers
+     */
     public function __construct(
         private readonly string $appUrl,
         private readonly array  $providers, // ['google' => [...], 'meta' => [...], ...]
@@ -67,6 +70,8 @@ class OAuthService
      * After successful OAuth callback, upsert the admin user and return a JWT.
      * If a local account with the same email already exists, the OAuth identity
      * is linked to it — the user can then log in via either method.
+     *
+     * @return array<string,mixed>
      */
     public function handleCallback(string $providerName, string $code, string $state): array
     {
@@ -176,6 +181,8 @@ class OAuthService
     /**
      * Local (username + password) login.
      * Returns a JWT on success, throws on failure.
+     *
+     * @return array<string,mixed>
      */
     public function loginLocal(string $email, string $password): array
     {

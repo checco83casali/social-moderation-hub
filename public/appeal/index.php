@@ -31,6 +31,9 @@ $capsule->setAsGlobal();
 $capsule->bootEloquent();
 
 // ── Helpers ────────────────────────────────────────────────────────────────
+/**
+ * @return array<string,mixed>
+ */
 function verifyToken(string $token): ?array
 {
     try {

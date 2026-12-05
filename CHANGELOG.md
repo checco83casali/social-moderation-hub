@@ -16,6 +16,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Push notifications** — a push subscription with a malformed endpoint no longer interrupts delivery to the other subscribers: it counts as failed. Hardened the handling of unreadable keys.
 
 ### Changed
+- **Static analysis** — PHPStan now runs at level 7 (baseline 467 → 24 known issues, all in the installer, the legal/retention scripts and a few `LicenseService`/`ModerationService` checks): typed array/row docblocks across controllers and services, no runtime change.
 - **Whataboutism is never auto-published** — the draft always goes to the human queue (the setting `whataboutism_auto_publish_threshold`, its Settings panel and the cold verification call are removed; stored values are ignored).
 - **High reasoning for fact-check and whataboutism** — the assessment, the web research and the whataboutism draft always run at `high` reasoning, regardless of the AI settings.
 - **"Not verified" label** — in the review queue, fact-check sources that did not go through web research and the relevance check (e.g. those suggested by the model from memory) are marked "non verificata".

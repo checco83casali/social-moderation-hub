@@ -150,6 +150,7 @@ class PostContextService
      * Se è ora, controlla su Facebook se il post è cambiato e nel caso rigenera il riassunto.
      *
      * @param array<string,mixed> $page
+     * @param \stdClass $row
      */
     private function recheckIfDue(array $page, object $row): void
     {

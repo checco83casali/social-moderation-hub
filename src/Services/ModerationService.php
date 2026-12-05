@@ -159,6 +159,8 @@ class ModerationService
     /**
      * Formatta la durata del ban in italiano leggibile.
      * Es: "1 ora", "7 giorni", "30 giorni"
+     *
+     * @param array<string,mixed> $cfg
      */
     private function formatBanDuration(int $banLevel, array $cfg): string
     {
@@ -229,6 +231,11 @@ class ModerationService
         return $cfg;
     }
 
+    /**
+     * @param array<string,mixed> $page
+     * @param array<string,mixed> $webhookComment
+     * @return array<string,mixed>
+     */
     public function processWebhookComment(array $webhookComment, array $page): array
     {
         $verb = $webhookComment['verb'] ?? 'add';
@@ -478,6 +485,9 @@ class ModerationService
     // Human decision (called from the admin panel)
     // ──────────────────────────────────────────────────────────────────
 
+    /**
+     * @return array<string,mixed>
+     */
     public function applyHumanDecision(
         int    $commentId,
         string $decision,
@@ -588,6 +598,8 @@ class ModerationService
      * Fetch public profile metadata from Graph API.
      * Returns an array with account_age_days, fan_count, verified, etc.
      * Never throws — returns empty array on failure.
+     *
+     * @return array<string,mixed>
      */
     private function fetchAccountMeta(string $platformUserId, string $pageToken): array
     {
@@ -625,6 +637,9 @@ class ModerationService
      *   - profile_url is never transmitted.
      *   - The comment text itself may contain personal data typed by the user
      *     - that is inherent to content moderation and unavoidable.
+     *
+     * @param array<string,mixed> $meta
+     * @param array<string,mixed> $socialUser
      */
     private function buildCommentContext(string $message, array $socialUser, array $meta, ?string $postContext = null): string
     {
@@ -713,6 +728,9 @@ class ModerationService
     // Private helpers
     // ──────────────────────────────────────────────────────────────────
 
+    /**
+     * @return array<string,mixed>
+     */
     private function upsertSocialUser(string $platformUserId, ?string $displayName, string $platform): array
     {
         $user = DB::table('social_users')
@@ -749,6 +767,8 @@ class ModerationService
      * Per-page AI threshold overrides (Pro feature `per_page_thresholds`).
      * Returns [haiku, sonnet, factCheckEnabled, whataboutismEnabled]; each value is
      * null when not set for the page, so ClaudeService falls back to the global settings.
+     *
+     * @return array{0: ?float, 1: ?float, 2: ?bool, 3: ?bool}
      */
     private function pageThresholdOverrides(int $pageId): array
     {
@@ -767,6 +787,9 @@ class ModerationService
         ];
     }
 
+    /**
+     * @return array<string,mixed>
+     */
     private function escalateToHuman(int $commentId, ModerationResult $result, bool $reportable = false, int $logId = 0): array
     {
         $status = $reportable ? 'escalated_reportable' : 'escalated_human';
@@ -833,6 +856,11 @@ class ModerationService
         DB::table('comments')->where('id', $commentId)->update(['appeal_token' => $appealToken]);
     }
 
+    /**
+     * @param array<string,mixed> $page
+     * @param array<string,mixed> $socialUser
+     * @return array<string,mixed>
+     */
     private function approveComment(int $commentId, ModerationResult $result, array $page = [], array $socialUser = [], int $logId = 0): array
     {
         // ── Fact-check: bozza di risposta editoriale anti-disinformazione ──
@@ -986,6 +1014,10 @@ class ModerationService
      *
      * The appeal reply is posted BEFORE hiding so the thread is still
      * accessible when we write to it.
+     *
+     * @param array<string,mixed> $page
+     * @param array<string,mixed> $socialUser
+     * @return array<string,mixed>
      */
     private function executeHide(
         int              $commentId,
@@ -1315,6 +1347,8 @@ class ModerationService
     /**
      * Verify and decode an appeal token.
      * Returns ['comment_id' => int, 'social_user_id' => int] or null if invalid/expired.
+     *
+     * @return array<string,mixed>
      */
     public function verifyAppealToken(string $token): ?array
     {
@@ -1346,6 +1380,10 @@ class ModerationService
      * the new text. If it now passes, auto-unhide and log the restoration.
      * If it still fails, keep it hidden and update the log.
      * If it was not hidden (approved/pending), process normally as a new comment.
+     *
+     * @param array<string,mixed> $page
+     * @param array<string,mixed> $webhookComment
+     * @return array<string,mixed>
      */
     private function processEditedComment(array $webhookComment, array $page): array
     {
@@ -1537,7 +1575,10 @@ class ModerationService
         return hash('sha256', $t);
     }
 
-    /** @return 'reanalysed'|'unchanged'|'failed' */
+    /**
+     * @param \stdClass $comment
+     * @return 'reanalysed'|'unchanged'|'failed'
+     */
     private function recheckOne(object $comment): string
     {
         $clear = ['edit_recheck_at' => null, 'edit_baseline_hash' => null, 'edit_baseline_norm' => null];
@@ -1584,7 +1625,9 @@ class ModerationService
     /**
      * Esegue la pipeline AI su un commento già salvato (stessi prompt, soglie di pagina e contesto del post).
      *
-     * @return array{0: ModerationResult, 1: object, 2: array<string,mixed>, 3: array<string,mixed>}
+     * @param \stdClass $comment
+     * @param \stdClass $page
+     * @return array{0: ModerationResult, 1: \stdClass, 2: array<string,mixed>, 3: array<string,mixed>}
      */
     private function analyzeExisting(object $comment, object $page, string $text): array
     {
@@ -1631,6 +1674,8 @@ class ModerationService
      * Un commento nascosto che ora passa viene ripristinato; approvato o in coda che ora non passa va
      * nascosto o in coda secondo l'impostazione. Una decisione umana non viene mai ribaltata in automatico.
      *
+     * @param \stdClass $comment
+     * @param \stdClass $policy
      * @param array{enabled:bool, delay:int, approved:bool, queue:bool, action:string} $cfg
      * @param array<string,mixed> $socialUser
      * @param array<string,mixed> $pageArr

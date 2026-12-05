@@ -46,6 +46,7 @@ $orgName = $DB::table('app_settings')->where('key', 'privacy_org_name')->value('
  * Riepilogo della versione attiva del prompt, comprensivo dei dati della fase di test.
  * Se la versione attiva non ha ancora valutazioni si usano i totali di tutte le versioni.
  *
+ * @param \stdClass|null $policy
  * @return array<string,mixed>|null
  */
 function publicPolicyStats(string $dbClass, ?object $policy, string &$status = 'ok'): ?array

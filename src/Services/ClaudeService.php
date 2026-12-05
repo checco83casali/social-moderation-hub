@@ -729,6 +729,9 @@ FCSOURCES;
 
     /**
      * Sanitizza l'array di fonti — rimuove voci malformate o senza URL https.
+     *
+     * @param array<mixed> $raw
+     * @return list<array{title:string,url:string,summary:string}>
      */
     private function sanitizeSources(array $raw): array
     {
@@ -753,13 +756,16 @@ FCSOURCES;
      * contenuto la correzione. Ritorna SOLO le fonti confermate (esistenti,
      * leggibili e pertinenti) — così cadono URL inventate, soft-404 (HTTP 200
      * ma pagina d'errore) e pagine fuori tema. Lista vuota = niente auto-publish.
+     *
+     * @param list<array{title:string,url:string,summary:string}> $sources
+     * @return list<array{title:string,url:string,summary:string}>
      */
     public function verifyAndFilterSources(string $claim, string $draft, array $sources): array
     {
         // 1. Scarica il contenuto; tieni solo le fonti con testo leggibile.
         $fetched = [];
         foreach ($sources as $s) {
-            $url = is_array($s) ? ($s['url'] ?? '') : '';
+            $url = $s['url'];
             if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) continue;
             $text = $this->fetchUrlText($url);
             if ($text === '') continue; // irraggiungibile
@@ -770,7 +776,7 @@ FCSOURCES;
         // 2. Una sola chiamata Sonnet con verdetto per-fonte.
         $excerpts = [];
         foreach ($fetched as $i => $f) {
-            $excerpts[] = 'SOURCE ' . ($i + 1) . ' (' . ($f['src']['url'] ?? '') . "):\n" . $f['text'];
+            $excerpts[] = 'SOURCE ' . ($i + 1) . ' (' . $f['src']['url'] . "):\n" . $f['text'];
         }
 
         $system = <<<'V'
@@ -1068,6 +1074,10 @@ TRAIN;
 
 class ModerationResult
 {
+    /**
+     * @param list<string> $categories
+     * @param list<array<string,mixed>> $factCheckSources
+     */
     public function __construct(
         public string  $stage,
         public string  $decision,
@@ -1090,6 +1100,9 @@ class ModerationResult
         public int     $latencyMs             = 0,
     ) {}
 
+    /**
+     * @return array<string,mixed>
+     */
     public function toArray(): array
     {
         return [

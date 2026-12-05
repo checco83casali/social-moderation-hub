@@ -218,6 +218,8 @@ class ModerationController
      * The comment stays hidden (never deleted); status becomes reported_legal
      * and it moves to the reports archive. A PDF dossier is downloadable from
      * GET /api/comments/{id}/legal-dossier. The user can still appeal (GDPR).
+     *
+     * @param array<string,string> $args
      */
     public function reportLegal(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
@@ -414,7 +416,11 @@ class ModerationController
         ]);
     }
 
-    /** Commento padre per i commenti salvati prima della migrazione 013: lo chiede a Facebook e lo memorizza. */
+    /**
+     * Commento padre per i commenti salvati prima della migrazione 013: lo chiede a Facebook e lo memorizza.
+     *
+     * @param \stdClass $c
+     */
     private function lookupParentId(object $c): ?string
     {
         try {
@@ -434,6 +440,8 @@ class ModerationController
     /**
      * Un commento del contesto, senza dati personali: pseudonimo, stato semplificato, testo accorciato.
      *
+     * @param \stdClass $r
+     * @param \stdClass $current
      * @return array<string,mixed>
      */
     private function contextItem(object $r, object $current): array
@@ -484,7 +492,11 @@ class ModerationController
     }
 
     // ── GET /api/comments/{id}/legal-dossier  ────────────────────────
-    /** Generate (on demand, always re-downloadable) the PDF dossier for the legal team. */
+    /**
+     * Generate (on demand, always re-downloadable) the PDF dossier for the legal team.
+     *
+     * @param array<string,string> $args
+     */
     public function legalDossier(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $auth = $request->getAttribute('auth_user');
@@ -563,7 +575,12 @@ class ModerationController
         }
     }
 
-    /** Build the HTML for the legal dossier PDF. */
+    /**
+     * Build the HTML for the legal dossier PDF.
+     *
+     * @param array<string,mixed> $c
+     * @param array<string,mixed> $report
+     */
     private function buildLegalDossierHtml(array $c, array $report): string
     {
         $e = fn($v) => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES, 'UTF-8');
@@ -672,7 +689,11 @@ class ModerationController
     }
 
     // ── POST /api/appeals/{id}/decide  ──────────────────────────────
-    /** Accept or reject an appeal. Accepting unhides the comment on Facebook. */
+    /**
+     * Accept or reject an appeal. Accepting unhides the comment on Facebook.
+     *
+     * @param array<string,string> $args
+     */
     public function decideAppeal(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $body     = (array) $request->getParsedBody();
@@ -935,7 +956,11 @@ class ModerationController
     }
 
     // ── POST /api/comments/{id}/decide  ─────────────────────────────
-    /** Apply a human moderation decision (allow / hide / unhide / keep_hidden). */
+    /**
+     * Apply a human moderation decision (allow / hide / unhide / keep_hidden).
+     *
+     * @param array<string,string> $args
+     */
     public function decide(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $body = (array) $request->getParsedBody();
@@ -1149,6 +1174,8 @@ class ModerationController
     /**
      * Post a public reply on Facebook without removing the comment.
      * Used for fact-check, educational replies, and assisted removal replies.
+     *
+     * @param array<string,string> $args
      */
     public function reply(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
@@ -1207,7 +1234,11 @@ class ModerationController
     }
 
     // ── GET /api/users/{id}  ─────────────────────────────────────────
-    /** Social user detail with ban history. */
+    /**
+     * Social user detail with ban history.
+     *
+     * @param array<string,string> $args
+     */
     public function userDetail(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $user = DB::table('social_users')->find((int) $args['id']);
@@ -1241,7 +1272,11 @@ class ModerationController
     }
 
     // ── POST /api/users/{id}/ban  ─────────────────────────────────────
-    /** Manually ban a user (admin or moderator). */
+    /**
+     * Manually ban a user (admin or moderator).
+     *
+     * @param array<string,string> $args
+     */
     public function banUser(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $body = (array) $request->getParsedBody();
@@ -1272,7 +1307,11 @@ class ModerationController
     }
 
     // ── DELETE /api/users/{id}/ban  ──────────────────────────────────
-    /** Lift a user ban (admin or moderator). */
+    /**
+     * Lift a user ban (admin or moderator).
+     *
+     * @param array<string,string> $args
+     */
     public function liftBan(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $auth   = $request->getAttribute('auth_user');
@@ -1670,6 +1709,8 @@ class ModerationController
     /**
      * Commenti segnalati di un utente (drill-down "storico"): nascosti (anche segnalabili,
      * in ricorso o segnalati alle autorità), eventuali rimossi e quelli ancora in coda.
+     *
+     * @param array<string,string> $args
      */
     public function userBannedComments(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
@@ -2158,7 +2199,7 @@ class ModerationController
         $filename = 'moderation-log-' . date('Y-m-d');
 
         if ($format === 'json') {
-            $body = json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+            $body = (string) json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
             $response->getBody()->write($body);
             return $response
                 ->withHeader('Content-Type', 'application/json')
@@ -2176,7 +2217,7 @@ class ModerationController
             }
         }
         fclose($out);
-        $csv = ob_get_clean();
+        $csv = (string) ob_get_clean();
 
         $response->getBody()->write($csv);
         return $response
@@ -2230,7 +2271,7 @@ class ModerationController
         ob_start();
         extract($vars);
         require __DIR__ . '/../../public/registro.php';
-        $html = ob_get_clean();
+        $html = (string) ob_get_clean();
 
         $response->getBody()->write($html);
         return $response
@@ -2278,7 +2319,7 @@ class ModerationController
         ob_start();
         extract($vars);
         require __DIR__ . '/../../public/dpia.php';
-        $html = ob_get_clean();
+        $html = (string) ob_get_clean();
 
         $response->getBody()->write($html);
         return $response
@@ -2334,7 +2375,7 @@ class ModerationController
         ob_start();
         extract($vars);
         require __DIR__ . '/../../public/lia.php';
-        $html = ob_get_clean();
+        $html = (string) ob_get_clean();
 
         $response->getBody()->write($html);
         return $response

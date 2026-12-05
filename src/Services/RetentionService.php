@@ -358,6 +358,9 @@ class RetentionService
     // Run-history bookkeeping
     // ──────────────────────────────────────────────────────────────────
 
+    /**
+     * @param array<string,mixed> $result
+     */
     private function recordRun(array $result): void
     {
         DB::table('app_settings')->updateOrInsert(
@@ -371,6 +374,8 @@ class RetentionService
 
     /**
      * Returns the parsed `last_retention_run` row, or null if it has never run.
+     *
+     * @return array<string,mixed>
      */
     public function lastRun(): ?array
     {

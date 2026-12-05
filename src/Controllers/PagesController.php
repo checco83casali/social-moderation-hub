@@ -393,7 +393,11 @@ class PagesController
     }
 
     // ── POST /api/pages/{id}/webhook/retry  ──────────────────────────
-    /** Re-attempt webhook subscription for a page. */
+    /**
+     * Re-attempt webhook subscription for a page.
+     *
+     * @param array<string,string> $args
+     */
     public function retryWebhook(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $page = DB::table('connected_pages')->find((int) $args['id']);
@@ -416,7 +420,11 @@ class PagesController
     }
 
     // ── PUT /api/pages/{id}/toggle  ──────────────────────────────────
-    /** Enable or disable moderation for a page without disconnecting it. */
+    /**
+     * Enable or disable moderation for a page without disconnecting it.
+     *
+     * @param array<string,string> $args
+     */
     public function toggle(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $auth = $request->getAttribute('auth_user');
@@ -442,7 +450,11 @@ class PagesController
     }
 
     // ── DELETE /api/pages/{id}  ──────────────────────────────────────
-    /** Disconnect a page (admin only). Keeps historical comment data. */
+    /**
+     * Disconnect a page (admin only). Keeps historical comment data.
+     *
+     * @param array<string,string> $args
+     */
     public function disconnect(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $auth = $request->getAttribute('auth_user');
@@ -475,6 +487,8 @@ class PagesController
     /**
      * Returns per-page AI threshold settings (PRO feature).
      * Returns global thresholds as fallback when page row is absent.
+     *
+     * @param array<string,string> $args
      */
     public function getPageSettings(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
@@ -523,6 +537,8 @@ class PagesController
      * Send null for a threshold to revert to global setting.
      * Body: { haiku_confidence_threshold, sonnet_confidence_threshold,
      *         fact_check_enabled, whataboutism_enabled }
+     *
+     * @param array<string,string> $args
      */
     public function updatePageSettings(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {

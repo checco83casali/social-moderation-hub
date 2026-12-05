@@ -51,6 +51,9 @@ class PolicyController
     }
 
     // ── GET /api/policies/{id}  ──────────────────────────────────────
+    /**
+     * @param array<string,string> $args
+     */
     public function show(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $policy = DB::table('policies')->find((int) $args['id']);
@@ -102,7 +105,11 @@ class PolicyController
     }
 
     // ── PUT /api/policies/{id}  ──────────────────────────────────────
-    /** Update name/description/moderation_prompt. Prompt changes create a new version via POST. */
+    /**
+     * Update name/description/moderation_prompt. Prompt changes create a new version via POST.
+     *
+     * @param array<string,string> $args
+     */
     public function update(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $auth = $request->getAttribute('auth_user');
@@ -149,7 +156,11 @@ class PolicyController
     }
 
     // ── POST /api/policies/{id}/activate  ────────────────────────────
-    /** Activate a policy (deactivates all others). */
+    /**
+     * Activate a policy (deactivates all others).
+     *
+     * @param array<string,string> $args
+     */
     public function activate(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $auth = $request->getAttribute('auth_user');

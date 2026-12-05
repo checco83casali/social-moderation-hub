@@ -20,7 +20,11 @@ class AuthController
     ) {}
 
     // ── GET /auth/{provider}  ────────────────────────────────────────
-    /** Redirect to the OAuth provider. */
+    /**
+     * Redirect to the OAuth provider.
+     *
+     * @param array<string,string> $args
+     */
     public function redirect(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $providerName = $args['provider'];
@@ -35,7 +39,11 @@ class AuthController
     }
 
     // ── GET /auth/{provider}/callback  ───────────────────────────────
-    /** Handle the OAuth callback, issue JWT. */
+    /**
+     * Handle the OAuth callback, issue JWT.
+     *
+     * @param array<string,string> $args
+     */
     public function callback(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
         $params       = $request->getQueryParams();

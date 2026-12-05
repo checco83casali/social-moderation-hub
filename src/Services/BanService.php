@@ -24,6 +24,8 @@ class BanService
 
     /**
      * Load ban escalation config from app_settings, falling back to defaults.
+     *
+     * @return array<string,mixed>
      */
     private function loadBanConfig(): array
     {
@@ -68,6 +70,9 @@ class BanService
             ->exists();
     }
 
+    /**
+     * @return array<string,mixed>
+     */
     public function getUserBanStatus(int $socialUserId): array
     {
         $active = DB::table('ban_records')
@@ -106,6 +111,8 @@ class BanService
      *
      * No permanent ban is ever applied automatically (Art. 22 GDPR compliance).
      * Returns the action string for the moderation response.
+     *
+     * @param list<string> $categories
      */
     public function applyUserBan(
         int     $socialUserId,
@@ -279,6 +286,8 @@ class BanService
     /**
      * Returns human ban decisions with comment content for policy refinement.
      * This data can be used to tune the AI system prompt or thresholds.
+     *
+     * @return array<string,mixed>
      */
     public function getHumanBanLearningData(int $limit = 500): array
     {
@@ -359,6 +368,9 @@ class BanService
 
     // ──────────────────────────────────────────────────────────────────
 
+    /**
+     * @return array<string,mixed>
+     */
     public function getConfig(): array
     {
         return $this->loadBanConfig();

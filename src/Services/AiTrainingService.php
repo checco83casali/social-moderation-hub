@@ -45,7 +45,11 @@ final class AiTrainingService
         return $this->license->hasFeature('ai_training');
     }
 
-    /** Sessione di raccolta in corso (solo se licenza + interruttore attivi). */
+    /**
+     * Sessione di raccolta in corso (solo se licenza + interruttore attivi).
+     *
+     * @return \stdClass|null
+     */
     public function activeSession(): ?object
     {
         if (!$this->licensed()) return null;
@@ -119,7 +123,11 @@ final class AiTrainingService
 
     // ── Verdetto dell'AI e classificazione ───────────────────────────
 
-    /** Ultimo verdetto dato da un modello (esclude risposte in cache e righe di sistema). */
+    /**
+     * Ultimo verdetto dato da un modello (esclude risposte in cache e righe di sistema).
+     *
+     * @return \stdClass|null
+     */
     public function aiVerdict(int $commentId): ?object
     {
         return DB::table('moderation_log')

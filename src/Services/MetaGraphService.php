@@ -57,6 +57,9 @@ class MetaGraphService
         return $data['access_token'] ?? throw new \RuntimeException('Failed to exchange token');
     }
 
+    /**
+     * @return list<array<string,mixed>>
+     */
     public function getManagedPages(string $userToken): array
     {
         $response = $this->http->get('me/accounts', [
@@ -152,6 +155,9 @@ class MetaGraphService
         }
     }
 
+    /**
+     * @param array<string,mixed> $queryParams
+     */
     public function verifyWebhook(array $queryParams, string $verifyToken): ?string
     {
         $verifyToken = trim($verifyToken);
@@ -168,6 +174,10 @@ class MetaGraphService
         return null;
     }
 
+    /**
+     * @param array<string,mixed> $payload
+     * @return list<array<string,mixed>>
+     */
     public function parseWebhookComments(array $payload): array
     {
         $comments = [];
@@ -346,6 +356,8 @@ class MetaGraphService
     /**
      * Come replyToComment(), ma ritorna anche il motivo dell'eventuale errore di
      * Facebook (per mostrarlo al moderatore). @return array{ok:bool,error:?string}
+     *
+     * @return array<string,mixed>
      */
     public function replyToCommentResult(string $commentId, string $message, string $pageToken): array
     {
@@ -399,6 +411,9 @@ class MetaGraphService
         }
     }
 
+    /**
+     * @return array<string,mixed>
+     */
     public function getComment(string $commentId, string $pageToken): ?array
     {
         try {
@@ -448,6 +463,8 @@ class MetaGraphService
      * are higher risk for scam and spam behaviour.
      *
      * Never throws — returns [] on any failure.
+     *
+     * @return array<string,mixed>
      */
     public function getUserPublicProfile(string $userId, string $pageToken): array
     {

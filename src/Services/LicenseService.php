@@ -176,6 +176,9 @@ class LicenseService
         return in_array($v, ['1', 'true', 'yes', 'on'], true);
     }
 
+    /**
+     * @return array<string,mixed>
+     */
     private function offlineState(): array
     {
         $raw = (string) ($_ENV['LICENSE_OFFLINE_FEATURES'] ?? '');
@@ -260,6 +263,8 @@ class LicenseService
     /**
      * Returns the full resolved license state for the /api/license endpoint.
      * Never exposes the raw license key; returns only status metadata.
+     *
+     * @return array<string,mixed>
      */
     public function getStatus(): array
     {
@@ -376,6 +381,8 @@ class LicenseService
     /**
      * Force a remote re-check now, ignoring cache TTL.
      * Used by the "Refresh" button in the GUI.
+     *
+     * @return array<string,mixed>
      */
     public function forceRefresh(int $adminId): array
     {
@@ -414,6 +421,8 @@ class LicenseService
     /**
      * Core resolver: reads license state from cache / settings.
      * Results are memoised for the lifetime of this request.
+     *
+     * @return array<string,mixed>
      */
     private function resolve(): array
     {
@@ -554,6 +563,9 @@ class LicenseService
     // Cache persistence
     // ──────────────────────────────────────────────────────────────────
 
+    /**
+     * @param array<string,mixed> $result
+     */
     private function persistCache(string $key, array $result): void
     {
         try {
@@ -587,6 +599,9 @@ class LicenseService
     // State builders
     // ──────────────────────────────────────────────────────────────────
 
+    /**
+     * @return array<string,mixed>
+     */
     private function buildFreeState(bool $offlineMode = false): array
     {
         return [
@@ -601,6 +616,9 @@ class LicenseService
         ];
     }
 
+    /**
+     * @return array<string,mixed>
+     */
     private function stateFromCache(\stdClass $cached): array
     {
         $features = [];
@@ -635,6 +653,10 @@ class LicenseService
         ];
     }
 
+    /**
+     * @param array<string,mixed> $result
+     * @return array<string,mixed>
+     */
     private function stateFromResult(array $result): array
     {
         $status   = $this->sanitizeStatus($result['status']);
@@ -660,6 +682,8 @@ class LicenseService
     /**
      * Reads license state from app_settings rows (last persisted activation).
      * Used as offline fallback when the cache is unavailable or stale.
+     *
+     * @return array<string,mixed>
      */
     private function stateFromSettings(bool $offlineMode = false): array
     {
@@ -705,6 +729,9 @@ class LicenseService
         return in_array($s, $allowed, true) ? $s : 'invalid';
     }
 
+    /**
+     * @return list<string>
+     */
     private function sanitizeFeatures(mixed $raw): array
     {
         if (!is_array($raw)) return [];

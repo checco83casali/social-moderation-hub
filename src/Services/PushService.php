@@ -166,7 +166,7 @@ final class PushService
     }
 
     /**
-     * @param array<int, object> $subs
+     * @param array<int, \stdClass> $subs
      * @param array<string, mixed> $payload
      */
     private function sendPayload(array $subs, array $payload): int

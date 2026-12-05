@@ -25,6 +25,8 @@ class GdprService
     /**
      * Cerca un utente social per ID interno, ID piattaforma (Facebook ID)
      * o token di appello ricevuto in un commento. Restituisce null se non trovato.
+     *
+     * @return \stdClass|null
      */
     public function findSocialUser(string $query): ?object
     {
