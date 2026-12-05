@@ -360,6 +360,18 @@ Then add a webhook in **Settings → Webhooks** pointing at
 `https://your-host/webhook/github`, content type `application/json`, with the
 same secret. Each successful pull is appended to `logs/deploy.log`.
 
+After the pull the handler runs `composer install --no-dev` **only when `composer.lock`
+changed** since the last successful install, then applies pending migrations. Composer
+is looked up as `COMPOSER_BIN` (optional, in `.env`), then `composer` in the web user's
+`PATH`, then `composer.phar` in the project root. If Composer is missing or fails (for
+example because the server's PHP is older than the required version), the deploy is
+**not** interrupted: the previous `vendor/` stays in place and the outcome is logged.
+The JSON response sent back to GitHub includes `composer.status` (`installed`,
+`unchanged`, `failed`, `not_found`), so you can check it in **Settings → Webhooks →
+Recent Deliveries → Response** even without access to the server. A long Composer run
+may exceed GitHub's 10-second wait: the deploy still completes, but the delivery shows
+a timeout instead of the response.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).

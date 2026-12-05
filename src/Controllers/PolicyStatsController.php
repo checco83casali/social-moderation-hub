@@ -33,7 +33,7 @@ class PolicyStatsController
             ], 403);
         }
         $scope = $request->getQueryParams()['scope'] ?? 'all';
-        $scope = in_array($scope, ['all', 'dev', 'prod'], true) ? $scope : 'all';
+        $scope = in_array($scope, PolicyStatsService::SCOPES, true) ? $scope : 'all';
         return $this->json($response, (new PolicyStatsService())->compute($scope));
     }
 

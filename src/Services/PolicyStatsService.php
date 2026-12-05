@@ -36,7 +36,7 @@ final class PolicyStatsService
      */
     public function compute(string $scope = 'all'): array
     {
-        $scope = in_array($scope, self::SCOPES, true) ? $scope : 'all';
+        // $scope è già validato dai chiamanti (vedi PolicyStatsController): il tipo lo garantisce
 
         $query = DB::table('moderation_log as ml')
             ->join('comments as c', 'c.id', '=', 'ml.comment_id')

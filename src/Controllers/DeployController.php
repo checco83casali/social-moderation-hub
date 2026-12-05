@@ -14,8 +14,12 @@ use Slim\Psr7\Response;
  *
  * Listens at POST /webhook/github. When the configured branch receives a push,
  * pulls the new commits with a fast-forward-only `git pull` in the project root,
- * then applies any pending SQL migration in database/migrations/ (see
- * MigrationService — safe/idempotent by design, never destructive on data).
+ * installs the PHP dependencies when `composer.lock` changed since the last successful
+ * install (`composer install --no-dev`), then applies any pending SQL migration in
+ * database/migrations/ (see MigrationService — safe/idempotent by design, never
+ * destructive on data). A failing or missing Composer never blocks the deploy: the
+ * previous vendor/ stays in place and the outcome is logged and returned to GitHub
+ * (visible in the webhook's "Recent Deliveries", useful without server access).
  * The handler is **fail-closed**: without GITHUB_WEBHOOK_SECRET set in .env it
  * returns 503 and does nothing.
  */
@@ -57,6 +61,11 @@ class DeployController
             return $this->reply($response, 500, ['error' => 'exec() is disabled on this server']);
         }
 
+        // Composer può richiedere più dei ~10 s che GitHub aspetta: il deploy continua anche
+        // se GitHub chiude la connessione.
+        ignore_user_abort(true);
+        @set_time_limit(600);
+
         $root = dirname(__DIR__, 2);
         $cmd  = sprintf(
             'cd %s && git pull --ff-only origin %s 2>&1',
@@ -80,13 +89,101 @@ class DeployController
             return $this->reply($response, 500, ['error' => 'pull failed', 'rc' => $rc]);
         }
 
+        $composer   = $this->installDependencies($root);
         $migrations = $this->runMigrations($root);
 
         return $this->reply($response, 200, [
             'ok'         => true,
             'branch'     => $branch,
+            'composer'   => $composer,
             'migrations' => $migrations,
         ]);
+    }
+
+    /**
+     * `composer install --no-dev` solo se composer.lock è cambiato dall'ultima installazione
+     * riuscita (impronta salvata in storage/deploy/, mai toccata dal deploy). Non fa mai fallire
+     * il deploy: senza Composer, senza exec o con un errore (per esempio PHP troppo vecchio per
+     * i requisiti) vendor/ resta com'era e l'esito viene registrato.
+     *
+     * @return array{status:string, detail?:string}
+     */
+    private function installDependencies(string $root): array
+    {
+        $lockFile = $root . '/composer.lock';
+        if (!is_file($lockFile)) {
+            return ['status' => 'skipped', 'detail' => 'composer.lock assente'];
+        }
+        $hash       = (string) hash_file('sha256', $lockFile);
+        $markerDir  = $root . '/storage/deploy';
+        $markerFile = $markerDir . '/composer-lock.sha256';
+        if (is_file($root . '/vendor/autoload.php') && trim((string) @file_get_contents($markerFile)) === $hash) {
+            return ['status' => 'unchanged'];
+        }
+
+        $bin = $this->composerCommand($root);
+        if ($bin === null) {
+            $result = ['status' => 'not_found', 'detail' => 'Composer non trovato: imposta COMPOSER_BIN nel .env o esegui composer install a mano'];
+            $this->logDeploy($root, 'composer ' . $result['status'] . ': ' . $result['detail']);
+            return $result;
+        }
+
+        // Composer vuole una HOME scrivibile: sotto storage/, fuori dal repository
+        $home = $markerDir . '/composer-home';
+        if (!is_dir($home)) {
+            @mkdir($home, 0750, true);
+        }
+        $cmd = sprintf(
+            'cd %s && HOME=%s COMPOSER_HOME=%s %s install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader 2>&1',
+            escapeshellarg($root), escapeshellarg($home), escapeshellarg($home), $bin,
+        );
+        $output = [];
+        $rc     = 0;
+        @exec($cmd, $output, $rc);
+        $tail = implode("\n", array_slice($output, -15));
+        $this->logDeploy($root, "composer install rc={$rc}\n{$tail}");
+
+        if ($rc !== 0) {
+            // Solo l'ultima riga utile verso GitHub: il dettaglio completo resta nel log
+            $last = '';
+            foreach (array_reverse($output) as $line) {
+                if (trim($line) !== '') { $last = trim($line); break; }
+            }
+            return ['status' => 'failed', 'detail' => mb_substr($last, 0, 300)];
+        }
+        @file_put_contents($markerFile, $hash . "\n");
+        return ['status' => 'installed'];
+    }
+
+    /** Comando per lanciare Composer: COMPOSER_BIN dal .env, `composer` nel PATH o composer.phar nel progetto. */
+    private function composerCommand(string $root): ?string
+    {
+        $configured = trim((string) ($_ENV['COMPOSER_BIN'] ?? ''));
+        if ($configured !== '') {
+            return escapeshellarg($configured);
+        }
+        $found = $this->which('composer');
+        if ($found !== '') {
+            return escapeshellarg($found);
+        }
+        if (is_file($root . '/composer.phar')) {
+            $php = $this->which('php');
+            return $php !== '' ? escapeshellarg($php) . ' ' . escapeshellarg($root . '/composer.phar') : null;
+        }
+        return null;
+    }
+
+    /** Percorso di un eseguibile nel PATH, '' se assente (exec è già verificato all'inizio del deploy). */
+    private function which(string $name): string
+    {
+        $out = [];
+        @exec('command -v ' . escapeshellarg($name) . ' 2>/dev/null', $out);
+        return trim($out[0] ?? '');
+    }
+
+    private function logDeploy(string $root, string $text): void
+    {
+        @file_put_contents($root . '/logs/deploy.log', sprintf("[%s] %s\n\n", date('c'), $text), FILE_APPEND);
     }
 
     /**
