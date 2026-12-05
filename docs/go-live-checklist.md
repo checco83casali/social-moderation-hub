@@ -27,7 +27,7 @@ Checklist to run through before putting Social Moderation Hub into production.
 - [ ] `META_APP_ID`, `META_APP_SECRET` set
 - [ ] `META_WEBHOOK_VERIFY_TOKEN` set (different from `APP_SECRET`)
 - [ ] `OAUTH_ALLOWED_EMAIL_DOMAINS` set (e.g. `sanmarinortv.sm`) — **strongly recommended**
-- [ ] At least one OAuth provider configured (Google, Meta or Microsoft) — or a local user created
+- [ ] OAuth providers (Google, Meta, Microsoft) configured only if you want them — optional
 
 ---
 
@@ -35,7 +35,7 @@ Checklist to run through before putting Social Moderation Hub into production.
 
 - [ ] `php install.php` completed without errors
 - [ ] The `policies` table has at least one row with `is_active = 1`
-- [ ] At least one admin user created (first OAuth login or direct insert)
+- [ ] First local administrator created in the guided installer
 
 ---
 

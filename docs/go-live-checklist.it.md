@@ -27,7 +27,7 @@ Lista di controllo prima di mettere in produzione Social Moderation Hub.
 - [ ] `META_APP_ID`, `META_APP_SECRET` impostati
 - [ ] `META_WEBHOOK_VERIFY_TOKEN` impostato (distinto da `APP_SECRET`)
 - [ ] `OAUTH_ALLOWED_EMAIL_DOMAINS` impostato (es. `sanmarinortv.sm`) — **fortemente raccomandato**
-- [ ] Almeno un provider OAuth configurato (Google, Meta, o Microsoft) — o utente locale creato
+- [ ] Provider OAuth (Google, Meta, Microsoft) configurati solo se servono — facoltativi
 
 ---
 
@@ -35,7 +35,7 @@ Lista di controllo prima di mettere in produzione Social Moderation Hub.
 
 - [ ] `php install.php` completato senza errori
 - [ ] Tabella `policies` contiene almeno una riga con `is_active = 1`
-- [ ] Almeno un utente admin creato (primo login OAuth o insert diretto)
+- [ ] Primo amministratore locale creato nella procedura guidata di installazione
 
 ---
 

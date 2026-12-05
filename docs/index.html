@@ -524,7 +524,7 @@ h2 {
   border-color: rgba(168,85,247,.32);
 }
 
-/* Bottom CTA — button (Free/Pro) or info box (Advanced) */
+/* Bottom CTA — button on every plan, with a short note under Pro/Enterprise */
 .plan-cta-btn {
   margin-top: auto; width: 100%; justify-content: center;
 }
@@ -537,6 +537,10 @@ h2 {
   font-size: 12.5px; opacity: .85; line-height: 1.55;
 }
 .plan-cta-info strong { color: #c4a4ff; }
+.plan-cta-note {
+  margin-top: 10px; text-align: center;
+  font-size: 12.5px; opacity: .7; line-height: 1.5;
+}
 
 /* billing toggle */
 .billing-toggle-wrap {
@@ -716,13 +720,8 @@ footer {
         Social Moderation<br>
         <span class="line2">Hub</span>
       </h1>
-      <p class="hero-sub reveal" data-i18n="hero.sub1">
-        Every comment matters — because every reader does
-      </p>
-      <p class="hero-sub reveal" data-i18n="hero.sub2">
-        Real-time moderation and evaluation by a two-stage AI pipeline —
-        fast, lightweight, and escalated to humans only when it matters.
-      </p>
+      <p class="hero-sub reveal" data-i18n="hero.sub1">Every comment matters — because every reader does</p>
+      <p class="hero-sub reveal" data-i18n="hero.sub2">Real-time moderation and evaluation by a two-stage AI pipeline — fast, lightweight, and escalated to humans only when it matters.</p>
       <p class="hero-sub reveal" data-i18n-html="hero.sub3html">
         <strong>Free & open source.</strong> ⭐ Pro features available from €19.90/month.<br>
         <strong>GDPR-ready. Self-hosted. MIT licensed.</strong>
@@ -735,9 +734,7 @@ footer {
         <span class="pill" data-i18n="hero.pill5">📜 Appeals workflow</span>
       </div>
       <div class="hero-actions reveal">
-        <a href="https://github.com/checco83casali/social-moderation-hub#quick-start" target="_blank" class="btn btn-primary btn-lg" data-i18n="hero.cta1">
-          Get started free →
-        </a>
+        <a href="https://github.com/checco83casali/social-moderation-hub#quick-start" target="_blank" class="btn btn-primary btn-lg" data-i18n="hero.cta1">Get started free →</a>
         <a href="#pipeline" class="btn btn-ghost btn-lg" data-i18n="hero.cta2">How it works</a>
       </div>
       <div class="hero-meta reveal">
@@ -857,8 +854,8 @@ footer {
         <div class="feat-ic" style="background:rgba(139,92,246,.16);color:#c4b0ff;">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         </div>
-        <h3 data-i18n="feat.6.h">Multi-page & OAuth2 login</h3>
-        <p data-i18n="feat.6.p">Connect multiple Facebook pages in one click. First user auto-becomes admin. Google, Meta, and Microsoft OAuth2 supported.</p>
+        <h3 data-i18n="feat.6.h">Multi-page &amp; flexible login</h3>
+        <p data-i18n="feat.6.p">Connect multiple Facebook pages in one click. The first admin logs in with email and password; Google, Meta and Microsoft sign-in are optional.</p>
       </div>
       <div class="feat-card">
         <div class="feat-ic">
@@ -878,7 +875,7 @@ footer {
         <div class="feat-ic" style="background:rgba(247,178,74,.16);color:#f7b24a;">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
         </div>
-        <h3 data-i18n="feat.9.h">Appeals & transparency</h3>
+        <h3 data-i18n="feat.9.h">Appeals &amp; transparency</h3>
         <p data-i18n="feat.9.p">Hidden comments get a signed appeal link. Users can contest; moderators accept or reject. Every AI decision comes with its reasoning — nothing is a black box.</p>
       </div>
       <div class="feat-card">
@@ -936,9 +933,7 @@ footer {
   <div class="container">
     <div class="section-label reveal" style="color:rgba(255,255,255,.7);" data-i18n="gdpr.label">Compliance</div>
     <h2 class="reveal" data-i18n-html="gdpr.h2">GDPR by design —<br>not an afterthought</h2>
-    <p class="section-sub reveal" style="opacity:.88;" data-i18n="gdpr.sub">
-      Data protection is integrated into the architecture at every layer, not added later to check a box.
-    </p>
+    <p class="section-sub reveal" style="opacity:.88;" data-i18n="gdpr.sub">Data protection is integrated into the architecture at every layer, not added later to check a box.</p>
 
     <div class="arts-grid stagger">
       <div class="art">
@@ -958,7 +953,7 @@ footer {
       </div>
       <div class="art">
         <span class="art-badge">Art. 5(1)(e) · 17</span>
-        <h4 data-i18n="gdpr.4.h">Retention & erasure</h4>
+        <h4 data-i18n="gdpr.4.h">Retention &amp; erasure</h4>
         <p data-i18n="gdpr.4.p">Nightly anonymization after the retention window. Statistical columns preserved.</p>
       </div>
       <div class="art">
@@ -968,7 +963,7 @@ footer {
       </div>
       <div class="art">
         <span class="art-badge">Art. 12–15</span>
-        <h4 data-i18n="gdpr.6.h">Transparency & rights</h4>
+        <h4 data-i18n="gdpr.6.h">Transparency &amp; rights</h4>
         <p data-i18n="gdpr.6.p">Public policy, privacy notice, AI reasoning disclosure, and a real appeal process.</p>
       </div>
       <div class="art">
@@ -987,12 +982,9 @@ footer {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;" class="sh-grid">
       <div>
         <div class="section-divider reveal"></div>
-        <div class="section-label reveal" data-i18n="sh.label">Self-hosted & open source</div>
+        <div class="section-label reveal" data-i18n="sh.label">Self-hosted &amp; open source</div>
         <h2 class="reveal" data-i18n-html="sh.h2">Your server.<br>Your data.</h2>
-        <p style="font-size:clamp(16px,1.7vw,20px);opacity:.75;line-height:1.55;margin-bottom:8px;" class="reveal" data-i18n="sh.p1">
-          No SaaS subscription, no third-party cloud, no data leaving your infrastructure.
-          You're the sole data controller.
-        </p>
+        <p style="font-size:clamp(16px,1.7vw,20px);opacity:.75;line-height:1.55;margin-bottom:8px;" class="reveal" data-i18n="sh.p1">No SaaS subscription, no third-party cloud, no data leaving your infrastructure. You're the sole data controller.</p>
         <ul class="sh-list stagger">
           <li data-i18n="sh.li1">Self-hosted on any PHP 8.3+ server or Docker</li>
           <li data-i18n="sh.li2">MIT license — fork, modify, deploy freely</li>
@@ -1014,12 +1006,13 @@ footer {
   cp .env.example .env
   <span class="cm"># Set DB_*, ANTHROPIC_API_KEY, META_APP_ID/SECRET</span>
 
-<span class="cn-inline">4</span> <span class="cm"># Run the interactive installer</span>
+<span class="cn-inline">4</span> <span class="cm"># Run the interactive installer (creates the first local admin)</span>
   php install.php
 
 <span class="cn-inline">5</span> <span class="cm"># Point document root to public/ and open</span>
-  <span class="cv">https://yourdomain.com/auth/google</span>
-  <span class="ck"># → first login automatically becomes admin ✓</span>
+  <span class="cv">https://yourdomain.com</span>
+  <span class="ck"># → log in with the admin's email and password ✓</span>
+  <span class="cm"># Google / Meta / Microsoft sign-in: optional, add later in .env</span>
 </pre></div>
       </div>
     </div>
@@ -1051,7 +1044,7 @@ footer {
       <div class="rm-item">
         <div class="rm-icon">🤖</div>
         <div>
-          <h4><span data-i18n="road.3.h">Bot & campaign detection</span> <span class="rm-badge rm-badge--free">Community</span></h4>
+          <h4><span data-i18n="road.3.h">Bot &amp; campaign detection</span> <span class="rm-badge rm-badge--free">Community</span></h4>
           <p data-i18n="road.3.p">Cross-user behavioural analysis to detect coordinated inauthentic activity.</p>
         </div>
       </div>
@@ -1072,28 +1065,28 @@ footer {
       <div class="rm-item">
         <div class="rm-icon">🔥</div>
         <div>
-          <h4><span data-i18n="road.6.h">Flame detection & post lock</span> <span class="rm-badge rm-badge--pro">Pro</span></h4>
+          <h4><span data-i18n="road.6.h">Flame detection &amp; post lock</span> <span class="rm-badge rm-badge--pro">Pro</span></h4>
           <p data-i18n="road.6.p">Automatically locks comments on a post when flames, an abnormal spike of negative comments or a high concentration of borderline content is detected within a configurable time window.</p>
         </div>
       </div>
       <div class="rm-item">
         <div class="rm-icon">🌐</div>
         <div>
-          <h4><span data-i18n="road.7.h">Multi-network expansion</span> <span class="rm-badge rm-badge--advanced">Advanced</span></h4>
+          <h4><span data-i18n="road.7.h">Multi-network expansion</span> <span class="rm-badge rm-badge--advanced">Enterprise</span></h4>
           <p data-i18n="road.7.p">Additional social networks beyond Meta's ecosystem.</p>
         </div>
       </div>
       <div class="rm-item">
         <div class="rm-icon">⚖️</div>
         <div>
-          <h4><span data-i18n="road.8.h">Dual confidence scoring</span> <span class="rm-badge rm-badge--advanced">Advanced</span></h4>
+          <h4><span data-i18n="road.8.h">Dual confidence scoring</span> <span class="rm-badge rm-badge--advanced">Enterprise</span></h4>
           <p data-i18n="road.8.p">Positive and negative scoring: every comment gets both the probability of a violation and the probability of genuine value, to surface the gems worth amplifying and not only the trolls to hide.</p>
         </div>
       </div>
       <div class="rm-item">
         <div class="rm-icon">🎯</div>
         <div>
-          <h4><span data-i18n="road.9.h">Topic-aware proactive alerts</span> <span class="rm-badge rm-badge--advanced">Advanced</span></h4>
+          <h4><span data-i18n="road.9.h">Topic-aware proactive alerts</span> <span class="rm-badge rm-badge--advanced">Enterprise</span></h4>
           <p data-i18n="road.9.p">Automatic topic tagging (politics, sport, foreign affairs, environment…); engagement and incident statistics per topic; predictive risk alert for a newly published post based on that topic's historical patterns.</p>
         </div>
       </div>
@@ -1106,7 +1099,7 @@ footer {
   <div class="container">
     <div class="section-label reveal" data-i18n="price.label">Pricing</div>
     <h2 class="reveal" data-i18n-html="price.h2">Free forever.<br>Pro when you need it.</h2>
-    <p class="section-sub reveal" data-i18n="price.sub">The core is MIT-licensed and always free. Pro unlocks advanced features via a license key.</p>
+    <p class="section-sub reveal" data-i18n="price.sub">The core is MIT-licensed and always free. Pro and Enterprise unlock more features with a license key.</p>
 
     <!-- Toggle mensile/annuale -->
     <div class="billing-toggle-wrap reveal">
@@ -1136,14 +1129,16 @@ footer {
         <div class="plan-section-title" data-i18n="plan.included">What's included</div>
         <ul class="plan-features">
           <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f1">Two-stage AI pipeline (Haiku → Sonnet)</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f2">Human review queue</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f3">Appeals workflow (HMAC-signed URL)</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f4">Progressive ban system</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f5">Versioned policy management</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f6">Full audit trail</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f7">OAuth2 login (Google, Meta, Microsoft)</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f2">Human review queue with the AI’s reasoning</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f3">Appeals workflow (HMAC-signed link)</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f4">Progressive, always-temporary bans</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f5">Versioned moderation prompt with public page</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f6">GDPR tools: data export, erasure, pseudonymised authors</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f7">Local login + optional Google, Meta, Microsoft sign-in</span></li>
           <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f8">1 Facebook page</span></li>
           <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f9">Docker support</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f10">Push notifications (installable web app)</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n="f.f11">AI model choice and estimated AI costs</span></li>
           <li><span class="plan-chk plan-chk--na">–</span><span class="na-text" data-i18n="f.n1">Dangerous reports queue</span></li>
           <li><span class="plan-chk plan-chk--na">–</span><span class="na-text" data-i18n="f.n2">Advanced statistics</span></li>
           <li><span class="plan-chk plan-chk--na">–</span><span class="na-text" data-i18n="f.n3">AI fact-check</span></li>
@@ -1177,24 +1172,20 @@ footer {
           <div class="plan-label"><span class="plan-label-prefix">★</span> Pro</div>
           <div class="plan-price"><span id="price-display">€19.90</span></div>
           <div class="plan-period" id="price-period" data-i18n="plan.pro.period">per month · automatic renewal</div>
-          <div class="plan-desc" data-i18n="plan.pro.desc">The everyday moderation tier. Multi-page, AI fact-check, custom templates, legal escalation lane.</div>
+          <div class="plan-desc" data-i18n="plan.pro.desc">The everyday moderation tier: web-verified fact-check, post context, per-page settings and custom templates.</div>
         </div>
 
         <hr class="plan-divider">
 
         <div class="plan-section-title" data-i18n="plan.pro.included">Everything in Community, plus</div>
         <ul class="plan-features">
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f1"><strong>Dangerous reports queue</strong> — dedicated lane for legal review + dossier PDF.</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f2"><strong>Advanced statistics</strong> — 30-day dashboard, categories, AI trends, Sonnet sub-call breakdown.</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f3"><strong>AI fact-check</strong> — draft reply + web-grounded sources, auto-publish above threshold.</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f4"><strong>AI whataboutism detection</strong> — educational draft that brings the discussion back on topic, auto-publish above threshold.</span><span class="plan-pill plan-pill--new" data-i18n="pill.new">New</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f5"><strong>Additional Facebook pages</strong> — unlimited multi-page support.</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f6"><strong>Per-page AI thresholds</strong> — custom Haiku/Sonnet confidence per page.</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f7"><strong>Custom reply templates</strong> — tailored automatic responses.</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f8"><strong>Log export</strong> — CSV/JSON moderation-log export with filters.</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f9"><strong>Configurable data retention</strong> — custom GDPR anonymization window.</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f10"><strong>Post context</strong> — Haiku summarises the post (text, link, image) at the first comment and attaches it to every comment of that post, so the AI knows what is being replied to.</span><span class="plan-pill plan-pill--new" data-i18n="pill.new">New</span></li>
-          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f12"><strong>Edited-comment re-analysis</strong> — after a configurable quiet delay, edited comments are re-evaluated only if the words changed. Admins can also send any comment back through the AI for a second opinion.</span><span class="plan-pill plan-pill--new" data-i18n="pill.new">New</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f3"><strong>AI fact-check</strong> — draft reply checked by web search; auto-posted only if sources prove the claim false.</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f10"><strong>Post context</strong> — the AI reads a summary of the post (text, link, image) with every comment.</span><span class="plan-pill plan-pill--new" data-i18n="pill.new">New</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f12"><strong>Edited-comment re-analysis</strong> — edited comments re-checked after a quiet delay; on-demand second opinion.</span><span class="plan-pill plan-pill--new" data-i18n="pill.new">New</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f6"><strong>Per-page AI settings</strong> — confidence thresholds and fact-check on/off for each page.</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f7"><strong>Custom reply templates</strong> — your own wording for hide, ban and removal notices.</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f8"><strong>Log export</strong> — moderation log in CSV/JSON with filters.</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f9"><strong>Configurable data retention</strong> — your own GDPR anonymisation windows.</span></li>
         </ul>
 
         <div class="plan-section-title" data-i18n="plan.pro.soon">Coming soon for Pro</div>
@@ -1206,59 +1197,47 @@ footer {
 
         <hr class="plan-divider">
 
-        <div class="plan-cta-info" style="margin-top:auto;">
-          <strong data-i18n="plan.pro.notyet">Not buyable yet</strong> — <span data-i18n="plan.pro.notyetdesc">license server launching soon.</span><br>
-          <span data-i18n="plan.pro.earlyaccess">Interested in early access?</span> <a href="mailto:checco83@gmail.com" style="color:#c4a4ff;text-decoration:underline;text-underline-offset:3px;" data-i18n="plan.pro.contact">Get in touch</a>.
-        </div>
+        <a href="mailto:checco83@gmail.com?subject=Social%20Moderation%20Hub%20Pro" class="btn btn-primary btn-lg plan-cta-btn" data-i18n="plan.pro.cta">Buy Pro →</a>
+        <p class="plan-cta-note" data-i18n="plan.pro.ctanote">Available now: you receive a license key to activate in Settings → License.</p>
       </div>
 
-      <!-- ADVANCED (next tier — launching soon) -->
+      <!-- ENTERPRISE -->
       <div class="plan plan--advanced">
         <div class="plan-head">
           <div class="plan-label">
-            <span class="plan-label-prefix">✨</span> Advanced
-            <span class="plan-badge-inline" data-i18n="plan.adv.badge">Launching soon</span>
+            <span class="plan-label-prefix">✨</span> Enterprise
           </div>
           <div class="plan-price"><span id="adv-price-display">€29.90</span></div>
-          <div class="plan-period" id="adv-price-period" data-i18n="plan.adv.period">per month · early access opening</div>
-          <div class="plan-desc" data-i18n="plan.adv.desc">Predict, don't just react. Proactive risk prediction and editorial intelligence for high-volume pages.</div>
+          <div class="plan-period" id="adv-price-period" data-i18n="plan.adv.period">per month · automatic renewal</div>
+          <div class="plan-desc" data-i18n="plan.adv.desc">For newsrooms and high-volume pages: multi-page, legal lane, whataboutism, AI training and full analytics.</div>
         </div>
 
         <hr class="plan-divider">
 
-        <div class="plan-section-title" data-i18n="plan.adv.included">Everything in Community and Pro, plus</div>
+        <div class="plan-section-title" data-i18n="plan.adv.included">Everything in Pro, plus</div>
         <ul class="plan-features">
-          <li>
-            <span class="plan-chk plan-chk--ok">✓</span>
-            <span data-i18n-html="a.f1"><strong>Dual confidence scoring</strong> — each comment scored on both axes: probability of violation AND probability of genuine value.</span>
-          </li>
-          <li>
-            <span class="plan-chk plan-chk--ok">✓</span>
-            <span data-i18n-html="a.f4"><strong>AI training</strong> — moderators explain their decisions on N comments (appeals included); Sonnet then proposes a new, inactive prompt version for you to review.</span>
-            <span class="plan-pill plan-pill--new" data-i18n="pill.new">New</span>
-          </li>
-          <li>
-            <span class="plan-chk plan-chk--ok">✓</span>
-            <span data-i18n-html="a.f5"><strong>Prompt usage &amp; effectiveness</strong> — evaluations, decisions overturned by moderators, escalations and confidence bands for every prompt version, with or without test-mode data; summary cards on the public policy page.</span>
-            <span class="plan-pill plan-pill--new" data-i18n="pill.new">New</span>
-          </li>
-          <li>
-            <span class="plan-chk plan-chk--ok">✓</span>
-            <span data-i18n-html="a.f6"><strong>Mentions on other pages</strong> — read-only list of comments tagging your page under posts of other pages (not moderable with your page token): excerpt, links to the comment and the post, date; pseudonymised authors and the same retention as all other data.</span>
-            <span class="plan-pill plan-pill--new" data-i18n="pill.new">New</span>
-          </li>
-          <li>
-            <span class="plan-chk plan-chk--ok">✓</span>
-            <span data-i18n-html="a.f3"><strong>Topic-aware proactive alerts</strong> — posts auto-tagged by topic; risk score predicted from historical patterns when a post is published.</span>
-          </li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f5"><strong>Unlimited Facebook pages</strong> — moderate several pages from one dashboard.</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f4"><strong>Whataboutism detection</strong> — educational draft reply, always reviewed by a moderator before posting.</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f1"><strong>Dangerous reports queue</strong> — legal-review lane for potentially illegal content, with PDF dossier.</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="p.f2"><strong>Advanced statistics</strong> — 30-day dashboard, categories, AI trends and decision breakdown.</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="e.f1"><strong>Audit log</strong> — who did what on comments, bans, appeals and settings, with CSV export.</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="a.f4"><strong>AI training</strong> — moderators explain their decisions; Sonnet proposes a new prompt version to review.</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="a.f5"><strong>Prompt usage &amp; effectiveness</strong> — evaluations, overturned decisions and confidence per prompt version.</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="a.f6"><strong>Mentions on other pages</strong> — read-only list of comments tagging your page elsewhere.</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="e.f2"><strong>Moderation test</strong> — run a sample post and comment through the real pipeline; nothing is saved.</span><span class="plan-pill plan-pill--new" data-i18n="pill.new">New</span></li>
+          <li><span class="plan-chk plan-chk--ok">✓</span><span data-i18n-html="e.f3"><strong>Prompt caching</strong> — lower AI input cost on busy pages, same answer quality.</span><span class="plan-pill plan-pill--new" data-i18n="pill.new">New</span></li>
+        </ul>
+
+        <div class="plan-section-title" data-i18n="plan.adv.soon">Coming soon for Enterprise</div>
+        <ul class="plan-features">
+          <li><span class="plan-chk plan-chk--soon">⏳</span><span class="desc-soon" data-i18n-html="a.f1"><strong>Dual confidence scoring</strong> — each comment scored for violation risk and for genuine value.</span><span class="plan-pill" data-i18n="pill.soon">Soon</span></li>
+          <li><span class="plan-chk plan-chk--soon">⏳</span><span class="desc-soon" data-i18n-html="a.f3"><strong>Topic-aware proactive alerts</strong> — risk predicted from past patterns when a post is published.</span><span class="plan-pill" data-i18n="pill.soon">Soon</span></li>
         </ul>
 
         <hr class="plan-divider">
 
-        <div class="plan-cta-info">
-          <strong data-i18n="plan.adv.notyet">Not buyable yet</strong> — <span data-i18n="plan.adv.notyetdesc">separate license at release.</span><br>
-          <span data-i18n="plan.adv.earlyaccess">Interested in early access?</span> <a href="mailto:checco83@gmail.com" style="color:#c4a4ff;text-decoration:underline;text-underline-offset:3px;" data-i18n="plan.adv.contact">Get in touch</a>.
-        </div>
+        <a href="mailto:checco83@gmail.com?subject=Social%20Moderation%20Hub%20Enterprise" class="btn btn-outline btn-lg plan-cta-btn" data-i18n="plan.adv.cta">Buy Enterprise →</a>
+        <p class="plan-cta-note" data-i18n="plan.adv.ctanote">Available now: one license key unlocks Pro and Enterprise features.</p>
       </div>
 
     </div>
@@ -1285,14 +1264,9 @@ footer {
   <div class="container">
     <div class="section-label reveal" style="text-align:center;display:block;" data-i18n="cta.label">Ready to ship</div>
     <h2 class="reveal" data-i18n-html="cta.h2">Start moderating<br>in minutes</h2>
-    <p class="section-sub reveal" data-i18n="cta.sub">
-      Clone, configure, deploy. The installer walks you through everything.
-      No ops experience required.
-    </p>
+    <p class="section-sub reveal" data-i18n="cta.sub">Clone, configure, deploy. The installer walks you through everything. No ops experience required.</p>
     <div class="cta-actions reveal">
-      <a href="https://github.com/checco83casali/social-moderation-hub#quick-start" target="_blank" class="btn btn-primary btn-lg" data-i18n="cta.btn1">
-        Deploy now — it's free →
-      </a>
+      <a href="https://github.com/checco83casali/social-moderation-hub#quick-start" target="_blank" class="btn btn-primary btn-lg" data-i18n="cta.btn1">Deploy now — it's free →</a>
       <a href="https://github.com/checco83casali/social-moderation-hub" target="_blank" class="btn btn-ghost btn-lg">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.49.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0112 6.8c.85.004 1.71.11 2.51.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10.01 10.01 0 0022 12C22 6.48 17.52 2 12 2z"/></svg>
         <span data-i18n="cta.btn2">View on GitHub</span>
@@ -1334,31 +1308,11 @@ footer {
         exhaustion. Journalists and editors were spending time they didn't have reading through
         hundreds of comments just to find the ones that actually needed attention.
       </p>
-      <p style="margin:0;" data-i18n="about.p2">
-        My children are now reaching the age when social media becomes part of the world.
-        I hope that when they step into it, the conversation they find will be worth joining.
-      </p>
-      <p style="margin:0;" data-i18n="about.p3">
-        I'm not a journalist. I'm not an activist. I'm someone who believes that money shapes too
-        much of this world — and that the world should be shaped by ideas instead. By the freedom
-        to discuss them seriously, without prejudice, without someone's business interests deciding
-        what gets heard and what doesn't.
-      </p>
-      <p style="margin:0;" data-i18n="about.p4">
-        So I built something free. Open source. Self-hosted. Not because it was easier — it wasn't
-        — but because the tool itself needed to reflect the values behind it.
-      </p>
-      <p style="margin:0;" data-i18n="about.p5">
-        Social Moderation Hub is a two-stage AI pipeline that helps anyone who manages a public
-        conversation at scale — newsrooms protecting editorial integrity, social media managers
-        drowning in daily volume, marketing teams safeguarding brand reputation, community managers
-        trying to keep spaces worth being in. Fast, lightweight, and designed to escalate to human
-        review only when it truly matters — because the hard decisions should always stay human.
-      </p>
-      <p style="margin:0;" data-i18n="about.p6">
-        No vendor lock-in. No data sent to third-party servers. No subscription that quietly shapes
-        what the tool does or doesn't flag.
-      </p>
+      <p style="margin:0;" data-i18n="about.p2">My children are now reaching the age when social media becomes part of the world. I hope that when they step into it, the conversation they find will be worth joining.</p>
+      <p style="margin:0;" data-i18n="about.p3">I'm not a journalist. I'm not an activist. I'm someone who believes that money shapes too much of this world — and that the world should be shaped by ideas instead. By the freedom to discuss them seriously, without prejudice, without someone's business interests deciding what gets heard and what doesn't.</p>
+      <p style="margin:0;" data-i18n="about.p4">So I built something free. Open source. Self-hosted. Not because it was easier — it wasn't — but because the tool itself needed to reflect the values behind it.</p>
+      <p style="margin:0;" data-i18n="about.p5">Social Moderation Hub is a two-stage AI pipeline that helps anyone who manages a public conversation at scale — newsrooms protecting editorial integrity, social media managers drowning in daily volume, marketing teams safeguarding brand reputation, community managers trying to keep spaces worth being in. Fast, lightweight, and designed to escalate to human review only when it truly matters — because the hard decisions should always stay human.</p>
+      <p style="margin:0;" data-i18n="about.p6">No vendor lock-in. No data sent to third-party servers. No subscription that quietly shapes what the tool does or doesn't flag.</p>
     </div>
 
     <!-- Closing line -->
@@ -1475,17 +1429,11 @@ function toggleBilling() {
   const advPrice  = document.getElementById('adv-price-display');
   const advPeriod = document.getElementById('adv-price-period');
 
-  if (isAnnual) {
-    price.textContent = '€199.00';
-    period.textContent = 'per year · automatic renewal · save €39.80';
-    if (advPrice)  advPrice.textContent  = '€299.00';
-    if (advPeriod) advPeriod.textContent = 'per year · early access opening · save €59.80';
-  } else {
-    price.textContent = '€19.90';
-    period.textContent = 'per month · automatic renewal';
-    if (advPrice)  advPrice.textContent  = '€29.90';
-    if (advPeriod) advPeriod.textContent = 'per month · early access opening';
-  }
+  const setPeriod = (el, key) => { if (el) { el.dataset.i18n = key; el.textContent = TRANS[_lang][key]; } };
+  price.textContent = isAnnual ? '€199.00' : '€19.90';
+  if (advPrice) advPrice.textContent = isAnnual ? '€299.00' : '€29.90';
+  setPeriod(period,    isAnnual ? 'plan.pro.periodYear' : 'plan.pro.period');
+  setPeriod(advPeriod, isAnnual ? 'plan.adv.periodYear' : 'plan.adv.period');
 }
 
 // Nav background on scroll
@@ -1526,7 +1474,7 @@ const TRANS = {
     'feat.3.h':'Versioned policy management','feat.3.p':'Edit your moderation rules from the UI. Every change is versioned, audit-logged, and reversible. Activate any version instantly.',
     'feat.4.h':'Human review queue','feat.4.p':'Prioritized dashboard showing AI reasoning per comment. Moderators see confidence scores, categories, and full context before deciding.',
     'feat.5.h':'Progressive ban system','feat.5.p':'Repeated violations escalate automatically. The ban is internal — no notifications to Facebook, no drama. Full history preserved.',
-    'feat.6.h':'Multi-page & OAuth2 login','feat.6.p':'Connect multiple Facebook pages in one click. First user auto-becomes admin. Google, Meta, and Microsoft OAuth2 supported.',
+    'feat.6.h':'Multi-page & flexible login','feat.6.p':'Connect multiple Facebook pages in one click. The first admin logs in with email and password; Google, Meta and Microsoft sign-in are optional.',
     'feat.7.h':'Full audit trail','feat.7.p':'Every AI and human decision is logged with model name, confidence score, latency, categories, and the name of the human moderator.',
     'feat.8.h':'Configurable data retention','feat.8.p':'Nightly cron anonymizes PII after N days. Hidden and removed comments follow the (longer) violation window, together with their authors. Statistical fields preserved for analytics. Reset operational data without losing configuration.',
     'feat.9.h':'Appeals & transparency','feat.9.p':'Hidden comments get a signed appeal link. Users can contest; moderators accept or reject. Every AI decision comes with its reasoning — nothing is a black box.',
@@ -1561,20 +1509,16 @@ const TRANS = {
     'road.8.h':'Dual confidence scoring','road.8.p':'Positive and negative scoring: every comment gets both the probability of a violation and the probability of genuine value, to surface the gems worth amplifying and not only the trolls to hide.',
     'road.9.h':'Topic-aware proactive alerts','road.9.p':'Automatic topic tagging (politics, sport, foreign affairs, environment…); engagement and incident statistics per topic; predictive risk alert for a newly published post based on that topic\'s historical patterns.',
     'billing.monthly':'Monthly','billing.annual':'Annual',
-    'price.label':'Pricing','price.h2':'Free forever.<br>Pro when you need it.','price.sub':'The core is MIT-licensed and always free. Pro unlocks advanced features via a license key.',
+    'price.label':'Pricing','price.h2':'Free forever.<br>Pro when you need it.','price.sub':'The core is MIT-licensed and always free. Pro and Enterprise unlock more features with a license key.',
     'plan.included':"What's included",
     'plan.free.label':'Community','plan.free.forever':'/ forever','plan.free.period':'Self-hosted · MIT licence',
     'plan.free.desc':'The full moderation pipeline, free forever. Connect 1 Facebook page and run it on any server.',
     'plan.free.soon':'Coming soon for Community','plan.free.cta':'Deploy free →',
-    'plan.pro.period':'per month · automatic renewal','plan.pro.desc':'The everyday moderation tier. Multi-page, AI fact-check, custom templates, legal escalation lane.',
+    'plan.pro.period':'per month · automatic renewal','plan.pro.desc':'The everyday moderation tier: web-verified fact-check, post context, per-page settings and custom templates.',
     'plan.pro.included':'Everything in Community, plus','plan.pro.soon':'Coming soon for Pro',
-    'plan.pro.notyet':'Not buyable yet','plan.pro.notyetdesc':'license server launching soon.',
-    'plan.pro.earlyaccess':'Interested in early access?','plan.pro.contact':'Get in touch',
-    'plan.adv.badge':'Launching soon','plan.adv.period':'per month · early access opening',
-    'plan.adv.desc':"Predict, don't just react. Proactive risk prediction and editorial intelligence for high-volume pages.",
-    'plan.adv.included':'Everything in Community and Pro, plus',
-    'plan.adv.notyet':'Not buyable yet','plan.adv.notyetdesc':'separate license at release.',
-    'plan.adv.earlyaccess':'Interested in early access?','plan.adv.contact':'Get in touch',
+    'plan.adv.period':'per month · automatic renewal',
+    'plan.adv.desc':'For newsrooms and high-volume pages: multi-page, legal lane, whataboutism, AI training and full analytics.',
+    'plan.adv.included':'Everything in Pro, plus',
     'cta.label':'Ready to ship','cta.h2':'Start moderating<br>in minutes',
     'cta.sub':'Clone, configure, deploy. The installer walks you through everything. No ops experience required.',
     'cta.btn1':"Deploy now — it's free →",'cta.btn2':'View on GitHub',
@@ -1591,34 +1535,46 @@ const TRANS = {
     'footer.col1':'Product','footer.col2':'Resources','footer.col3':'Legal',
     'footer.gdprlink':'GDPR compliance',
     'footer.terms':'Terms of Service','footer.refund':'Refund Policy','footer.privacyvendor':'Privacy Policy',
+    'plan.pro.periodYear':'per year · automatic renewal · save €39.80',
+    'plan.pro.cta':'Buy Pro →',
+    'plan.pro.ctanote':'Available now: you receive a license key to activate in Settings → License.',
+    'plan.adv.periodYear':'per year · automatic renewal · save €59.80',
+    'plan.adv.soon':'Coming soon for Enterprise',
+    'plan.adv.cta':'Buy Enterprise →',
+    'plan.adv.ctanote':'Available now: one license key unlocks Pro and Enterprise features.',
+    'f.f10':'Push notifications (installable web app)',
+    'f.f11':'AI model choice and estimated AI costs',
+    'e.f1':'<strong>Audit log</strong> — who did what on comments, bans, appeals and settings, with CSV export.',
+    'e.f2':'<strong>Moderation test</strong> — run a sample post and comment through the real pipeline; nothing is saved.',
+    'e.f3':'<strong>Prompt caching</strong> — lower AI input cost on busy pages, same answer quality.',
     'pill.soon':'Soon','pill.new':'New',
-    'f.f1':'Two-stage AI pipeline (Haiku → Sonnet)','f.f2':'Human review queue',
-    'f.f3':'Appeals workflow (HMAC-signed URL)','f.f4':'Progressive ban system',
-    'f.f5':'Versioned policy management','f.f6':'Full audit trail',
-    'f.f7':'OAuth2 login (Google, Meta, Microsoft)','f.f8':'1 Facebook page','f.f9':'Docker support',
+    'f.f1':'Two-stage AI pipeline (Haiku → Sonnet)','f.f2':'Human review queue with the AI’s reasoning',
+    'f.f3':'Appeals workflow (HMAC-signed link)','f.f4':'Progressive, always-temporary bans',
+    'f.f5':'Versioned moderation prompt with public page','f.f6':'GDPR tools: data export, erasure, pseudonymised authors',
+    'f.f7':'Local login + optional Google, Meta, Microsoft sign-in','f.f8':'1 Facebook page','f.f9':'Docker support',
     'f.n1':'Dangerous reports queue','f.n2':'Advanced statistics','f.n3':'AI fact-check',
     'f.n4':'AI whataboutism detection','f.n5':'Additional Facebook pages','f.n6':'Per-page AI thresholds',
     'f.s1':'<strong>Slack / email alerts</strong> — notify when the human queue exceeds a threshold.',
     'f.s2':'<strong>Instagram support</strong> — same pipeline on Instagram via Meta Graph.',
-    'p.f1':'<strong>Dangerous reports queue</strong> — dedicated lane for legal review + dossier PDF.',
-    'p.f2':'<strong>Advanced statistics</strong> — 30-day dashboard, categories, AI trends, Sonnet sub-call breakdown.',
-    'p.f3':'<strong>AI fact-check</strong> — draft reply + web-grounded sources, auto-publish above threshold.',
-    'p.f4':'<strong>AI whataboutism detection</strong> — educational draft that brings the discussion back on topic, auto-publish above threshold.',
-    'p.f5':'<strong>Additional Facebook pages</strong> — unlimited multi-page support.',
-    'p.f6':'<strong>Per-page AI thresholds</strong> — custom Haiku/Sonnet confidence per page.',
-    'p.f7':'<strong>Custom reply templates</strong> — tailored automatic responses.',
-    'p.f8':'<strong>Log export</strong> — CSV/JSON moderation-log export with filters.',
-    'p.f9':'<strong>Configurable data retention</strong> — custom GDPR anonymization window.',
-    'p.f10':'<strong>Post context</strong> — Haiku summarises the post (text, link, image) at the first comment and attaches it to every comment of that post, so the AI knows what is being replied to.',
-    'p.f12':'<strong>Edited-comment re-analysis</strong> — after a configurable quiet delay, edited comments are re-evaluated only if the words changed. Admins can also send any comment back through the AI for a second opinion.',
+    'p.f1':'<strong>Dangerous reports queue</strong> — legal-review lane for potentially illegal content, with PDF dossier.',
+    'p.f2':'<strong>Advanced statistics</strong> — 30-day dashboard, categories, AI trends and decision breakdown.',
+    'p.f3':'<strong>AI fact-check</strong> — draft reply checked by web search; auto-posted only if sources prove the claim false.',
+    'p.f4':'<strong>Whataboutism detection</strong> — educational draft reply, always reviewed by a moderator before posting.',
+    'p.f5':'<strong>Unlimited Facebook pages</strong> — moderate several pages from one dashboard.',
+    'p.f6':'<strong>Per-page AI settings</strong> — confidence thresholds and fact-check on/off for each page.',
+    'p.f7':'<strong>Custom reply templates</strong> — your own wording for hide, ban and removal notices.',
+    'p.f8':'<strong>Log export</strong> — moderation log in CSV/JSON with filters.',
+    'p.f9':'<strong>Configurable data retention</strong> — your own GDPR anonymisation windows.',
+    'p.f10':'<strong>Post context</strong> — the AI reads a summary of the post (text, link, image) with every comment.',
+    'p.f12':'<strong>Edited-comment re-analysis</strong> — edited comments re-checked after a quiet delay; on-demand second opinion.',
     'p.s1':'<strong>Flame detection & post lock</strong> — auto-lock comments on posts under flame.',
     'p.s2':'<strong>Bot & campaign detection</strong> — cross-user behavioural analysis.',
     'p.s3':'<strong>Policy test mode</strong> — test a comment against a new policy before activating it.',
-    'a.f1':'<strong>Dual confidence scoring</strong> — each comment scored on both axes: probability of violation AND probability of genuine value.',
-    'a.f4':'<strong>AI training</strong> — moderators explain their decisions on N comments (appeals included); Sonnet then proposes a new, inactive prompt version for you to review.',
-    'a.f5':'<strong>Prompt usage &amp; effectiveness</strong> — evaluations, decisions overturned by moderators, escalations and confidence bands for every prompt version, with or without test-mode data; summary cards on the public policy page.',
-    'a.f6':'<strong>Mentions on other pages</strong> — read-only list of comments tagging your page under posts of other pages (not moderable with your page token): excerpt, links to the comment and the post, date; pseudonymised authors and the same retention as all other data.',
-    'a.f3':'<strong>Topic-aware proactive alerts</strong> — posts auto-tagged by topic; risk score predicted from historical patterns when a post is published.',
+    'a.f1':'<strong>Dual confidence scoring</strong> — each comment scored for violation risk and for genuine value.',
+    'a.f4':'<strong>AI training</strong> — moderators explain their decisions; Sonnet proposes a new prompt version to review.',
+    'a.f5':'<strong>Prompt usage &amp; effectiveness</strong> — evaluations, overturned decisions and confidence per prompt version.',
+    'a.f6':'<strong>Mentions on other pages</strong> — read-only list of comments tagging your page elsewhere.',
+    'a.f3':'<strong>Topic-aware proactive alerts</strong> — risk predicted from past patterns when a post is published.',
   },
   it: {
     'nav.pipeline':'Come funziona','nav.features':'Funzionalità','nav.pricing':'Prezzi',
@@ -1646,7 +1602,7 @@ const TRANS = {
     'feat.3.h':'Policy con versioning','feat.3.p':"Modifica le regole di moderazione dall'interfaccia. Ogni modifica è versionata, registrata in audit e reversibile. Attiva qualsiasi versione istantaneamente.",
     'feat.4.h':'Coda di revisione umana','feat.4.p':'Dashboard prioritizzata con il ragionamento AI per ogni commento. I moderatori vedono punteggi di confidenza, categorie e contesto completo prima di decidere.',
     'feat.5.h':'Sistema di ban progressivo','feat.5.p':'Le violazioni ripetute scalano automaticamente. Il ban è interno — nessuna notifica a Facebook, nessun dramma. Storico completo preservato.',
-    'feat.6.h':'Multi-pagina & login OAuth2','feat.6.p':'Collega più pagine Facebook in un clic. Il primo utente diventa admin automaticamente. Supporto OAuth2 Google, Meta e Microsoft.',
+    'feat.6.h':'Multi-pagina & accesso flessibile','feat.6.p':'Collega più pagine Facebook in un clic. Il primo admin accede con email e password; Google, Meta e Microsoft sono facoltativi.',
     'feat.7.h':'Audit trail completo','feat.7.p':'Ogni decisione AI e umana viene registrata con nome modello, punteggio di confidenza, latenza, categorie e nome del moderatore.',
     'feat.8.h':'Retention dati configurabile','feat.8.p':'Cron notturno anonimizza i dati personali dopo N giorni. I commenti nascosti e rimossi seguono la finestra (più lunga) delle violazioni, insieme ai loro autori. Campi statistici preservati per analytics. Reset dei dati operativi senza perdere la configurazione.',
     'feat.9.h':'Appelli & trasparenza','feat.9.p':'I commenti nascosti ricevono un link di appello firmato. Gli utenti possono contestare; i moderatori accettano o rifiutano. Ogni decisione AI include il ragionamento — niente è una scatola nera.',
@@ -1681,20 +1637,16 @@ const TRANS = {
     'road.8.h':'Dual confidence scoring','road.8.p':'Scoring positivo + negativo: ogni commento riceve sia la probabilità di violazione che la probabilità di valore genuino, per filtrare le gemme da amplificare e non solo i troll da nascondere.',
     'road.9.h':'Topic-aware proactive alerts','road.9.p':'Tagging automatico per topic (politica, sport, esteri, ambiente…); statistiche di engagement e incidence per area tematica; alert predittivo sul rischio di un post appena pubblicato basato sui pattern storici di quel topic.',
     'billing.monthly':'Mensile','billing.annual':'Annuale',
-    'price.label':'Gratuito o Pro','price.h2':'Gratuito per sempre.<br>Pro quando serve.','price.sub':'Il core è sotto licenza MIT e sempre gratuito. Pro sblocca funzionalità avanzate tramite una chiave di licenza.',
+    'price.label':'Prezzi','price.h2':'Gratuito per sempre.<br>Pro quando serve.','price.sub':'Il core è sotto licenza MIT e sempre gratuito. Pro ed Enterprise sbloccano altre funzioni con una chiave di licenza.',
     'plan.included':'Cosa è incluso',
     'plan.free.label':'Community','plan.free.forever':'/ per sempre','plan.free.period':'Self-hosted · Licenza MIT',
     'plan.free.desc':'La pipeline di moderazione completa, gratuita per sempre. Collega 1 pagina Facebook e avviala su qualsiasi server.',
     'plan.free.soon':'Prossimamente per Community','plan.free.cta':'Deploy gratuito →',
-    'plan.pro.period':'al mese · rinnovo automatico','plan.pro.desc':'Il livello di moderazione quotidiana. Multi-pagina, fact-check AI, template personalizzati, corsia di escalation legale.',
+    'plan.pro.period':'al mese · rinnovo automatico','plan.pro.desc':'Il livello per la moderazione quotidiana: fact-check verificato sul web, contesto del post, impostazioni per pagina e template.',
     'plan.pro.included':'Tutto di Community, più','plan.pro.soon':'Prossimamente per Pro',
-    'plan.pro.notyet':'Non ancora acquistabile','plan.pro.notyetdesc':'server licenze in arrivo.',
-    'plan.pro.earlyaccess':'Interessato all\'early access?','plan.pro.contact':'Contattami',
-    'plan.adv.badge':'In arrivo','plan.adv.period':'al mese · apertura early access',
-    'plan.adv.desc':'Previeni, non solo reagisci. Predizione proattiva del rischio e intelligence editoriale per pagine ad alto volume.',
-    'plan.adv.included':'Tutto di Community e Pro, più',
-    'plan.adv.notyet':'Non ancora acquistabile','plan.adv.notyetdesc':'licenza separata al rilascio.',
-    'plan.adv.earlyaccess':'Interessato all\'early access?','plan.adv.contact':'Contattami',
+    'plan.adv.period':'al mese · rinnovo automatico',
+    'plan.adv.desc':'Per redazioni e pagine ad alto volume: multi-pagina, corsia legale, whataboutism, training AI e analisi complete.',
+    'plan.adv.included':'Tutto di Pro, più',
     'cta.label':'Pronto per partire','cta.h2':'Inizia a moderare<br>in pochi minuti',
     'cta.sub':'Clona, configura, rilascia. L\'installer ti guida attraverso tutto. Nessuna esperienza ops richiesta.',
     'cta.btn1':'Deploy ora — è gratuito →','cta.btn2':'Vedi su GitHub',
@@ -1711,34 +1663,46 @@ const TRANS = {
     'footer.col1':'Prodotto','footer.col2':'Risorse','footer.col3':'Legale',
     'footer.gdprlink':'Conformità GDPR',
     'footer.terms':'Termini di Servizio','footer.refund':'Politica di Rimborso','footer.privacyvendor':'Privacy Policy',
+    'plan.pro.periodYear':'all’anno · rinnovo automatico · risparmi €39,80',
+    'plan.pro.cta':'Acquista Pro →',
+    'plan.pro.ctanote':'Disponibile ora: ricevi una chiave di licenza da attivare in Impostazioni → Licenza.',
+    'plan.adv.periodYear':'all’anno · rinnovo automatico · risparmi €59,80',
+    'plan.adv.soon':'Prossimamente per Enterprise',
+    'plan.adv.cta':'Acquista Enterprise →',
+    'plan.adv.ctanote':'Disponibile ora: una sola chiave sblocca le funzioni Pro ed Enterprise.',
+    'f.f10':'Notifiche push (web app installabile)',
+    'f.f11':'Scelta dei modelli AI e stima dei costi',
+    'e.f1':'<strong>Registro audit</strong> — chi ha fatto cosa su commenti, ban, ricorsi e impostazioni, con export CSV.',
+    'e.f2':'<strong>Test della moderazione</strong> — prova un post e un commento fittizi nella vera pipeline; non si salva nulla.',
+    'e.f3':'<strong>Cache del prompt</strong> — costo d’ingresso AI più basso sulle pagine molto attive, stessa qualità.',
     'pill.soon':'Presto','pill.new':'Novità',
-    'f.f1':'Pipeline AI a due stadi (Haiku → Sonnet)','f.f2':'Coda di revisione umana',
-    'f.f3':'Flusso di appello (URL firmato HMAC)','f.f4':'Sistema di ban progressivo',
-    'f.f5':'Gestione policy con versioning','f.f6':'Audit trail completo',
-    'f.f7':'OAuth2 login (Google, Meta, Microsoft)','f.f8':'1 pagina Facebook','f.f9':'Supporto Docker',
+    'f.f1':'Pipeline AI a due stadi (Haiku → Sonnet)','f.f2':'Coda di revisione umana con il ragionamento dell’AI',
+    'f.f3':'Flusso di ricorso (link firmato HMAC)','f.f4':'Ban progressivi, sempre temporanei',
+    'f.f5':'Prompt di moderazione versionato con pagina pubblica','f.f6':'Strumenti GDPR: export, cancellazione, autori pseudonimizzati',
+    'f.f7':'Accesso locale + Google, Meta, Microsoft facoltativi','f.f8':'1 pagina Facebook','f.f9':'Supporto Docker',
     'f.n1':'Coda segnalazioni pericolose','f.n2':'Statistiche avanzate','f.n3':'AI fact-check',
     'f.n4':'Rilevamento whataboutism AI','f.n5':'Pagine Facebook aggiuntive','f.n6':'Soglie AI per pagina',
     'f.s1':'<strong>Notifiche Slack/email</strong> — avvisa quando la coda umana supera la soglia.',
     'f.s2':'<strong>Supporto Instagram</strong> — stessa pipeline su Instagram via Meta Graph.',
-    'p.f1':'<strong>Coda segnalazioni</strong> — corsia dedicata per revisione legale + export PDF dossier.',
-    'p.f2':'<strong>Statistiche avanzate</strong> — dashboard 30 giorni, categorie, trend AI, breakdown sub-call Sonnet.',
-    'p.f3':'<strong>AI fact-check</strong> — bozza risposta + fonti web, auto-pubblicazione sopra soglia.',
-    'p.f4':'<strong>Rilevamento whataboutism AI</strong> — bozza educativa che riporta in topic, auto-pubblicazione sopra soglia.',
-    'p.f5':'<strong>Pagine Facebook aggiuntive</strong> — supporto multi-pagina illimitato.',
-    'p.f6':'<strong>Soglie AI per pagina</strong> — confidenza Haiku/Sonnet personalizzata per pagina.',
-    'p.f7':'<strong>Template risposta personalizzati</strong> — risposte automatiche su misura.',
-    'p.f8':'<strong>Export log</strong> — export moderation-log CSV/JSON con filtri.',
-    'p.f9':'<strong>Retention dati configurabile</strong> — finestra di anonimizzazione GDPR personalizzata.',
-    'p.f10':'<strong>Contesto del post</strong> — Haiku riassume il post (testo, link, immagine) al primo commento e lo allega a ogni commento di quel post, così l\'AI capisce a cosa si risponde.',
-    'p.f12':'<strong>Rianalisi dei commenti modificati</strong> — dopo un\'attesa configurabile, i commenti modificati vengono rivalutati solo se le parole sono cambiate. Gli admin possono anche rimandare qualsiasi commento all\'AI per una seconda valutazione.',
+    'p.f1':'<strong>Coda segnalazioni pericolose</strong> — corsia di revisione legale per contenuti potenzialmente illeciti, con dossier PDF.',
+    'p.f2':'<strong>Statistiche avanzate</strong> — dashboard 30 giorni, categorie, trend AI e dettaglio delle decisioni.',
+    'p.f3':'<strong>Fact-check AI</strong> — bozza di risposta verificata con ricerca web; pubblicata da sola solo se le fonti smentiscono il claim.',
+    'p.f4':'<strong>Rilevamento whataboutism</strong> — bozza di risposta educativa, sempre rivista da un moderatore prima della pubblicazione.',
+    'p.f5':'<strong>Pagine Facebook illimitate</strong> — modera più pagine da un’unica dashboard.',
+    'p.f6':'<strong>Impostazioni AI per pagina</strong> — soglie di confidenza e fact-check attivo o no per ogni pagina.',
+    'p.f7':'<strong>Template di risposta</strong> — testi tuoi per gli avvisi di commento nascosto, ban e rimozione.',
+    'p.f8':'<strong>Export del log</strong> — registro di moderazione in CSV/JSON con filtri.',
+    'p.f9':'<strong>Conservazione dati configurabile</strong> — finestre di anonimizzazione GDPR su misura.',
+    'p.f10':'<strong>Contesto del post</strong> — l’AI legge un riassunto del post (testo, link, immagine) con ogni commento.',
+    'p.f12':'<strong>Rianalisi dei commenti modificati</strong> — ricontrollati dopo un’attesa; seconda valutazione AI su richiesta.',
     'p.s1':'<strong>Rilevamento flame & blocco post</strong> — blocco automatico commenti su post sotto flame.',
     'p.s2':'<strong>Rilevamento bot e campagne</strong> — analisi comportamentale cross-utente.',
     'p.s3':'<strong>Modalità test policy</strong> — testa un commento su una nuova policy prima di attivarla.',
-    'a.f1':'<strong>Scoring doppio</strong> — ogni commento valutato su entrambi gli assi: probabilità di violazione E probabilità di valore genuino.',
-    'a.f4':'<strong>Training AI</strong> — i moderatori spiegano le loro decisioni su N commenti (ricorsi inclusi); Sonnet propone poi una nuova versione del prompt, inattiva, da rivedere.',
-    'a.f5':'<strong>Utilizzo ed efficacia del prompt</strong> — valutazioni, decisioni ribaltate dai moderatori, escalation e fasce di confidenza per ogni versione del prompt, con o senza i dati della modalità sviluppo; card di riepilogo nella pagina pubblica della policy.',
-    'a.f6':'<strong>Menzioni su altre pagine</strong> — lista in sola lettura dei commenti che taggano la tua pagina sotto post di altre pagine (non moderabili con il token della pagina): estratto, link al commento e al post, data; autori pseudonimizzati e stessa conservazione di tutti gli altri dati.',
-    'a.f3':'<strong>Alert proattivi per topic</strong> — post auto-taggati per argomento; score di rischio predetto da pattern storici alla pubblicazione.',
+    'a.f1':'<strong>Scoring doppio</strong> — ogni commento valutato sia per rischio di violazione sia per valore genuino.',
+    'a.f4':'<strong>Training AI</strong> — i moderatori spiegano le decisioni; Sonnet propone una nuova versione del prompt da rivedere.',
+    'a.f5':'<strong>Utilizzo ed efficacia del prompt</strong> — valutazioni, decisioni ribaltate e confidenza per versione del prompt.',
+    'a.f6':'<strong>Menzioni su altre pagine</strong> — elenco in sola lettura dei commenti che taggano la tua pagina altrove.',
+    'a.f3':'<strong>Alert proattivi per argomento</strong> — rischio previsto dai dati storici alla pubblicazione di un post.',
   }
 };
 

@@ -148,20 +148,23 @@ class OAuthService
             $userId = $existing->id;
             $role   = $existing->role;
         } else {
-            // First user becomes admin; subsequent users become moderators
-            $isFirst = DB::table('admin_users')->count() === 0;
+            // Il primo accesso è sempre locale (installer o bin/create-admin.php): OAuth non crea
+            // mai il primo amministratore. Gli account nuovi successivi diventano moderatori.
+            if (DB::table('admin_users')->count() === 0) {
+                throw new \RuntimeException("Nessun amministratore configurato: completa la procedura guidata di installazione, che crea l'admin locale.");
+            }
             $userId  = DB::table('admin_users')->insertGetId([
                 'name'           => $profile['name'],
                 'email'          => $profile['email'],
                 'avatar_url'     => $profile['avatar_url'],
                 'oauth_provider' => $providerName,
                 'oauth_id'       => $profile['oauth_id'],
-                'role'           => $isFirst ? 'admin' : 'moderator',
+                'role'           => 'moderator',
                 'last_login_at'  => $now,
                 'created_at'     => $now,
                 'updated_at'     => $now,
             ]);
-            $role = $isFirst ? 'admin' : 'moderator';
+            $role = 'moderator';
         }
 
         $jwt = $this->issueJwt($userId, $role, $profile['name'], $profile['email']);

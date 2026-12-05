@@ -53,6 +53,7 @@ if (!file_exists(__DIR__ . '/vendor/autoload.php')) {
     }
 }
 ok('Composer dependencies ready');
+require __DIR__ . '/vendor/autoload.php';
 
 // ── Step 4: .env setup ────────────────────────────────────────────
 step('Checking environment configuration');
@@ -66,7 +67,7 @@ if (!file_exists(__DIR__ . '/.env')) {
     echo "  - DB_HOST, DB_DATABASE, DB_USERNAME, DB_PASSWORD\n";
     echo "  - ANTHROPIC_API_KEY\n";
     echo "  - META_APP_ID, META_APP_SECRET\n";
-    echo "  - OAuth credentials (Google/Meta/Microsoft)\n";
+    echo "  - OAuth credentials (Google/Meta/Microsoft) — optional, leave empty for local login only\n";
     echo "  - APP_URL and APP_SECRET\n\n";
 
     if (!confirm('Have you filled in .env?')) {
@@ -179,6 +180,35 @@ if (!is_writable($logsDir)) {
     ok('Logs directory ready');
 }
 
+// ── Step 9: First administrator (local login) ─────────────────────
+step('First administrator (local login)');
+$adminEmail = '';
+if (\ModerationHub\Install\FirstAdmin::hasUsers($pdo)) {
+    ok('Users already exist — no new administrator created');
+} elseif (!(function_exists('posix_isatty') && posix_isatty(STDIN))) {
+    warn('Non-interactive run: create the first administrator with  php bin/create-admin.php');
+} else {
+    echo "  The first login is local (email + password). Google/Meta/Microsoft OAuth is optional and can be added later.\n";
+    while (true) {
+        $name     = prompt('Name');
+        $email    = prompt('Email');
+        $password = prompt('Password (min ' . \ModerationHub\Install\FirstAdmin::MIN_PASSWORD . ' characters)', true);
+        $confirm  = prompt('Repeat password', true);
+        $errors   = \ModerationHub\Install\FirstAdmin::validate($name, $email, $password, $confirm);
+        if ($errors === []) {
+            try {
+                \ModerationHub\Install\FirstAdmin::create($pdo, $name, $email, $password);
+                $adminEmail = mb_strtolower($email);
+                ok("Administrator {$adminEmail} created");
+                break;
+            } catch (\Throwable $e) {
+                $errors = [$e->getMessage()];
+            }
+        }
+        foreach ($errors as $e) warn($e);
+    }
+}
+
 // ── Done ──────────────────────────────────────────────────────────
 echo "\n" . str_repeat('─', 50) . "\n";
 echo "  ✅  Installation complete!\n\n";
@@ -187,8 +217,8 @@ echo "  1. Point your web server document root → public/\n";
 echo "  2. Set up Meta webhook at: {$_ENV['APP_URL']}/webhook/meta\n";
 echo "     Verify Token (use this exact value in the Meta dashboard):\n";
 echo "       {$_ENV['META_WEBHOOK_VERIFY_TOKEN']}\n";
-echo "  3. Open {$_ENV['APP_URL']}/auth/google to log in for the first time\n";
-echo "     (first login becomes admin automatically)\n";
+echo "  3. Open {$_ENV['APP_URL']} and log in with the local administrator\n";
+echo $adminEmail !== '' ? "     ({$adminEmail}); OAuth providers are optional\n" : "     (create one with: php bin/create-admin.php)\n";
 echo "  4. Connect a Facebook Page from the dashboard\n\n";
 
 echo "  ⚠  PRODUCTION HARDENING (do NOT skip):\n";
@@ -236,6 +266,15 @@ function fail(string $msg): never
 {
     echo "\n  ✖  ERROR: {$msg}\n\n";
     exit(1);
+}
+
+function prompt(string $label, bool $hidden = false): string
+{
+    echo "  > {$label}: ";
+    if ($hidden) shell_exec('stty -echo');
+    $line = fgets(STDIN);
+    if ($hidden) { shell_exec('stty echo'); echo "\n"; }
+    return trim($line === false ? '' : $line);
 }
 
 function confirm(string $question): bool

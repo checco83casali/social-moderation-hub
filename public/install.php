@@ -20,6 +20,10 @@ $EXAMPLE   = $ROOT . '/.env.example';
 $LOCK_PATH = $ROOT . '/.installed';
 $MIGRATION = $ROOT . '/database/migrations/001_initial_schema.sql';
 
+if (is_file($ROOT . '/vendor/autoload.php')) {
+    require $ROOT . '/vendor/autoload.php';   // per ModerationHub\Install\FirstAdmin
+}
+
 // ── Helpers ─────────────────────────────────────────────────────────────────
 function h(?string $s): string { return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 
@@ -73,6 +77,8 @@ $errors  = [];
 $success = false;
 $verifyToken = '';
 $appUrl      = '';
+$adminSkipped = false;
+$adminEmail   = '';
 
 $existing = readExistingEnv($ENV_PATH);
 $old = fn(string $k, string $d = '') => h($_POST[$k] ?? $existing[$k] ?? $d);
@@ -95,8 +101,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
         'ANTHROPIC_API_KEY'          => $f('ANTHROPIC_API_KEY'),
         'META_APP_ID'                => $f('META_APP_ID'),
         'META_APP_SECRET'            => $f('META_APP_SECRET'),
+        // OAuth facoltativo: un provider è attivo solo con ID e secret entrambi compilati
         'OAUTH_GOOGLE_CLIENT_ID'     => $f('OAUTH_GOOGLE_CLIENT_ID'),
         'OAUTH_GOOGLE_CLIENT_SECRET' => $f('OAUTH_GOOGLE_CLIENT_SECRET'),
+        'OAUTH_META_CLIENT_ID'       => $f('OAUTH_META_CLIENT_ID'),
+        'OAUTH_META_CLIENT_SECRET'   => $f('OAUTH_META_CLIENT_SECRET'),
+        'OAUTH_MICROSOFT_CLIENT_ID'     => '',
+        'OAUTH_MICROSOFT_CLIENT_SECRET' => '',
         'OAUTH_ALLOWED_EMAIL_DOMAINS'=> $f('OAUTH_ALLOWED_EMAIL_DOMAINS'),
         'INTERNAL_IP_ALLOWLIST'      => $f('INTERNAL_IP_ALLOWLIST'),
     ];
@@ -116,8 +127,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
     if ($cfg['DB_DATABASE'] !== '' && !preg_match('/^[A-Za-z0-9_]+$/', $cfg['DB_DATABASE'])) {
         $errors[] = 'Il nome database può contenere solo lettere, numeri e underscore.';
     }
-    if ($cfg['OAUTH_GOOGLE_CLIENT_ID'] === '' && $cfg['OAUTH_GOOGLE_CLIENT_SECRET'] === '') {
-        $errors[] = 'Configura almeno il provider Google (o aggiungi un altro provider nel .env dopo).';
+    // Primo amministratore: accesso locale (email + password), non salvato nel .env
+    $admin = [
+        'name'     => $f('ADMIN_NAME'),
+        'email'    => $f('ADMIN_EMAIL'),
+        'password' => (string) ($_POST['ADMIN_PASSWORD'] ?? ''),
+        'confirm'  => (string) ($_POST['ADMIN_PASSWORD_CONFIRM'] ?? ''),
+    ];
+    $errors = array_merge($errors, \ModerationHub\Install\FirstAdmin::validate($admin['name'], $admin['email'], $admin['password'], $admin['confirm']));
+    foreach (['GOOGLE' => 'Google', 'META' => 'Meta'] as $p => $label) {
+        if (($cfg["OAUTH_{$p}_CLIENT_ID"] === '') !== ($cfg["OAUTH_{$p}_CLIENT_SECRET"] === '')) {
+            $errors[] = "Accesso con {$label}: compila sia Client ID sia Client Secret, oppure lasciali vuoti entrambi.";
+        }
     }
 
     // DB connection + migration
@@ -144,8 +165,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
                     catch (PDOException $e) { if ($e->getCode() !== '42S01') throw $e; }
                 }
             }
+
+            // Primo amministratore (solo se il database non ha ancora utenti)
+            if (\ModerationHub\Install\FirstAdmin::hasUsers($pdo)) {
+                $adminSkipped = true;
+            } else {
+                \ModerationHub\Install\FirstAdmin::create($pdo, $admin['name'], $admin['email'], $admin['password']);
+            }
         } catch (PDOException $e) {
             $errors[] = 'Errore database: ' . $e->getMessage();
+        } catch (\RuntimeException $e) {
+            $errors[] = $e->getMessage();
         }
     }
 
@@ -162,8 +192,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
             @chmod($ENV_PATH, 0640);
             if (!is_dir($ROOT . '/logs')) @mkdir($ROOT . '/logs', 0755, true);
             @file_put_contents($LOCK_PATH, date('c') . " installed via web installer\n");
-            $appUrl  = $cfg['APP_URL'];
-            $success = true;
+            $appUrl     = $cfg['APP_URL'];
+            $adminEmail = mb_strtolower($admin['email']);
+            $success    = true;
         }
     }
 }
@@ -249,7 +280,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
     <h2 style="margin-top:20px">Prossimi passi</h2>
     <ol>
       <li>Configura il webhook Meta su <code><?= h($appUrl) ?>/webhook/meta</code> con il token qui sopra.</li>
-      <li>Apri <code><?= h($appUrl) ?>/auth/google</code> per il primo accesso (il primo utente diventa admin).</li>
+      <?php if ($adminSkipped): ?>
+      <li>Il database aveva già degli utenti: nessun nuovo amministratore creato. Accedi con un account esistente
+        (o creane uno con <code>php bin/create-admin.php</code>).</li>
+      <?php else: ?>
+      <li>Accedi su <code><?= h($appUrl) ?></code> con <b><?= h($adminEmail) ?></b> e la password scelta.</li>
+      <?php endif; ?>
+      <li>Facoltativo: aggiungi l'accesso con Google, Meta o Microsoft nel <code>.env</code>; gli account OAuth con la stessa email vengono collegati a quelli esistenti.</li>
       <li>Collega una pagina Facebook dal dashboard.</li>
       <li>Applica l'hardening di rete (vedi <code>docs/deployment-security.md</code>).</li>
     </ol>
@@ -316,11 +353,30 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
     </div>
 
     <div class="card">
-      <h2>Accesso moderatori (OAuth Google)</h2>
+      <h2>Primo amministratore</h2>
+      <div class="hint" style="margin-bottom:4px">Accesso locale con email e password: è l'account con cui entri la prima volta. Altri utenti si creano poi dalla dashboard.</div>
+      <div class="grid2">
+        <div><label class="req">Nome</label><input name="ADMIN_NAME" value="<?= $old('ADMIN_NAME') ?>" required></div>
+        <div><label class="req">Email</label><input type="email" name="ADMIN_EMAIL" value="<?= $old('ADMIN_EMAIL') ?>" required></div>
+      </div>
+      <div class="grid2">
+        <div><label class="req">Password</label><input type="password" name="ADMIN_PASSWORD" minlength="12" autocomplete="new-password" required></div>
+        <div><label class="req">Ripeti la password</label><input type="password" name="ADMIN_PASSWORD_CONFIRM" minlength="12" autocomplete="new-password" required></div>
+      </div>
+      <div class="hint">Almeno 12 caratteri. La password non viene salvata nel <code>.env</code>: nel database resta solo l'hash.</div>
+    </div>
+
+    <div class="card">
+      <h2>Accesso con Google o Meta <span class="muted" style="font-weight:400;text-transform:none;letter-spacing:0">(facoltativo)</span></h2>
       <div class="grid2">
         <div><label>Google Client ID</label><input name="OAUTH_GOOGLE_CLIENT_ID" value="<?= $old('OAUTH_GOOGLE_CLIENT_ID') ?>"></div>
         <div><label>Google Client Secret</label><input type="password" name="OAUTH_GOOGLE_CLIENT_SECRET" value="<?= $old('OAUTH_GOOGLE_CLIENT_SECRET') ?>"></div>
       </div>
+      <div class="grid2">
+        <div><label>Meta Client ID</label><input name="OAUTH_META_CLIENT_ID" value="<?= $old('OAUTH_META_CLIENT_ID') ?>"></div>
+        <div><label>Meta Client Secret</label><input type="password" name="OAUTH_META_CLIENT_SECRET" value="<?= $old('OAUTH_META_CLIENT_SECRET') ?>"></div>
+      </div>
+      <div class="hint">Vuoti = solo accesso locale. Si possono aggiungere anche dopo nel <code>.env</code>.</div>
       <label>Domini email ammessi</label>
       <input name="OAUTH_ALLOWED_EMAIL_DOMAINS" value="<?= $old('OAUTH_ALLOWED_EMAIL_DOMAINS') ?>" placeholder="rtv.sm,datatrade.sm">
       <div class="hint">Consigliato: limita il login alla tua organizzazione. Vuoto = qualsiasi email.</div>

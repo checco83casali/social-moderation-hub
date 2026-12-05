@@ -60,9 +60,9 @@ license. A self-hosted Community install can moderate one Facebook page end-to-e
 - **Appeals workflow** — hidden comments can be contested via a signed-URL form; admins decide
 - **Progressive ban system** — comment removal → 1-day → 7-day → 30-day → permanent
 - **Basic dashboard counters** — pending queue, hidden, appeals, active bans (live)
-- **1 Facebook page** — connect a single page (multi-page requires Pro)
+- **1 Facebook page** — connect a single page (multi-page requires Enterprise)
 - **Full audit trail** — every AI and human decision logged with model, confidence, latency
-- **OAuth2 login** — Google, Meta, Microsoft (first user auto-becomes admin)
+- **Local login + optional OAuth2** — the first admin logs in with email and password; Google, Meta and Microsoft sign-in can be added later
 - **Self-hosted & private** — your data never leaves your server
 - **Docker support** — `docker-compose up` to run
 - **MIT License** — use, fork, deploy freely
@@ -72,23 +72,25 @@ license. A self-hosted Community install can moderate one Facebook page end-to-e
 Unlocked with a license key validated against the license server (or via the
 offline-mode setting for fully air-gapped installs).
 
-- **Multi-page Facebook integration** — connect several pages in one click
 - **Per-page AI thresholds** — custom Haiku / Sonnet confidence per page
-- **AI fact-check** — when a comment contains a verifiable claim, Sonnet drafts a public reply with cited sources, web-grounded; auto-publish above threshold
-- **AI whataboutism detection** — rhetorical-deflection detection with an educational draft reply that brings the discussion back on topic; always reviewed by a moderator, never auto-published — *NEW*
-- **Dangerous reports queue** — dedicated lane to review auto-hidden potentially-illegal content and escalate to authorities, with legal-dossier PDF export
-- **Advanced statistics** — 30-day dashboard, AI stage distribution, decision charts, category trends
-- **Audit log** — who did what on comments, bans, appeals, policy and settings; admin-only screen + CSV export (included with the Advanced license; the log is always recorded, the license only unlocks reading it)
+- **AI fact-check** — when a comment contains a verifiable claim, Sonnet drafts a public reply; a web search decides, and the reply is auto-published with verified sources only if they show the claim is false
 - **Custom reply templates** — editable hide / reportable / ban reply templates
 - **Configurable data retention** — custom GDPR anonymisation window via nightly cron
 - **Moderation log export** — CSV / JSON export with date and decision filters
 - **Post context for the AI** — at the first comment on a post, Haiku summarises the post (text, shared link, image) and the summary is sent with every comment of that post, so the AI understands what people are replying to; toggle in Settings → AI (feature key `post_context`). In the comment detail, "Open the discussion context" expands the post summary together with the parent comment, the previous and following comments on the post and the replies — authors are shown only as internal pseudonyms (`User #ID`), never names or profiles
 - **Edited-comment re-analysis** — an approved or queued comment edited by its author is re-evaluated by the AI after a configurable quiet delay (each new edit restarts the wait), and only if the words really changed (case, punctuation, spaces and accents are ignored). Settings → AI choose which states to watch and whether a problem hides the comment or sends it to the queue; a moderator's decision is never overturned automatically. Admins can also re-evaluate any approved, queued or hidden comment from its ⋯ menu. Needs the `bin/recheck-edits.php` cron every minute (feature key `edit_recheck`)
 
-### Advanced / Enterprise license features
+### Enterprise license features
 
-Unlocked by the highest license tier (each is a separate feature key on the license server).
+Unlocked by the Enterprise license, which includes every Pro feature (each is a separate feature key on the license server).
 
+- **Multi-page Facebook integration** — connect and moderate several pages from one dashboard
+- **AI whataboutism detection** — rhetorical-deflection detection with an educational draft reply that brings the discussion back on topic; always reviewed by a moderator, never auto-published — *NEW*
+- **Dangerous reports queue** — dedicated lane to review auto-hidden potentially-illegal content and escalate to authorities, with legal-dossier PDF export
+- **Advanced statistics** — 30-day dashboard, AI stage distribution, decision charts, category trends
+- **Audit log** — who did what on comments, bans, appeals, policy and settings; admin-only screen + CSV export (the log is always recorded; the license unlocks reading and exporting it)
+- **Mentions on other pages** — read-only list of comments that tag a connected page under posts of other pages (not moderable with the page token): excerpt, links to the comment and the post, date; pseudonymised authors (feature key `mentions`; licenses with `prompt_stats` get it too)
+- **Prompt cache** — Settings → AI: caches the moderation system prompt (5-minute or 1-hour cache) to lower the AI input cost on busy pages; answer quality is unchanged (feature key `prompt_cache`; licenses with `prompt_stats` get it too)
 - **AI training** — when enabled in Settings → AI, moderators must write a note whenever a decision reinforces or corrects the AI verdict (escalations, hiding an approved comment, restoring a hidden one, deciding an appeal); notes can also be added afterwards from the comment menu. After N notes collection stops by itself and Sonnet proposes a revised (inactive) moderation prompt to review in the Prompt AI screen (feature key `ai_training`)
 - **Moderation test** — admin-only "Test" screen before Settings: a fictitious post and comment go through the real moderation pipeline with the global settings, and the screen shows the decision, drafts, verified sources, the Facebook actions that *would* run and the cost. Nothing is saved or published (database writes are rolled back, Facebook is simulated, no push notifications); only the API usage is recorded because it is real (feature key `sandbox`; licenses with `prompt_stats` get it too)
 - **Prompt usage & effectiveness** — in the Prompt AI screen (admins and supervisors): for every prompt version, how many evaluations it produced, how many autonomous AI decisions a moderator later overturned (too permissive / too strict), how many cases were escalated to a human and how they were resolved, the average confidence and the error rate per confidence band (to tune the thresholds). A switch includes or excludes the data collected in development mode. The same figures appear as four summary cards on the public policy page and in its JSON (`statistics`). An *error* is a final comment state that contradicts the latest autonomous AI verdict; verdicts nobody contested count as correct, so effectiveness is an estimate (feature key `prompt_stats`)
@@ -162,8 +164,15 @@ App: `http://localhost:8080` · phpMyAdmin: `http://localhost:8081`
 
 ## First login
 
-1. Open `https://yourdomain.com/auth/google` (or `/auth/meta`, `/auth/microsoft`)
-2. The first account that logs in **automatically becomes admin**
+1. The first administrator is a **local account** (email + password) created by the
+   **guided installer** (`/install.php` in the browser, or `php install.php`) and saved in the
+   `admin_users` table (password stored only as a bcrypt hash).
+   Recovery only: if no administrator can log in any more, `php bin/create-admin.php` adds one
+   directly in the database.
+2. Open `https://yourdomain.com` and log in with that email and password.
+   OAuth (Google, Meta, Microsoft) is **optional**: fill in `OAUTH_*_CLIENT_ID` and `_SECRET` in `.env`
+   to enable a provider. An OAuth login with the same email is linked to the existing account;
+   new OAuth accounts join as moderators, and OAuth never creates the first administrator.
 3. Go to **Pagine Facebook** → **+ Aggiungi pagine** → Facebook Login → pick the pages you want to moderate
 4. Webhook subscription happens automatically on connection
 5. Comments will start flowing into the queue
@@ -311,12 +320,11 @@ See [CHANGELOG.md](CHANGELOG.md) for the full feature list.
 - Policy test mode — evaluate a sample comment against a new policy version
   before activating it
 
-### In design — Advanced tier (launching soon, separate license)
+### In design — Enterprise tier
 
 A higher tier aimed at high-volume pages, focused on **proactive risk
-prediction** and **editorial intelligence**. These features are in design;
-they will require a separate license key when released and are not part of
-the current Pro plan.
+prediction** and **editorial intelligence**. These features are in design
+and will be added to the Enterprise license when released.
 
 - **Dual confidence scoring** — the AI scores not only "probability of
   violation" (current) but also "probability of genuine value", so the

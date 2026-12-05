@@ -269,7 +269,7 @@ Full template with inline comments: **`.env.example`**. Summary below.
 | `ANTHROPIC_API_KEY` | Claude API key (moderation engine). |
 | `META_APP_ID` / `META_APP_SECRET` | Facebook app id + secret. `META_APP_SECRET` is the HMAC key for webhook POST signatures. |
 | `META_WEBHOOK_VERIFY_TOKEN` | Random value you choose; must match the Meta webhook "Verify Token". Keep **distinct** from `APP_SECRET`. |
-| At least one OAuth provider | `OAUTH_GOOGLE_*`, `OAUTH_META_*`, or `OAUTH_MICROSOFT_*` for moderator login. |
+| First administrator | Local account (email + password) created by the guided installer (recovery: `php bin/create-admin.php`). OAuth providers (`OAUTH_GOOGLE_*`, `OAUTH_META_*`, `OAUTH_MICROSOFT_*`) are optional. |
 
 ### Strongly recommended
 
