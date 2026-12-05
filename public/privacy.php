@@ -89,12 +89,12 @@ $violationRetentionEnabled = $violationRetentionDays > 0;
 
 // Estrai le due date (IT / EN) dal campo unico "DD mese YYYY / DD Month YYYY"
 $dates   = explode('/', $policyDate, 2);
-$dateIt  = trim($dates[0] ?? $policyDate);
+$dateIt  = trim($dates[0]);
 $dateEn  = trim($dates[1] ?? $policyDate);
 
 // Estrai IT/EN dal campo country
 $countries = explode('/', $orgCountry, 2);
-$countryIt = trim($countries[0] ?? $orgCountry);
+$countryIt = trim($countries[0]);
 $countryEn = trim($countries[1] ?? $orgCountry);
 
 ?>

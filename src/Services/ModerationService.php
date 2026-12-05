@@ -1173,7 +1173,7 @@ class ModerationService
             // Esito reale lato Facebook (per non dichiarare un successo che non c'è stato)
             'fb_hidden'     => $hideRes['ok'],
             'fb_reply_sent' => $silent ? null : $replyOk,
-            'fb_error'      => $hideRes['ok'] ? null : $hideRes['error'],
+            'fb_error'      => null, // qui il nascondimento è riuscito: l'errore porta al return sopra
         ];
     }
 
@@ -1417,7 +1417,7 @@ class ModerationService
         DB::table('moderation_log')->insertGetId([
             'comment_id'   => $existing->id,
             'stage'        => 'system',
-            'policy_id'    => $policy?->id ?? 1,
+            'policy_id'    => $policy->id ?? 1,
             'human_note'   => "Comment edited by user. New text: \"{$newText}\"",
             'final_action' => 'comment_edited',
             'created_at'   => date('Y-m-d H:i:s'),
@@ -1466,7 +1466,7 @@ class ModerationService
             if ($rmw !== null) $reasonMaxWords = max(10, (int) $rmw);
         } catch (\Throwable) {}
 
-        $reModPrompt = $policy?->moderation_prompt ?? '';
+        $reModPrompt = $policy->moderation_prompt ?? '';
 
         [$pgHaiku, $pgSonnet, $pgFactCheck, $pgWhatabout] = $this->pageThresholdOverrides((int) ($page['id'] ?? 0));
 
@@ -1483,7 +1483,7 @@ class ModerationService
         $reAnalysisLogId = DB::table('moderation_log')->insertGetId([
             'comment_id'          => $existing->id,
             'stage'               => $result->stage,
-            'policy_id'           => $policy?->id ?? 1,
+            'policy_id'           => $policy->id ?? 1,
             'ai_decision'         => $result->decision,
             'ai_confidence'       => $result->confidence,
             'ai_reason'           => $result->reason,

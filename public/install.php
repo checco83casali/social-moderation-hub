@@ -31,14 +31,18 @@ function envQuote(string $v): string {
     return $v;
 }
 
-/** Render the final .env from the example template, overriding the given keys. */
+/**
+ * Render the final .env from the example template, overriding the given keys.
+ *
+ * @param array<string,mixed> $values
+ */
 function buildEnv(string $examplePath, array $values): string {
-    $content = is_file($examplePath) ? file_get_contents($examplePath) : '';
+    $content = is_file($examplePath) ? (string) file_get_contents($examplePath) : '';
     foreach ($values as $k => $v) {
         $line = $k . '=' . envQuote((string) $v);
         $pat  = '/^' . preg_quote($k, '/') . '=.*/m';
         if (preg_match($pat, $content)) {
-            $content = preg_replace($pat, addcslashes($line, '\\$'), $content, 1);
+            $content = preg_replace($pat, addcslashes($line, '\\$'), $content, 1) ?? $content;
         } else {
             $content = rtrim($content, "\n") . "\n" . $line . "\n";
         }
@@ -46,6 +50,7 @@ function buildEnv(string $examplePath, array $values): string {
     return $content;
 }
 
+/** @return array<string,string> */
 function readExistingEnv(string $path): array {
     if (!is_file($path)) return [];
     $vals = @parse_ini_file($path, false, INI_SCANNER_RAW);
@@ -58,7 +63,7 @@ $alreadyInstalled = is_file($LOCK_PATH);
 // Pre-flight environment checks
 $exts    = ['pdo', 'pdo_mysql', 'mbstring', 'json', 'openssl', 'curl'];
 $missing = array_values(array_filter($exts, fn($e) => !extension_loaded($e)));
-$phpOk      = PHP_VERSION_ID >= 80100;
+$phpOk      = PHP_VERSION_ID >= 80300;
 $vendorOk   = is_file($ROOT . '/vendor/autoload.php');
 $envWritable = is_writable($ROOT) || (is_file($ENV_PATH) && is_writable($ENV_PATH));
 $migrationOk = is_file($MIGRATION);
@@ -126,11 +131,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
             $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$cfg['DB_DATABASE']}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
             $pdo->exec("USE `{$cfg['DB_DATABASE']}`");
 
-            $hasTables = $pdo->query("SHOW TABLES LIKE 'admin_users'")->fetchAll();
+            // Con ERRMODE_EXCEPTION query() lancia in caso di errore: il controllo su false è solo per i tipi
+            $check     = $pdo->query("SHOW TABLES LIKE 'admin_users'");
+            $hasTables = $check !== false && $check->fetchAll();
             if (!$hasTables) {
                 $sql = file_get_contents($MIGRATION);
+                if ($sql === false) {
+                    throw new PDOException('Impossibile leggere il file di migrazione.');
+                }
                 foreach (array_filter(array_map('trim', explode(';', $sql))) as $stmt) {
-                    if ($stmt === '') continue;
                     try { $pdo->exec($stmt); }
                     catch (PDOException $e) { if ($e->getCode() !== '42S01') throw $e; }
                 }
@@ -253,7 +262,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
 
   <div class="card">
     <h2>Requisiti di sistema</h2>
-    <div class="check"><span class="dot <?= $phpOk?'ok':'no' ?>"><?= $phpOk?'✓':'✕' ?></span> PHP ≥ 8.1 <span class="muted">(<?= h(PHP_VERSION) ?>)</span></div>
+    <div class="check"><span class="dot <?= $phpOk?'ok':'no' ?>"><?= $phpOk?'✓':'✕' ?></span> PHP ≥ 8.3 <span class="muted">(<?= h(PHP_VERSION) ?>)</span></div>
     <div class="check"><span class="dot <?= $missing===[]?'ok':'no' ?>"><?= $missing===[]?'✓':'✕' ?></span> Estensioni richieste <?= $missing? '<span class="muted">— mancano: '.h(implode(', ',$missing)).'</span>':'' ?></div>
     <div class="check"><span class="dot <?= $vendorOk?'ok':'no' ?>"><?= $vendorOk?'✓':'✕' ?></span> Dipendenze Composer <?= $vendorOk?'':'<span class="muted">— esegui da CLI: <code>composer install --no-dev</code></span>' ?></div>
     <div class="check"><span class="dot <?= $envWritable?'ok':'no' ?>"><?= $envWritable?'✓':'✕' ?></span> Scrittura <code>.env</code></div>

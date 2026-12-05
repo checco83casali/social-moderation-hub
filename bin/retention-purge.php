@@ -45,7 +45,7 @@ try {
     $result  = $service->purge();
 
     $stamp = date('Y-m-d H:i:s');
-    if ($result['skipped'] ?? false) {
+    if ($result['skipped']) {
         echo "[{$stamp}] retention: skipped — {$result['reason']}\n";
         exit(0);
     }

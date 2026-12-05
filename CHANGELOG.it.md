@@ -16,7 +16,8 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 - **Notifiche push** — un'iscrizione con endpoint malformato non interrompe più l'invio agli altri iscritti: conta come fallita. Gestione più robusta delle chiavi non leggibili.
 
 ### Changed
-- **Analisi statica** — PHPStan ora gira a livello 7 (baseline da 467 a 24 problemi noti, tutti nell'installer, negli script legali/retention e in pochi controlli di `LicenseService`/`ModerationService`): docblock con i tipi di array e righe del database in controller e service, nessun cambiamento a runtime.
+- **Ora serve PHP 8.3 o successivo** (prima 8.1, che non riceve più correzioni di sicurezza): aggiornati `composer.json`, installer, immagine Docker (`php:8.3-apache`) e CI.
+- **Analisi statica** — PHPStan ora gira a livello 7 senza baseline (467 problemi noti all'inizio), analizzato come PHP 8.3 così i risultati locali e della CI coincidono: docblock con i tipi di array e righe del database in controller e service, controlli ridondanti rimossi.
 - **Il whataboutism non si pubblica più in automatico** — la bozza va sempre in coda umana (impostazione `whataboutism_auto_publish_threshold`, relativo pannello nelle Impostazioni e chiamata di verifica fredda rimossi; i valori già salvati vengono ignorati).
 - **Ragionamento alto per fact-check e whataboutism** — valutazione, ricerca web e bozza whataboutism usano sempre il ragionamento `high`, indipendentemente dalle impostazioni AI.
 - **Etichetta “non verificata”** — nella coda di revisione le fonti del fact-check che non sono passate dalla ricerca web e dal controllo di pertinenza (es. quelle suggerite dal modello a memoria) sono contrassegnate “non verificata”.

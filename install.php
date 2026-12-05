@@ -24,8 +24,8 @@ BANNER;
 
 // ── Step 1: Check PHP version ──────────────────────────────────────
 step('Checking PHP version');
-if (PHP_MAJOR_VERSION < 8 || (PHP_MAJOR_VERSION === 8 && PHP_MINOR_VERSION < 1)) {
-    fail('PHP 8.1 or higher is required. Current: ' . PHP_VERSION);
+if (PHP_VERSION_ID < 80300) {
+    fail('PHP 8.3 or higher is required. Current: ' . PHP_VERSION);
 }
 ok('PHP ' . PHP_VERSION);
 

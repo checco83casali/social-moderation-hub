@@ -153,7 +153,11 @@ class LicenseService
 
     // ── State ────────────────────────────────────────────────────────
 
-    /** In-process cache: resolved once per request, avoids redundant DB hits. */
+    /**
+     * In-process cache: resolved once per request, avoids redundant DB hits.
+     *
+     * @var array<string,mixed>|null
+     */
     private ?array $resolvedState = null;
 
     public function __construct(
@@ -336,9 +340,9 @@ class LicenseService
         $settingRows = [
             'license_key'          => $key,
             'license_status'       => $result['status'],
-            'license_plan'         => $result['plan']       ?? '',
+            'license_plan'         => $result['plan'],
             'license_validated_at' => $now,
-            'license_expires_at'   => $result['expires_at'] ?? '',
+            'license_expires_at'   => $result['expires_at'],
             'license_domain'       => $domain,
         ];
         foreach ($settingRows as $k => $v) {

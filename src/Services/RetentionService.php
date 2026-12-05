@@ -55,17 +55,16 @@ class RetentionService
     /**
      * Run the purge.
      *
-     * @return array{
-     *     skipped: bool,
-     *     reason?: string,
-     *     retention_days?: int,
-     *     violation_retention_days?: int,
-     *     cutoff?: ?string,
-     *     violation_cutoff?: ?string,
-     *     anonymised?: array<string,int>,
-     *     started_at?: string,
-     *     finished_at?: string,
-     *     duration_ms?: int,
+     * @return array{skipped: true, reason: string, started_at: string}|array{
+     *     skipped: false,
+     *     retention_days: int,
+     *     violation_retention_days: int,
+     *     cutoff: ?string,
+     *     violation_cutoff: ?string,
+     *     anonymised: array<string,int>,
+     *     started_at: string,
+     *     finished_at: string,
+     *     duration_ms: int,
      * }
      */
     public function purge(): array

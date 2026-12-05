@@ -8,7 +8,7 @@ Lista di controllo prima di mettere in produzione Social Moderation Hub.
 
 ## 1. Configurazione server
 
-- [ ] PHP 8.1+ installato con estensioni: `pdo_mysql`, `mbstring`, `openssl`, `curl`
+- [ ] PHP 8.3+ installato con estensioni: `pdo_mysql`, `mbstring`, `openssl`, `curl`
 - [ ] Document root punta a `public/` (non alla root del progetto)
 - [ ] HTTPS abilitato con certificato valido
 - [ ] Il file `.env` non è accessibile via web (deve essere fuori da `public/`)

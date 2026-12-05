@@ -8,7 +8,7 @@ Checklist to run through before putting Social Moderation Hub into production.
 
 ## 1. Server configuration
 
-- [ ] PHP 8.1+ installed with extensions: `pdo_mysql`, `mbstring`, `openssl`, `curl`
+- [ ] PHP 8.3+ installed with extensions: `pdo_mysql`, `mbstring`, `openssl`, `curl`
 - [ ] Document root points to `public/` (not to the project root)
 - [ ] HTTPS enabled with a valid certificate
 - [ ] The `.env` file is not reachable over the web (it must live outside `public/`)

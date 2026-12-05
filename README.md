@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Two-stage AI + human content moderation for Facebook pages.</strong><br>
-  Self-hosted · PHP 8.1+ · MySQL 8 · Claude AI · Meta Graph API · MIT License
+  Self-hosted · PHP 8.3+ · MySQL 8 · Claude AI · Meta Graph API · MIT License
 </p>
 
 ---
@@ -99,7 +99,7 @@ Unlocked by the highest license tier (each is a separate feature key on the lice
 
 | Requirement      | Version                                                       |
 |------------------|---------------------------------------------------------------|
-| PHP              | ≥ 8.1                                                         |
+| PHP              | ≥ 8.3                                                         |
 | MySQL            | ≥ 8.0                                                         |
 | Composer         | ≥ 2.0                                                         |
 | Web server       | Apache (mod_rewrite) or Nginx                                 |
@@ -338,11 +338,11 @@ Every push to `main` or `beta`, and every pull request targeting either, runs a
 GitHub Actions workflow that:
 
 - Lints all PHP files (`php -l`) under `src/`, `bin/`, `public/`.
-- Runs **PHPStan** static analysis at **level 6** (`composer analyse`).
+- Runs **PHPStan** static analysis at **level 7** on PHP 8.3 (`composer analyse`).
 
 The workflow lives in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). PHPStan's
-config is in `phpstan.neon`; pre-existing findings are tracked in `phpstan-baseline.neon`
-so new code is held to level 6 while the legacy debt is reduced over time.
+config is in `phpstan.neon`: the whole codebase passes level 7 with no baseline, analysed as
+PHP 8.3 (the minimum supported version) so results are the same locally and in CI.
 
 ## Auto-deploy via GitHub webhook (optional)
 
