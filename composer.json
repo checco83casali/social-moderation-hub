@@ -11,7 +11,7 @@
         "league/oauth2-client": "^2.7",
         "league/oauth2-google": "^3.0",
         "league/oauth2-facebook": "^2.0",
-        "firebase/php-jwt": "^6.0",
+        "firebase/php-jwt": "^7.0",
         "guzzlehttp/guzzle": "^7.0",
         "vlucas/phpdotenv": "^5.0",
         "monolog/monolog": "^3.0",
@@ -31,5 +31,10 @@
     "scripts": {
         "start": "php -S localhost:8080 -t public",
         "analyse": "phpstan analyse --memory-limit=1G"
+    },
+    "config": {
+        "platform": {
+            "php": "8.3.0"
+        }
     }
 }

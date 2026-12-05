@@ -10,6 +10,9 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- **Dependencies updated** — `composer audit` reported 21 advisories in 5 packages (Guzzle, guzzlehttp/psr7, Dompdf, Slim, php-jwt); all are fixed: Guzzle 7.17, psr7 2.13, Dompdf 3.1.6, Slim 4.16, **php-jwt 7** plus minor updates. php-jwt 7 rejects HMAC keys shorter than 32 bytes: `APP_SECRET` must be at least 32 characters (installers generate 64). The auto-deploy runs `composer install` by itself; without it, run `composer install --no-dev` after updating.
+
 ### Fixed
 - **`.env` writing** (e.g. when saving the license key) — if the file could not be read, it would have been overwritten with a single line; now the operation stops with an error. Values containing `$1` or backslashes are written literally, and a failed write no longer leaves a partial file.
 - **License activation** — a malformed `app_url` no longer passes `false` as the domain.
