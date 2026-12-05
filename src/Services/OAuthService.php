@@ -68,8 +68,9 @@ class OAuthService
 
     /**
      * After successful OAuth callback, upsert the admin user and return a JWT.
-     * If a local account with the same email already exists, the OAuth identity
-     * is linked to it — the user can then log in via either method.
+     * Only accounts already created by an administrator can log in: the account is found by
+     * OAuth identity or, the first time, by email (the OAuth identity is then linked to it, so
+     * either login method works). Unknown emails and deactivated accounts are refused.
      *
      * @return array<string,mixed>
      */
@@ -119,53 +120,37 @@ class OAuthService
             ->where('oauth_id', $profile['oauth_id'])
             ->first();
 
-        // 2. If not found by OAuth, try merging with an existing account by email
-        //    (covers the case where the user was created locally first)
+        // 2. If not found by OAuth, look for an account created by an admin with the same email
+        //    (the OAuth identity is then linked to it, so either login method works).
         if (!$existing) {
             $existing = DB::table('admin_users')
                 ->where('email', $profile['email'])
                 ->first();
-
-            if ($existing) {
-                // Link the OAuth identity to the existing account
-                DB::table('admin_users')->where('id', $existing->id)->update([
-                    'oauth_provider' => $providerName,
-                    'oauth_id'       => $profile['oauth_id'],
-                    'avatar_url'     => $profile['avatar_url'] ?? $existing->avatar_url,
-                    'last_login_at'  => $now,
-                    'updated_at'     => $now,
-                ]);
-            }
         }
 
-        if ($existing) {
-            DB::table('admin_users')->where('id', $existing->id)->update([
-                'name'          => $profile['name'],
-                'avatar_url'    => $profile['avatar_url'] ?? $existing->avatar_url,
-                'last_login_at' => $now,
-                'updated_at'    => $now,
-            ]);
-            $userId = $existing->id;
-            $role   = $existing->role;
-        } else {
-            // Il primo accesso è sempre locale (installer o bin/create-admin.php): OAuth non crea
-            // mai il primo amministratore. Gli account nuovi successivi diventano moderatori.
-            if (DB::table('admin_users')->count() === 0) {
-                throw new \RuntimeException("Nessun amministratore configurato: completa la procedura guidata di installazione, che crea l'admin locale.");
-            }
-            $userId  = DB::table('admin_users')->insertGetId([
-                'name'           => $profile['name'],
-                'email'          => $profile['email'],
-                'avatar_url'     => $profile['avatar_url'],
-                'oauth_provider' => $providerName,
-                'oauth_id'       => $profile['oauth_id'],
-                'role'           => 'moderator',
-                'last_login_at'  => $now,
-                'created_at'     => $now,
-                'updated_at'     => $now,
-            ]);
-            $role = 'moderator';
+        // OAuth vale SOLO per account già creati da un amministratore: nessuna registrazione
+        // automatica, nemmeno come moderatore. Gli account disattivati non entrano.
+        if (!$existing) {
+            throw new \RuntimeException('Nessun account associato a questa email: chiedi a un amministratore di crearlo.');
         }
+        if (!(bool) $existing->is_active) {
+            throw new \RuntimeException('Account disattivato: contatta un amministratore.');
+        }
+
+        $update = [
+            'name'          => $profile['name'],
+            'avatar_url'    => $profile['avatar_url'] ?? $existing->avatar_url,
+            'last_login_at' => $now,
+            'updated_at'    => $now,
+        ];
+        if ($existing->oauth_provider !== $providerName || (string) $existing->oauth_id !== (string) $profile['oauth_id']) {
+            // Collega l'identità OAuth all'account esistente
+            $update['oauth_provider'] = $providerName;
+            $update['oauth_id']       = $profile['oauth_id'];
+        }
+        DB::table('admin_users')->where('id', $existing->id)->update($update);
+        $userId = (int) $existing->id;
+        $role   = (string) $existing->role;
 
         $jwt = $this->issueJwt($userId, $role, $profile['name'], $profile['email']);
 

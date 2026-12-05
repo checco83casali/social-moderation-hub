@@ -286,7 +286,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
       <?php else: ?>
       <li>Accedi su <code><?= h($appUrl) ?></code> con <b><?= h($adminEmail) ?></b> e la password scelta.</li>
       <?php endif; ?>
-      <li>Facoltativo: aggiungi l'accesso con Google, Meta o Microsoft nel <code>.env</code>; gli account OAuth con la stessa email vengono collegati a quelli esistenti.</li>
+      <li>Facoltativo: aggiungi l'accesso con Google, Meta o Microsoft nel <code>.env</code>; valgono solo per gli account già creati da un admin, collegati tramite la stessa email.</li>
       <li>Collega una pagina Facebook dal dashboard.</li>
       <li>Applica l'hardening di rete (vedi <code>docs/deployment-security.md</code>).</li>
     </ol>

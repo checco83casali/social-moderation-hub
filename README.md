@@ -171,8 +171,9 @@ App: `http://localhost:8080` · phpMyAdmin: `http://localhost:8081`
    directly in the database.
 2. Open `https://yourdomain.com` and log in with that email and password.
    OAuth (Google, Meta, Microsoft) is **optional**: fill in `OAUTH_*_CLIENT_ID` and `_SECRET` in `.env`
-   to enable a provider. An OAuth login with the same email is linked to the existing account;
-   new OAuth accounts join as moderators, and OAuth never creates the first administrator.
+   to enable a provider. OAuth works **only for accounts an administrator has already created**
+   (user menu → *Gestione utenti*): the first OAuth login with the same email is linked to that account.
+   Unknown emails and deactivated accounts are refused — there is no self-registration.
 3. Go to **Pagine Facebook** → **+ Aggiungi pagine** → Facebook Login → pick the pages you want to moderate
 4. Webhook subscription happens automatically on connection
 5. Comments will start flowing into the queue
