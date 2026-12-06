@@ -11,7 +11,7 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Fixed
-- **Versione nella dashboard** — il sottotitolo sotto il logo era fisso a "v1.6"; ora mostra la versione installata da `/api/me`, al posto della riga aggiunta sotto il menu utente nella 2.0.0.
+- **Versione nella dashboard** — tolte la versione sotto il logo (era fissa a "v1.6") e la riga aggiunta sotto il menu utente nella 2.0.0; `/api/me` restituisce ancora `app_version`.
 
 ## [2.0.0] — 2026-12-06
 
