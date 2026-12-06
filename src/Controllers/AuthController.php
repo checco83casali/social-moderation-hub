@@ -108,6 +108,7 @@ class AuthController
             'email'        => $auth->email,
             'role'         => $auth->role,
             'has_password' => $this->oauth->hasPassword((int) $auth->sub),
+            'app_version'  => \ModerationHub\Version::CURRENT,
         ]));
         return $response->withHeader('Content-Type', 'application/json');
     }

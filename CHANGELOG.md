@@ -10,6 +10,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.0] — 2026-12-06
+
+### Added
+- **Version in the dashboard** — the sidebar shows the installed version under the user menu (from `/api/me`); the version now lives in one place, `src/Version.php`, also used by the DPIA and LIA documents.
+
 ### Changed
 - **Static analysis at level 8** — PHPStan now runs at level 8 (values that may be `null`) with no baseline.
 
@@ -252,7 +257,8 @@ features will require a separate license key when released.
 - **Learning data export**: human ban decisions available as structured data for policy refinement
 - **MIT License**
 
-[Unreleased]: https://github.com/checco83casali/social-moderation-hub/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/checco83casali/social-moderation-hub/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.0.0...v1.5.0
 [1.0.0]: https://github.com/checco83casali/social-moderation-hub/releases/tag/v1.0.0

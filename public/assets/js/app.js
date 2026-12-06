@@ -67,6 +67,8 @@ async function initApp() {
       supervisor: 'Supervisore',
       moderator:  'Moderatore',
     }[currentUserRole] ?? 'Moderatore';
+    const versionEl = document.getElementById('app-version');
+    if (versionEl && me.app_version) versionEl.textContent = 'Moderation Hub v' + me.app_version;
 
     if (currentUserRole === 'admin') {
       document.getElementById('nav-settings').style.display = 'flex';
