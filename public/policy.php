@@ -206,7 +206,7 @@ function promptToHtml(string $raw): string
         // Elenco puntato: via il trattino, il pallino lo disegna il CSS
         if (str_starts_with($t, '-')) {
             if (!$open) { $out .= '<p class="pp">'; $open = true; }
-            $out .= '<span class="pb">' . $e(preg_replace('/^[\s\-–•]+/u', '', $line)) . '</span>';
+            $out .= '<span class="pb">' . $e(preg_replace('/^[\s\-–•]+/u', '', $line) ?? $line) . '</span>';
             continue;
         }
 

@@ -1,6 +1,6 @@
-# Livello 7 senza baseline: tutto il codice è conforme, il nuovo deve restarlo.
+# Livello 8 senza baseline: tutto il codice è conforme, il nuovo deve restarlo.
 parameters:
-    level: 7
+    level: 8
     # Analisi come PHP 8.3 (la versione minima e quella della CI), qualunque PHP giri in locale:
     # così i risultati sono identici sul computer di sviluppo e su GitHub.
     phpVersion: 80300

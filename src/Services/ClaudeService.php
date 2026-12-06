@@ -195,8 +195,15 @@ INST;
      */
     public static function stripComments(string $text): string
     {
-        $text = preg_replace('/^[ \t]*#.*(?:\R|\z)/m', '', $text);
-        return trim(preg_replace('/(?:\R[ \t]*){3,}/', "\n\n", $text));
+        $text = preg_replace('/^[ \t]*#.*(?:\R|\z)/m', '', $text) ?? $text;
+        return trim(preg_replace('/(?:\R[ \t]*){3,}/', "\n\n", $text) ?? $text);
+    }
+
+    /** Toglie il recinto ```json … ``` che il modello a volte mette attorno al JSON. */
+    private static function stripJsonFence(string $raw): string
+    {
+        $raw = trim($raw);
+        return preg_replace('/^```json\s*|\s*```$/s', '', $raw) ?? $raw;
     }
 
     /**
@@ -534,7 +541,7 @@ FCASSESS;
             $body      = json_decode((string) $response->getBody(), true);
             $this->usage?->record('fact_check', $this->modelDeep, $body);
             $raw       = $this->extractText($body, $this->modelDeep) ?: '{}';
-            $clean     = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
+            $clean     = self::stripJsonFence($raw);
             $data      = json_decode($clean, true);
 
             if (!is_array($data)) {
@@ -604,7 +611,7 @@ WBASSESS;
             $body      = json_decode((string) $response->getBody(), true);
             $this->usage?->record('whataboutism', $this->modelDeep, $body);
             $raw       = $this->extractText($body, $this->modelDeep) ?: '{}';
-            $clean     = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
+            $clean     = self::stripJsonFence($raw);
             $data      = json_decode($clean, true);
 
             if (!is_array($data)) {
@@ -701,7 +708,7 @@ FCSOURCES;
                 if (($block['type'] ?? '') === 'text' && isset($block['text'])) $raw = $block['text'];
             }
 
-            $clean = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
+            $clean = self::stripJsonFence($raw);
             $data  = json_decode($clean, true);
             if (!is_array($data)) return $unclear;
 
@@ -810,7 +817,7 @@ V;
             $body  = json_decode((string) $response->getBody(), true);
             $this->usage?->record('fact_check_verify', $this->modelDeep, $body);
             $raw   = $this->extractText($body, $this->modelDeep) ?: '{}';
-            $clean = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
+            $clean = self::stripJsonFence($raw);
             $data  = json_decode($clean, true);
             if (!is_array($data) || !is_array($data['results'] ?? null)) return [];
 
@@ -1028,7 +1035,7 @@ TRAIN;
 
     private function parseResponse(string $raw, string $model, int $latencyMs, bool $factCheckFlag = true, bool $factCheckFull = true, bool $whataboutismFlag = true): ModerationResult
     {
-        $clean = preg_replace('/^```json\s*|\s*```$/s', '', trim($raw));
+        $clean = self::stripJsonFence($raw);
         $data  = json_decode($clean, true);
 
         if (!is_array($data) || !isset($data['decision'])) {

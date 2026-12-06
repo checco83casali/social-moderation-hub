@@ -10,6 +10,13 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Changed
+- **Analisi statica a livello 8** — PHPStan ora gira a livello 8 (valori che possono essere `null`) senza baseline.
+
+### Fixed
+- **Modulo di ricorso** — se il link di ricorso scadeva tra l'apertura della pagina e l'invio, il ricorso veniva salvato senza commento e l'utente vedeva un errore del database; ora la pagina dice che il link è scaduto.
+- **Robustezza** — la rimozione del recinto ```` ```json ```` dalle risposte di Claude e dei commenti dal prompt non passa più `null` se l'espressione regolare fallisce; una decisione umana su un commento senza registro di moderazione si ferma con un errore chiaro se il registro non può essere creato.
+
 ## [1.6.0] — 2026-12-05
 
 ### Security

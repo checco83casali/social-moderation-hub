@@ -347,10 +347,10 @@ Every push to `main` or `beta`, and every pull request targeting either, runs a
 GitHub Actions workflow that:
 
 - Lints all PHP files (`php -l`) under `src/`, `bin/`, `public/`.
-- Runs **PHPStan** static analysis at **level 7** on PHP 8.3 (`composer analyse`).
+- Runs **PHPStan** static analysis at **level 8** on PHP 8.3 (`composer analyse`).
 
 The workflow lives in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). PHPStan's
-config is in `phpstan.neon`: the whole codebase passes level 7 with no baseline, analysed as
+config is in `phpstan.neon`: the whole codebase passes level 8 with no baseline, analysed as
 PHP 8.3 (the minimum supported version) so results are the same locally and in CI.
 
 ## Auto-deploy via GitHub webhook (optional)

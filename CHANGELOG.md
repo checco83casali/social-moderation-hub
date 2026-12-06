@@ -10,6 +10,13 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Static analysis at level 8** — PHPStan now runs at level 8 (values that may be `null`) with no baseline.
+
+### Fixed
+- **Appeal form** — if the appeal link expired between opening the page and submitting the form, the appeal was saved without a comment and the user got a database error; now the page says the link has expired.
+- **Robustness** — removing the ```` ```json ```` fence from Claude's replies and the comments from the prompt no longer passes `null` on if the regular expression fails; a human decision on a comment with no moderation log stops with a clear error if the log cannot be created.
+
 ## [1.6.0] — 2026-12-05
 
 ### Security

@@ -119,28 +119,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $comment && !$alreadyAppealed && !$
         $error = 'La motivazione non può superare i 2000 caratteri.';
     } else {
         $decoded = verifyToken($token);
-        DB::table('appeal_records')->insert([
-            'comment_id'     => $decoded['comment_id'],
-            'social_user_id' => $decoded['social_user_id'],
-            'appeal_text'    => $appealText,
-            'status'         => 'pending',
-            'submitted_at'   => date('Y-m-d H:i:s'),
-        ]);
+        if ($decoded === null) {
+            // Il link è scaduto tra l'apertura della pagina e l'invio del modulo.
+            $error = 'Il link di ricorso non è valido oppure è scaduto (validità 30 giorni).';
+        } else {
+            DB::table('appeal_records')->insert([
+                'comment_id'     => $decoded['comment_id'],
+                'social_user_id' => $decoded['social_user_id'],
+                'appeal_text'    => $appealText,
+                'status'         => 'pending',
+                'submitted_at'   => date('Y-m-d H:i:s'),
+            ]);
 
-        // Flag comment with dedicated appeal status — kept OUT of the normal
-        // human review queue, managed exclusively from the Appeals tab.
-        DB::table('comments')
-            ->where('id', $decoded['comment_id'])
-            ->update(['status' => 'appeal_pending']);
+            // Flag comment with dedicated appeal status — kept OUT of the normal
+            // human review queue, managed exclusively from the Appeals tab.
+            DB::table('comments')
+                ->where('id', $decoded['comment_id'])
+                ->update(['status' => 'appeal_pending']);
 
-        // Avviso ai moderatori (best-effort: non deve mai rompere l'invio del ricorso).
-        try {
-            \ModerationHub\Services\PushService::notifyLater('appeal', $appealText);
-        } catch (\Throwable) {}
+            // Avviso ai moderatori (best-effort: non deve mai rompere l'invio del ricorso).
+            try {
+                \ModerationHub\Services\PushService::notifyLater('appeal', $appealText);
+            } catch (\Throwable) {}
 
-        $success = 'Il tuo ricorso è stato inviato. I nostri moderatori lo esamineranno al più presto.';
+            $success = 'Il tuo ricorso è stato inviato. I nostri moderatori lo esamineranno al più presto.';
 
-        $alreadyAppealed = true;
+            $alreadyAppealed = true;
+        }
     }
 }
 

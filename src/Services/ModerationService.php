@@ -518,6 +518,9 @@ class ModerationService
                 'created_at'   => date('Y-m-d H:i:s'),
             ]);
             $log = DB::table('moderation_log')->find($logId);
+            if (!$log) {
+                throw new \RuntimeException("Registro di moderazione non creato per il commento {$commentId}");
+            }
         }
 
         DB::table('moderation_log')->where('id', $log->id)->update([
