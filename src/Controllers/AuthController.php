@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ModerationHub\Controllers;
 
+use ModerationHub\Middleware\AccessGuardMiddleware;
+use ModerationHub\Services\LoginThrottle;
 use ModerationHub\Services\AuditService;
 use ModerationHub\Services\OAuthService;
 use Psr\Http\Message\ResponseInterface;
@@ -53,7 +55,7 @@ class AuthController
         $storedState = $_SESSION['oauth2_state'] ?? '';
         unset($_SESSION['oauth2_state']);
 
-        if (empty($params['state']) || $params['state'] !== $storedState) {
+        if (empty($params['state']) || !is_string($params['state']) || !hash_equals((string) $storedState, $params['state'])) {
             return $this->error($response, 'Invalid OAuth state (CSRF check failed)', 400);
         }
 
@@ -61,10 +63,18 @@ class AuthController
             return $this->error($response, $params['error_description'] ?? $params['error'], 401);
         }
 
+        if (empty($params['code']) || !is_string($params['code'])) {
+            return $this->error($response, 'Codice di autorizzazione mancante.', 400);
+        }
+
         try {
             $result = $this->oauth->handleCallback($providerName, $params['code'], $params['state']);
-        } catch (\Throwable $e) {
+        } catch (\PDOException $e) {
+            return $this->internalError($response, $e);
+        } catch (\RuntimeException $e) {
             return $this->error($response, $e->getMessage(), 401);
+        } catch (\Throwable $e) {
+            return $this->internalError($response, $e);
         }
 
         // JWT nel fragment (#): non arriva a log del server, proxy o header Referer.
@@ -92,11 +102,25 @@ class AuthController
             return $this->error($response, 'Email e password sono obbligatorie.', 400);
         }
 
+        // 5 tentativi falliti per IP + email, 20 per IP, in 15 minuti.
+        $throttle = new LoginThrottle();
+        $ip       = (new AccessGuardMiddleware())->clientIp($request) ?? 'unknown';
+        $ipKey    = 'login-ip|' . $ip;
+        $pairKey  = 'login|' . $ip . '|' . mb_strtolower($email);
+        $wait     = $throttle->hit($ipKey, 20) ?: $throttle->hit($pairKey, 5);
+        if ($wait > 0) {
+            return $this->tooManyAttempts($response, $wait);
+        }
+
         try {
             $result = $this->oauth->loginLocal($email, $password);
-        } catch (\Throwable $e) {
+        } catch (\PDOException $e) {
+            return $this->internalError($response, $e);
+        } catch (\RuntimeException $e) {
             return $this->error($response, $e->getMessage(), 401);
         }
+        $throttle->clear($pairKey);
+        $throttle->forgive($ipKey);
 
         $response->getBody()->write((string) json_encode($result));
         return $response->withHeader('Content-Type', 'application/json');
@@ -113,6 +137,8 @@ class AuthController
             'email'        => $auth->email,
             'role'         => $auth->role,
             'has_password' => $this->oauth->hasPassword((int) $auth->sub),
+            'must_change_password'     => $this->oauth->mustChangePassword((int) $auth->sub),
+            'password_change_required' => (bool) ($auth->password_change_required ?? false),
             'app_version'  => \ModerationHub\Version::CURRENT,
         ]));
         return $response->withHeader('Content-Type', 'application/json');
@@ -135,13 +161,31 @@ class AuthController
             return $this->error($response, 'Le password non coincidono.', 400);
         }
 
+        $userId = (int) $auth->sub;
+        // Con un token rubato non si deve poter cambiare la password senza conoscere quella attuale.
+        if ($this->oauth->currentPasswordRequired($userId)) {
+            $throttle = new LoginThrottle();
+            $key      = 'password|' . $userId;
+            $wait     = $throttle->hit($key, 5);
+            if ($wait > 0) {
+                return $this->tooManyAttempts($response, $wait);
+            }
+            if (!$this->oauth->checkPassword($userId, (string) ($body['current_password'] ?? ''))) {
+                return $this->error($response, 'La password attuale non è corretta.', 422);
+            }
+            $throttle->clear($key);
+        }
+
         try {
-            $this->oauth->setPassword((int) $auth->sub, $newPassword);
-        } catch (\Throwable $e) {
+            $this->oauth->setPassword($userId, $newPassword);
+            $token = $this->oauth->reissueToken($auth);
+        } catch (\PDOException $e) {
+            return $this->internalError($response, $e);
+        } catch (\RuntimeException $e) {
             return $this->error($response, $e->getMessage(), 422);
         }
 
-        $response->getBody()->write((string) json_encode(['ok' => true]));
+        $response->getBody()->write((string) json_encode(['ok' => true, 'token' => $token]));
         return $response->withHeader('Content-Type', 'application/json');
     }
 
@@ -263,6 +307,20 @@ class AuthController
         ];
         $response->getBody()->write((string) json_encode($configured));
         return $response->withHeader('Content-Type', 'application/json');
+    }
+
+    private function tooManyAttempts(Response $response, int $wait): ResponseInterface
+    {
+        $minutes = (int) ceil($wait / 60);
+        return $this->error($response, "Troppi tentativi. Riprova tra {$minutes} minuti.", 429)
+            ->withHeader('Retry-After', (string) $wait);
+    }
+
+    /** I dettagli vanno nel log, mai al client. */
+    private function internalError(Response $response, \Throwable $e): ResponseInterface
+    {
+        error_log('Auth: ' . $e::class . ': ' . $e->getMessage());
+        return $this->error($response, 'Errore interno. Riprova più tardi.', 500);
     }
 
     private function error(Response $response, string $message, int $status): ResponseInterface

@@ -19,6 +19,15 @@ function checkToken() {
   }
 }
 
+// Dopo un cambio password il server emette un token nuovo: il vecchio non vale più.
+function storeToken(token) {
+  if (!token) return;
+  TOKEN = token;
+  localStorage.setItem('mh_token', token);
+}
+
+let currentPasswordRequired = false;
+
 function logout() {
   localStorage.removeItem('mh_token');
   TOKEN = '';
@@ -83,9 +92,10 @@ async function saveForcedPassword() {
   errEl.style.display = 'none';
   if (!newPwd)            { errEl.textContent = 'Inserisci la nuova password.';  errEl.style.display = 'block'; return; }
   if (newPwd !== confirm) { errEl.textContent = 'Le password non coincidono.';   errEl.style.display = 'block'; return; }
-  if (newPwd.length < 8)  { errEl.textContent = 'Minimo 8 caratteri.';          errEl.style.display = 'block'; return; }
+  if (newPwd.length < 12) { errEl.textContent = 'Minimo 12 caratteri.';         errEl.style.display = 'block'; return; }
   try {
-    await api('/me/password', 'POST', { password: newPwd, password_confirm: confirm });
+    const r = await api('/me/password', 'POST', { password: newPwd, password_confirm: confirm });
+    storeToken(r.token);
     document.getElementById('forced-pwd-screen').style.display = 'none';
     initApp();
   } catch (e) {
@@ -107,6 +117,8 @@ document.addEventListener('click', e => {
 // ── Change password (modal) ───────────────────────────────────────
 function openChangePassword() {
   document.getElementById('user-dropdown').classList.remove('open');
+  document.getElementById('pwd-current').value = '';
+  document.getElementById('pwd-current-group').style.display = currentPasswordRequired ? '' : 'none';
   document.getElementById('pwd-new').value     = '';
   document.getElementById('pwd-confirm').value = '';
   document.getElementById('pwd-err').style.display = 'none';
@@ -120,9 +132,13 @@ async function savePassword() {
   errEl.style.display = 'none';
   if (!newPwd)           { errEl.textContent = 'Inserisci la nuova password.';    errEl.style.display = 'block'; return; }
   if (newPwd !== confirm) { errEl.textContent = 'Le password non coincidono.';    errEl.style.display = 'block'; return; }
-  if (newPwd.length < 8)  { errEl.textContent = 'Minimo 8 caratteri.';           errEl.style.display = 'block'; return; }
+  if (newPwd.length < 12) { errEl.textContent = 'Minimo 12 caratteri.';          errEl.style.display = 'block'; return; }
+  const current = document.getElementById('pwd-current').value;
+  if (currentPasswordRequired && !current) { errEl.textContent = 'Inserisci la password attuale.'; errEl.style.display = 'block'; return; }
   try {
-    await api('/me/password', 'POST', { password: newPwd, password_confirm: confirm });
+    const r = await api('/me/password', 'POST', { password: newPwd, password_confirm: confirm, current_password: current });
+    storeToken(r.token);
+    currentPasswordRequired = true;
     toast('Password salvata', 'ok');
     closeModal('modal-password');
     const hasEl = document.getElementById('pwd-has-password');

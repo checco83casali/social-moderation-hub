@@ -36,6 +36,13 @@ $dotenv->load();
 date_default_timezone_set($_ENV['APP_TIMEZONE'] ?? 'Europe/Rome');
 
 // ── Session ────────────────────────────────────────────────────────
+// Cookie di sessione (serve solo allo stato OAuth): non leggibile da JS, SameSite=Lax.
+session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure'   => str_starts_with($_ENV['APP_URL'] ?? '', 'https://'),
+    'path'     => '/',
+]);
 session_start();
 
 // ── DI Container ───────────────────────────────────────────────────

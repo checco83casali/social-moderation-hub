@@ -90,7 +90,7 @@ class AccessGuardMiddleware implements MiddlewareInterface
      * direct peer (REMOTE_ADDR) is a configured trusted proxy — otherwise the
      * header is attacker-controlled and must be ignored.
      */
-    private function clientIp(ServerRequestInterface $request): ?string
+    public function clientIp(ServerRequestInterface $request): ?string
     {
         $server   = $request->getServerParams();
         $remote   = $server['REMOTE_ADDR'] ?? null;
@@ -99,9 +99,16 @@ class AccessGuardMiddleware implements MiddlewareInterface
         if ($remote !== null && $trusted !== [] && $this->ipAllowed($remote, $trusted)) {
             $xff = $request->getHeaderLine('X-Forwarded-For');
             if ($xff !== '') {
-                $first = trim(explode(',', $xff)[0]);
-                if (filter_var($first, FILTER_VALIDATE_IP)) {
-                    return $first;
+                // Da destra: i proxy aggiungono in coda, mentre le voci a sinistra le può
+                // scrivere il client. Vale il primo indirizzo che non è un proxy fidato.
+                foreach (array_reverse(explode(',', $xff)) as $hop) {
+                    $hop = trim($hop);
+                    if (!filter_var($hop, FILTER_VALIDATE_IP)) {
+                        break;
+                    }
+                    if (!$this->ipAllowed($hop, $trusted)) {
+                        return $hop;
+                    }
                 }
             }
         }

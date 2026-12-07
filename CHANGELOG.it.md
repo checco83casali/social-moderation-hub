@@ -10,6 +10,14 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Security
+- **Le sessioni seguono l'account** — ogni richiesta alle API controlla l'account nel database: disattivazione, cambio di ruolo e di password valgono subito e non più alla scadenza del token. Le sessioni già aperte restano valide.
+- **Limite ai tentativi di accesso** — 5 tentativi falliti per IP ed email (20 per IP) in 15 minuti, poi HTTP 429. I contatori stanno in `storage/ratelimit/`.
+- **Password temporanee** — il cambio obbligatorio è ora imposto dal server, non solo dalla dashboard.
+- **Cambio password** — chiede quella attuale, richiede almeno 12 caratteri (le password esistenti continuano a funzionare) e chiude le altre sessioni (i token emessi prima di questo aggiornamento restano validi fino alla scadenza).
+- **IP del client dietro un proxy** — con `TRUSTED_PROXIES`, `X-Forwarded-For` si legge ora da destra, così il client non può falsificare il proprio indirizzo (vale anche per la lista degli IP ammessi: elencare tutti i proxy della catena).
+- **Altre rifiniture** — stessi tempi di risposta che l'email esista o no, nessun dettaglio di errori interni al client, cookie di sessione `HttpOnly`/`SameSite`, controlli più severi sul ritorno da OAuth.
+
 ## [2.0.1] — 2026-12-07
 
 Versione di correzioni di sicurezza.

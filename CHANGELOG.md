@@ -10,6 +10,14 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- **Sessions follow the account** — every API request checks the account in the database: deactivation, role changes and password changes now apply immediately instead of when the token expires. Existing sessions stay valid.
+- **Login attempt limit** — 5 failed attempts per IP and email (20 per IP) in 15 minutes, then HTTP 429. Counters live in `storage/ratelimit/`.
+- **Temporary passwords** — the forced password change is now enforced by the server, not only by the dashboard.
+- **Changing the password** asks for the current one, requires at least 12 characters (existing passwords keep working) and signs out the other sessions (tokens issued before this update last until they expire).
+- **Client IP behind a proxy** — with `TRUSTED_PROXIES`, `X-Forwarded-For` is now read from the right, so a client can no longer forge its address (this also affects the IP allowlist: list every proxy in the chain).
+- **Smaller hardening** — same response time whether or not an email exists, no internal error details sent to the client, `HttpOnly`/`SameSite` session cookie, stricter OAuth callback checks.
+
 ## [2.0.1] — 2026-12-07
 
 Security bugfix release.

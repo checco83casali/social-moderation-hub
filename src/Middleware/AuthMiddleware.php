@@ -38,6 +38,18 @@ class AuthMiddleware implements MiddlewareInterface
             return $this->unauthorized('Invalid or expired token');
         }
 
+        // Stato attuale dell'account: il database prevale su quanto scritto nel token.
+        $payload = $this->oauth->currentSession($payload);
+        if ($payload === null) {
+            return $this->unauthorized('Session no longer valid');
+        }
+
+        $path = rtrim($request->getUri()->getPath(), '/');
+        if ($payload->password_change_required
+            && !str_ends_with($path, '/api/me') && !str_ends_with($path, '/api/me/password')) {
+            return $this->forbidden('Devi prima cambiare la password temporanea.', 'password_change_required');
+        }
+
         // Role check
         $roles = ['moderator' => 1, 'admin' => 2];
         $required = $roles[$this->requiredRole] ?? 1;
@@ -62,10 +74,10 @@ class AuthMiddleware implements MiddlewareInterface
             ->withStatus(401);
     }
 
-    private function forbidden(string $message): Response
+    private function forbidden(string $message, ?string $code = null): Response
     {
         $response = new Response();
-        $response->getBody()->write((string) json_encode(['error' => $message]));
+        $response->getBody()->write((string) json_encode(array_filter(['error' => $message, 'code' => $code])));
         return $response
             ->withHeader('Content-Type', 'application/json')
             ->withStatus(403);

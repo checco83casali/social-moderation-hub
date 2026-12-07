@@ -18,6 +18,7 @@ use Illuminate\Database\Capsule\Manager as DB;
 class OAuthService
 {
     private const JWT_ALGO = 'HS256';
+    public const MIN_PASSWORD_LENGTH = 12;
 
     /**
      * @param array<string,array<string,mixed>> $providers
@@ -169,7 +170,7 @@ class OAuthService
         $userId = (int) $existing->id;
         $role   = (string) $existing->role;
 
-        $jwt = $this->issueJwt($userId, $role, $profile['name'], $profile['email']);
+        $jwt = $this->issueJwt($userId, $role, $profile['name'], $profile['email'], 'oauth', $existing->password_hash ?? null);
 
         return [
             'token'  => $jwt,
@@ -197,6 +198,9 @@ class OAuthService
             ->first();
 
         if (!$user || !$user->password_hash) {
+            // Stesso lavoro bcrypt di una verifica: il tempo di risposta non rivela se l'account esiste.
+            $unused = password_hash($password, PASSWORD_BCRYPT);
+            unset($unused);
             throw new \RuntimeException('Credenziali non valide.');
         }
 
@@ -209,7 +213,7 @@ class OAuthService
             'updated_at'    => date('Y-m-d H:i:s'),
         ]);
 
-        $jwt = $this->issueJwt($user->id, $user->role, $user->name, $user->email);
+        $jwt = $this->issueJwt($user->id, $user->role, $user->name, $user->email, 'pwd', $user->password_hash);
 
         return [
             'token'                => $jwt,
@@ -231,8 +235,8 @@ class OAuthService
      */
     public function setPassword(int $userId, string $newPassword): void
     {
-        if (mb_strlen($newPassword) < 8) {
-            throw new \RuntimeException('La password deve essere di almeno 8 caratteri.');
+        if (mb_strlen($newPassword) < self::MIN_PASSWORD_LENGTH) {
+            throw new \RuntimeException('La password deve essere di almeno ' . self::MIN_PASSWORD_LENGTH . ' caratteri.');
         }
 
         $hash = password_hash($newPassword, PASSWORD_BCRYPT);
@@ -329,16 +333,82 @@ class OAuthService
     }
 
     /**
+     * Confronta il token con lo stato attuale dell'account: disattivazione, cambio di ruolo e
+     * cambio password valgono subito, senza aspettare la scadenza.
+     * I token emessi prima di questo controllo (senza `pv`) restano validi fino alla scadenza.
+     *
+     * @return \stdClass|null il payload con il ruolo aggiornato, o null se la sessione non vale più
+     */
+    public function currentSession(\stdClass $payload): ?\stdClass
+    {
+        $user = DB::table('admin_users')->where('id', (int) ($payload->sub ?? 0))->first();
+        if (!$user || !(bool) $user->is_active) {
+            return null;
+        }
+        if (isset($payload->pv) && !hash_equals($this->passwordVersion($user->password_hash), (string) $payload->pv)) {
+            return null;
+        }
+
+        $session       = clone $payload;
+        $session->role = (string) $user->role;
+        // La password temporanea blocca solo chi è entrato con quella password, non con OAuth.
+        $session->password_change_required = (bool) ($user->must_change_password ?? false)
+            && ($payload->am ?? 'pwd') === 'pwd';
+
+        return $session;
+    }
+
+    /** La password attuale va richiesta, tranne se non esiste o è temporanea e da sostituire. */
+    public function currentPasswordRequired(int $userId): bool
+    {
+        $user = DB::table('admin_users')->where('id', $userId)->first();
+        return $user !== null && (bool) $user->password_hash && !(bool) ($user->must_change_password ?? false);
+    }
+
+    public function checkPassword(int $userId, string $password): bool
+    {
+        $hash = DB::table('admin_users')->where('id', $userId)->value('password_hash');
+        return is_string($hash) && password_verify($password, $hash);
+    }
+
+    public function mustChangePassword(int $userId): bool
+    {
+        return (bool) DB::table('admin_users')->where('id', $userId)->value('must_change_password');
+    }
+
+    /** Nuovo token per la sessione corrente dopo un cambio password (le altre sessioni decadono). */
+    public function reissueToken(\stdClass $session): string
+    {
+        $user = DB::table('admin_users')->where('id', (int) $session->sub)->first();
+        if (!$user) {
+            throw new \RuntimeException('Utente non trovato.');
+        }
+        return $this->issueJwt(
+            (int) $user->id, (string) $user->role, (string) $session->name, (string) $session->email,
+            (string) ($session->am ?? 'pwd'), $user->password_hash,
+        );
+    }
+
+    /**
      * Validate a JWT and return its payload, or throw on failure.
      */
-    public function verifyJwt(string $token): object
+    public function verifyJwt(string $token): \stdClass
     {
         return JWT::decode($token, new Key($_ENV['APP_SECRET'], self::JWT_ALGO));
     }
 
     // ──────────────────────────────────────────────────────────────────
 
-    private function issueJwt(int $userId, string $role, string $name, string $email): string
+    /**
+     * Impronta della password corrente: cambia quando la password cambia, e i token
+     * emessi prima smettono di valere.
+     */
+    private function passwordVersion(?string $passwordHash): string
+    {
+        return substr(hash_hmac('sha256', 'pv|' . (string) $passwordHash, $_ENV['APP_SECRET']), 0, 16);
+    }
+
+    private function issueJwt(int $userId, string $role, string $name, string $email, string $method, ?string $passwordHash): string
     {
         $ttl     = (int) ($_ENV['SESSION_LIFETIME'] ?? 86400);
         $payload = [
@@ -349,6 +419,8 @@ class OAuthService
             'role' => $role,
             'name' => $name,
             'email' => $email,
+            'am'   => $method,
+            'pv'   => $this->passwordVersion($passwordHash),
         ];
         return JWT::encode($payload, $_ENV['APP_SECRET'], self::JWT_ALGO);
     }

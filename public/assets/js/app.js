@@ -57,6 +57,11 @@ document.querySelectorAll('.nav-item[data-screen]').forEach(item => {
 async function initApp() {
   try {
     const me = await api('/me');
+    currentPasswordRequired = !!(me.has_password && !me.must_change_password);
+    if (me.password_change_required) {
+      document.getElementById('forced-pwd-screen').style.display = 'flex';
+      return;
+    }
     currentUserRole = me.role || 'moderator';
     currentUserId   = Number(me.id) || 0;
     const initials = (me.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();

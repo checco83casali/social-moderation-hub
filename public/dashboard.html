@@ -1437,7 +1437,8 @@
     <div style="font-size:15px;font-weight:600;margin-bottom:6px">Cambia password</div>
     <div id="pwd-has-password" style="display:none;font-size:12px;color:var(--success);margin-bottom:14px;padding:7px 10px;background:var(--success-bg);border-radius:var(--radius)">✓ Password locale già impostata</div>
     <p style="font-size:12.5px;color:var(--muted);margin-bottom:18px;line-height:1.5">Imposta o aggiorna la password per accedere con email e password.</p>
-    <div class="form-group"><label class="form-label">Nuova password</label><input class="form-input" type="password" id="pwd-new" placeholder="Minimo 8 caratteri" style="width:100%;box-sizing:border-box"></div>
+    <div class="form-group" id="pwd-current-group" style="display:none"><label class="form-label">Password attuale</label><input class="form-input" type="password" id="pwd-current" autocomplete="current-password" style="width:100%;box-sizing:border-box"></div>
+    <div class="form-group"><label class="form-label">Nuova password</label><input class="form-input" type="password" id="pwd-new" placeholder="Minimo 12 caratteri" style="width:100%;box-sizing:border-box"></div>
     <div class="form-group"><label class="form-label">Conferma password</label><input class="form-input" type="password" id="pwd-confirm" placeholder="Ripeti la password" style="width:100%;box-sizing:border-box" onkeydown="if(event.key==='Enter')savePassword()"></div>
     <div id="pwd-err" style="display:none;font-size:12px;color:var(--danger);margin-bottom:10px"></div>
     <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
@@ -1503,7 +1504,7 @@
     <div class="login-title">Imposta una nuova password</div>
     <div class="login-sub">Per motivi di sicurezza devi scegliere una password personale prima di continuare.</div>
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
-      <input class="form-input" type="password" id="forced-pwd-new" placeholder="Nuova password (min. 8 caratteri)" style="width:100%;box-sizing:border-box">
+      <input class="form-input" type="password" id="forced-pwd-new" placeholder="Nuova password (min. 12 caratteri)" style="width:100%;box-sizing:border-box">
       <input class="form-input" type="password" id="forced-pwd-confirm" placeholder="Conferma password" style="width:100%;box-sizing:border-box" onkeydown="if(event.key==='Enter')saveForcedPassword()">
       <div id="forced-pwd-err" style="display:none;font-size:12px;color:var(--danger);text-align:left;padding:4px 2px"></div>
       <button class="btn-primary" onclick="saveForcedPassword()" style="width:100%;justify-content:center">Imposta password</button>
