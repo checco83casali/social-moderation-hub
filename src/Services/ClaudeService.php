@@ -1033,6 +1033,24 @@ TRAIN;
         TXT;
     }
 
+    /**
+     * Le categorie arrivano dal modello, che legge testo scritto da estranei: si tengono
+     * solo etichette semplici (lettere, cifre, spazi, "_" e "-"), mai markup.
+     *
+     * @return list<string>
+     */
+    private function sanitizeCategories(mixed $raw): array
+    {
+        if (!is_array($raw)) return [];
+        $out = [];
+        foreach ($raw as $category) {
+            if (!is_string($category)) continue;
+            $clean = trim(mb_substr(preg_replace('/[^\p{L}\p{N}_\- ]/u', '', $category) ?? '', 0, 64));
+            if ($clean !== '') $out[] = $clean;
+        }
+        return $out;
+    }
+
     private function parseResponse(string $raw, string $model, int $latencyMs, bool $factCheckFlag = true, bool $factCheckFull = true, bool $whataboutismFlag = true): ModerationResult
     {
         $clean = self::stripJsonFence($raw);
@@ -1060,7 +1078,7 @@ TRAIN;
             confidence:          min(1.0, max(0.0, (float) ($data['confidence'] ?? 0))),
             reason:              $data['reason'] ?? '',
             publicReason:        $decision === 'allow' ? null : ($data['public_reason'] ?? null),
-            categories:          $data['categories'] ?? [],
+            categories:          $this->sanitizeCategories($data['categories'] ?? []),
             severity:            $data['severity'] ?? null,
             factCheckSuggested:    $factCheckFlag && (bool) ($data['fact_check_suggested'] ?? false),
             factCheckDraft:        $factCheckFull ? ($data['fact_check_draft']   ?? null) : null,

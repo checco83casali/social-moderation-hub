@@ -1197,7 +1197,7 @@ async function loadBans() {
         <td><div class="ban-reason" title="${esc(b.reason)}">${esc(b.reason || '—')}</div></td>
         <td style="font-size:12px;color:var(--muted);white-space:nowrap">${relTime(b.banned_at)}</td>
         <td style="font-size:12px;color:var(--muted);white-space:nowrap">${b.expires_at ? untilTime(b.expires_at) : '∞'}</td>
-        <td><button class="btn-sm" onclick="doLiftBan(${b.social_user_id},'${esc(b.display_name||'questo utente')}')">Revoca</button></td>
+        <td><button class="btn-sm" data-name="${esc(b.display_name||'questo utente')}" onclick="doLiftBan(${Number(b.social_user_id)},this.dataset.name)">Revoca</button></td>
       </tr>`).join('');
   } catch (e) {
     tbody.innerHTML = '<tr><td colspan="8" class="empty">Errore nel caricamento</td></tr>';
@@ -1516,7 +1516,7 @@ async function openDrawer(userId) {
             ${bs.expires_at ? '· scade '+untilTime(bs.expires_at) : ''}
             <br><span style="font-size:11px;color:var(--muted)">${esc(bs.reason||'')}</span>
           </div>
-          <button class="btn btn-approve" style="width:100%;margin-bottom:14px" onclick="doLiftBan(${u.id},'${esc(u.display_name||'utente')}');closeDrawer()">
+          <button class="btn btn-approve" style="width:100%;margin-bottom:14px" data-name="${esc(u.display_name||'utente')}" onclick="doLiftBan(${Number(u.id)},this.dataset.name);closeDrawer()">
             ✓ Revoca ban
           </button>` : ''}
       </div>

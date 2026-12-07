@@ -68,13 +68,14 @@ const CAT_COLORS = {
 // (background 14% opaco + border 28% + testo solido) così resta leggibile sia
 // in tema scuro che chiaro. Fallback a grigio per categorie sconosciute.
 function categoryChip(cat) {
-  const label = CAT_LABELS[cat] || cat.replace(/_/g, ' ');
-  const color = CAT_COLORS[cat] || '#9ca3af';
+  // hasOwn: una categoria come "constructor" non deve pescare proprietà ereditate e rompere la lista.
+  const label = Object.hasOwn(CAT_LABELS, cat) ? CAT_LABELS[cat] : String(cat).replace(/_/g, ' ');
+  const color = Object.hasOwn(CAT_COLORS, cat) ? CAT_COLORS[cat] : '#9ca3af';
   // Costruisce rgba dal hex per background e border.
   const r = parseInt(color.slice(1, 3), 16);
   const g = parseInt(color.slice(3, 5), 16);
   const b = parseInt(color.slice(5, 7), 16);
-  return `<span class="chip" style="background:rgba(${r},${g},${b},.14);color:${color};border:1px solid rgba(${r},${g},${b},.30)">${label}</span>`;
+  return `<span class="chip" style="background:rgba(${r},${g},${b},.14);color:${color};border:1px solid rgba(${r},${g},${b},.30)">${esc(label)}</span>`;
 }
 
 // ── API helper ────────────────────────────────────────────────────
@@ -98,7 +99,7 @@ async function api(path, method = 'GET', body = null) {
 
 // ── Utils ─────────────────────────────────────────────────────────
 function esc(s) {
-  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 function relTime(ts) {
@@ -194,7 +195,7 @@ function renderBarChart(elId, data, colors, labels, sortDesc = false, normaliseT
       : Math.round(Number(v) / total * 100);
     return `
     <div class="chart-row">
-      <div class="chart-label" title="${label}">${label}</div>
+      <div class="chart-label" title="${esc(label)}">${esc(label)}</div>
       <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${pct}%;background:${colors[k]||'#4f8ef7'}"></div></div>
       <div class="chart-count">${v}</div>
     </div>`;

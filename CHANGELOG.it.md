@@ -10,7 +10,20 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+## [2.0.1] — 2026-12-07
+
+Versione di correzioni di sicurezza.
+
+### Security
+- **XSS dal nome Facebook** — un nome costruito ad arte poteva eseguire codice nel browser del moderatore al clic su "Revoca" di un utente bannato, esponendo il token di accesso.
+- **XSS dalle categorie dell'AI** — le categorie restituite dal modello (che legge testo scritto da estranei) venivano mostrate senza escape; ora sono escapate nella dashboard e ridotte a semplici etichette sul server.
+- **Collegamento account OAuth** — un account viene collegato tramite email solo se il provider garantisce l'indirizzo: Google con `email_verified`, Meta, Microsoft solo con un `OAUTH_MICROSOFT_TENANT_ID` specifico (con `common` chiunque poteva dichiarare l'email di un amministratore). **Azione richiesta** se usi l'accesso Microsoft con `common`: imposta l'ID del tuo tenant prima che nuovi account entrino per la prima volta.
+- **Collegare pagine Facebook è riservato agli admin** — i moderatori potevano collegare pagine o sostituirne i token tramite le API.
+- **Token di accesso** — dopo l'accesso OAuth il token viaggia nel fragment dell'URL invece che nella query (niente log del server) ed è accettato solo dal browser che ha avviato il login.
+- **Intestazioni di sicurezza** — `nosniff`, protezione dal framing, `Referrer-Policy`, `Permissions-Policy` e HSTS su HTTPS impostate dall'applicazione, più `.htaccess` per i file statici (`mod_headers`, ora attivo nell'immagine Docker).
+
 ### Fixed
+- **Apache con `.htaccess`** — `public/.htaccess` conteneva `LimitRequestLine`, che Apache non ammette lì: le installazioni che leggono il file (Docker compreso) rispondevano con errore 500. Se serve, va impostato nel VirtualHost.
 - **Versione nella dashboard** — il sottotitolo sotto il logo era fisso a "v1.6"; ora mostra la versione installata da `/api/me`, al posto della riga aggiunta sotto il menu utente nella 2.0.0.
 
 ## [2.0.0] — 2026-12-06
@@ -320,7 +333,8 @@ editoriale. Queste funzioni richiederanno una chiave di licenza separata al rila
 - **Export dei dati per l'apprendimento**: decisioni di ban umane disponibili come dati strutturati per affinare la policy
 - **Licenza MIT**
 
-[Unreleased]: https://github.com/checco83casali/social-moderation-hub/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/checco83casali/social-moderation-hub/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/checco83casali/social-moderation-hub/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.0.0...v1.5.0

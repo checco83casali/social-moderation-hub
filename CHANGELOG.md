@@ -10,7 +10,20 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.1] — 2026-12-07
+
+Security bugfix release.
+
+### Security
+- **Stored XSS from a Facebook display name** — a crafted name could run code in the moderator's browser when clicking "Revoke" on a banned user, exposing the session token.
+- **XSS from AI categories** — categories returned by the model (which reads strangers' text) were rendered unescaped; they are now escaped in the dashboard and reduced to plain labels on the server.
+- **OAuth account linking** — an account is linked by email only if the provider guarantees the address: Google with `email_verified`, Meta, Microsoft only with a specific `OAUTH_MICROSOFT_TENANT_ID` (with `common`, anyone could claim an administrator's email). **Action needed** if you use Microsoft login with `common`: set your tenant id before new accounts sign in for the first time.
+- **Connecting Facebook pages is admin only** — moderators could connect pages or replace their tokens through the API.
+- **Login token** — after OAuth sign-in the token travels in the URL fragment instead of the query string (no server logs), and is accepted only by the browser that started the login.
+- **Security headers** — `nosniff`, framing protection, `Referrer-Policy`, `Permissions-Policy` and HSTS on HTTPS set by the application itself, plus `.htaccess` for static files (`mod_headers`, now enabled in the Docker image).
+
 ### Fixed
+- **Apache with `.htaccess`** — `public/.htaccess` contained `LimitRequestLine`, which Apache does not allow there: installs reading the file (including Docker) answered with error 500. Set it in the VirtualHost if needed.
 - **Version in the dashboard** — the subtitle under the logo was hardcoded to "v1.6"; it now shows the installed version from `/api/me`, which replaces the line added under the user menu in 2.0.0.
 
 ## [2.0.0] — 2026-12-06
@@ -260,7 +273,8 @@ features will require a separate license key when released.
 - **Learning data export**: human ban decisions available as structured data for policy refinement
 - **MIT License**
 
-[Unreleased]: https://github.com/checco83casali/social-moderation-hub/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/checco83casali/social-moderation-hub/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/checco83casali/social-moderation-hub/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/checco83casali/social-moderation-hub/compare/v1.0.0...v1.5.0

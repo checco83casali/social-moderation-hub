@@ -103,6 +103,11 @@ class OAuthService
             default => throw new \InvalidArgumentException("Unsupported OAuth provider: {$providerName}"),
         };
 
+        $profile['email'] = trim((string) $profile['email']);
+        if ($profile['email'] === '') {
+            throw new \RuntimeException('Il provider non ha fornito un indirizzo email: accedi con email e password.');
+        }
+
         // Check domain / allow-list (optional, enforced via env)
         $allowedDomains = array_filter(explode(',', $_ENV['OAUTH_ALLOWED_EMAIL_DOMAINS'] ?? ''));
         if (!empty($allowedDomains)) {
@@ -126,6 +131,18 @@ class OAuthService
             $existing = DB::table('admin_users')
                 ->where('email', $profile['email'])
                 ->first();
+
+            // Il collegamento per email vale solo se il provider garantisce che l'indirizzo
+            // appartiene a chi sta entrando: altrimenti chiunque potrebbe dichiarare l'email di un admin.
+            if ($existing && !self::emailIsTrusted(
+                $providerName,
+                $ownerRaw->toArray(),
+                (string) ($_ENV['OAUTH_MICROSOFT_TENANT_ID'] ?? 'common'),
+            )) {
+                throw new \RuntimeException($providerName === 'microsoft'
+                    ? 'Per collegare un account Microsoft serve OAUTH_MICROSOFT_TENANT_ID con l\'ID del tuo tenant (non "common").'
+                    : 'Il provider non ha verificato questo indirizzo email.');
+            }
         }
 
         // OAuth vale SOLO per account già creati da un amministratore: nessuna registrazione
@@ -291,6 +308,24 @@ class OAuthService
         ]);
 
         return ['user_id' => $userId, 'temp_password' => $tempPassword];
+    }
+
+    /**
+     * L'email restituita dal provider è affidabile abbastanza da collegarla a un account esistente?
+     * Google: solo con email_verified. Meta: l'API restituisce solo email confermate.
+     * Microsoft: l'attributo email non è verificato, quindi si accetta solo da un tenant specifico
+     * (con "common", "organizations" o "consumers" chiunque può creare un tenant con qualsiasi email).
+     *
+     * @param array<mixed> $claims dati grezzi del profilo restituiti dal provider
+     */
+    public static function emailIsTrusted(string $provider, array $claims, string $microsoftTenant): bool
+    {
+        return match ($provider) {
+            'google'    => filter_var($claims['email_verified'] ?? false, FILTER_VALIDATE_BOOL),
+            'meta'      => true,
+            'microsoft' => !in_array(strtolower(trim($microsoftTenant)), ['', 'common', 'organizations', 'consumers', '9188040d-6c67-4c5b-b112-36a304b66dad'], true),
+            default     => false,
+        };
     }
 
     /**

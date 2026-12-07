@@ -289,7 +289,7 @@ Full template with inline comments: **`.env.example`**. Summary below.
 | `PUBLIC_PATHS` | built-in | Override the public path prefixes. |
 | `META_FB_LOGIN_CONFIG_ID` | — | FB Login for Business config id. |
 | `META_GRAPH_VERSION` | `v19.0` | Pin Graph API version. |
-| `OAUTH_MICROSOFT_TENANT_ID` | `common` | Only if using Microsoft login. |
+| `OAUTH_MICROSOFT_TENANT_ID` | `common` | Only if using Microsoft login. Set your tenant id: with `common` accounts cannot be linked by email on first login. |
 | `SESSION_LIFETIME` | `86400` | JWT lifetime (seconds). |
 | `LICENSE_SERVER_URL` | set in `.env.example` | License server (`https://socialmoderationhub-license.freeddns.org`); ignored when `LICENSE_OFFLINE_MODE=true`. |
 | `HAIKU_CONFIDENCE_THRESHOLD` | `0.80` | Below → escalate to Sonnet. |

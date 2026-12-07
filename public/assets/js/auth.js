@@ -1,10 +1,16 @@
 // ── Auth: token check & login ─────────────────────────────────────
 function checkToken() {
-  const params = new URLSearchParams(window.location.search);
+  // Dopo il login OAuth il token arriva nel fragment. Si accetta solo se il nonce coincide
+  // con il cookie posato dal server in questo browser (niente login tramite link altrui).
+  const params = new URLSearchParams(window.location.hash.slice(1));
   const t = params.get('token');
   if (t) {
-    TOKEN = t;
-    localStorage.setItem('mh_token', t);
+    const cookie = document.cookie.match(/(?:^|;\s*)mh_oauth=([a-f0-9]+)/);
+    if (cookie && cookie[1] === params.get('n')) {
+      TOKEN = t;
+      localStorage.setItem('mh_token', t);
+    }
+    document.cookie = 'mh_oauth=; Path=/; Max-Age=0; SameSite=Lax';
     history.replaceState({}, '', window.location.pathname);
   }
   if (TOKEN) {

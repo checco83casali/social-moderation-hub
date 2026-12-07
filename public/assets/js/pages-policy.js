@@ -4,6 +4,8 @@
 async function _updateAddPagesGate(count) {
   const btn = document.getElementById('btn-add-pages');
   if (!btn) return;
+  // Collegare pagine è riservato agli admin (il server risponde 403 agli altri).
+  if (currentUserRole !== 'admin') { btn.style.display = 'none'; return; }
   let multiPage = false;
   try {
     const lic = await api('/license');
@@ -29,7 +31,7 @@ async function loadPages() {
       <div class="page-row">
         <div class="page-dot ${p.is_active ? 'on' : 'off'}"></div>
         <div class="page-name">${esc(p.page_name)}<br>
-          <span style="font-size:11px;color:var(--muted)">ID: ${p.page_id} · Webhook: ${p.webhook_verified ? '✓' : '✗'}</span>
+          <span style="font-size:11px;color:var(--muted)">ID: ${esc(p.page_id)} · Webhook: ${p.webhook_verified ? '✓' : '✗'}</span>
         </div>
         <button class="btn-sm" onclick="openPageSettings(${p.id})">Soglie AI</button>
         <button class="btn-sm" onclick="togglePage(${p.id})">${p.is_active ? 'Pausa' : 'Attiva'}</button>

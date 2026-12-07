@@ -1,7 +1,6 @@
 RewriteEngine On
 
-# Aumenta limite query string
-LimitRequestLine 16384
+# LimitRequestLine non è ammesso in .htaccess (errore 500): se serve, va nel VirtualHost.
 
 # Handle OPTIONS preflight
 RewriteCond %{REQUEST_METHOD} OPTIONS
@@ -40,4 +39,17 @@ AddType font/woff2 .woff2
   <FilesMatch "^sw\.js$">
     Header set Service-Worker-Allowed "/"
   </FilesMatch>
+</IfModule>
+
+# ── Intestazioni di sicurezza per i file statici (richiede mod_headers) ──
+# Le risposte PHP le ricevono già da SecurityHeadersMiddleware.
+<IfModule mod_headers.c>
+  Header setifempty X-Content-Type-Options "nosniff"
+  # Nessun altro sito può incorniciare la dashboard (clickjacking su approva/banna).
+  Header setifempty X-Frame-Options "SAMEORIGIN"
+  Header setifempty Content-Security-Policy "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+  Header setifempty Referrer-Policy "strict-origin-when-cross-origin"
+  Header setifempty Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # Solo su HTTPS: il browser da lì in poi rifiuta l'HTTP per un anno.
+  Header setifempty Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
 </IfModule>

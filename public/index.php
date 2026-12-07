@@ -128,6 +128,9 @@ HTML);
     }
 );
 
+// Aggiunto per ultimo = il più esterno: copre anche errori e risposte del filtro di rete.
+$app->add(new \ModerationHub\Middleware\SecurityHeadersMiddleware());
+
 // ── Auth middleware factory ────────────────────────────────────────
 $auth = fn() => new AuthMiddleware($container->get(OAuthService::class));
 

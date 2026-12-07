@@ -67,11 +67,16 @@ class AuthController
             return $this->error($response, $e->getMessage(), 401);
         }
 
-        // Redirect to frontend with JWT in URL fragment (SPA-friendly)
+        // JWT nel fragment (#): non arriva a log del server, proxy o header Referer.
+        // Il nonce, ripetuto in un cookie di breve durata, dimostra che il login è partito
+        // da questo browser: un link preparato da altri con un loro token viene ignorato.
         $token   = urlencode($result['token']);
         $appUrl  = rtrim($_ENV['APP_URL'], '/');
+        $nonce   = bin2hex(random_bytes(16));
+        $secure  = str_starts_with($appUrl, 'https://') ? '; Secure' : '';
         return $response
-            ->withHeader('Location', "{$appUrl}/dashboard.html?token={$token}")
+            ->withHeader('Location', "{$appUrl}/dashboard.html#token={$token}&n={$nonce}")
+            ->withAddedHeader('Set-Cookie', "mh_oauth={$nonce}; Path=/; Max-Age=120; SameSite=Lax{$secure}")
             ->withStatus(302);
     }
 

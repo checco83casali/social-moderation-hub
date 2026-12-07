@@ -30,6 +30,11 @@ $capsule->addConnection([
 $capsule->setAsGlobal();
 $capsule->bootEloquent();
 
+// Pagina servita direttamente (non passa da Slim): stesse intestazioni di sicurezza.
+foreach (\ModerationHub\Middleware\SecurityHeadersMiddleware::HEADERS as $name => $value) {
+    header("{$name}: {$value}");
+}
+
 // ── Helpers ────────────────────────────────────────────────────────────────
 /**
  * @return array<string,mixed>

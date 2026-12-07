@@ -69,6 +69,8 @@ class PagesController
      */
     public function available(ServerRequestInterface $request, Response $response): ResponseInterface
     {
+        if ($deny = $this->requireAdmin($request, $response)) return $deny;
+
         $body       = (array) $request->getParsedBody();
         $shortToken = $body['user_token'] ?? '';
 
@@ -109,6 +111,8 @@ class PagesController
      */
     public function connect(ServerRequestInterface $request, Response $response): ResponseInterface
     {
+        if ($deny = $this->requireAdmin($request, $response)) return $deny;
+
         $auth = $request->getAttribute('auth_user');
         $body = (array) $request->getParsedBody();
 
@@ -200,6 +204,8 @@ class PagesController
      */
     public function connectDirect(ServerRequestInterface $request, Response $response): ResponseInterface
     {
+        if ($deny = $this->requireAdmin($request, $response)) return $deny;
+
         $auth = $request->getAttribute('auth_user');
         $body = (array) $request->getParsedBody();
 
@@ -283,6 +289,8 @@ class PagesController
      */
     public function connectBatch(ServerRequestInterface $request, Response $response): ResponseInterface
     {
+        if ($deny = $this->requireAdmin($request, $response)) return $deny;
+
         $auth = $request->getAttribute('auth_user');
         $body = (array) $request->getParsedBody();
         $pages = $body['pages'] ?? [];
@@ -400,6 +408,8 @@ class PagesController
      */
     public function retryWebhook(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
+        if ($deny = $this->requireAdmin($request, $response)) return $deny;
+
         $page = DB::table('connected_pages')->find((int) $args['id']);
         if (!$page) {
             return $this->json($response, ['error' => 'Not found'], 404);
@@ -606,6 +616,16 @@ class PagesController
     }
 
     // ─────────────────────────────────────────────────────────────────
+
+    /** Collegare pagine e gestirne i token è riservato agli admin. */
+    private function requireAdmin(ServerRequestInterface $request, Response $response): ?ResponseInterface
+    {
+        $auth = $request->getAttribute('auth_user');
+        if (($auth->role ?? '') !== 'admin') {
+            return $this->json($response, ['error' => 'Admin required'], 403);
+        }
+        return null;
+    }
 
     private function json(Response $response, mixed $data, int $status = 200): ResponseInterface
     {
