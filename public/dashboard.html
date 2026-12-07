@@ -126,6 +126,10 @@
         <button class="btn-primary" onclick="document.querySelector('[data-screen=settings]').click()">Attiva licenza Pro →</button>
       </div>
       <div id="reportable-content">
+        <div class="panel er-panel" id="er-panel-reportable" hidden>
+        <div class="panel-head"><div class="panel-title">✏️ Nascosti e poi modificati (<span data-f="count">0</span>)</div></div>
+        <div data-f="list"></div>
+      </div>
         <div style="background:rgba(247,82,82,.08);border:1px solid rgba(247,82,82,.25);border-radius:var(--radius);padding:14px 18px;margin-bottom:20px;font-size:13px;line-height:1.6">
           <strong style="color:var(--danger)">⚠️ Segnalazioni pericolose</strong> — questi commenti sono stati <strong>già nascosti automaticamente dall'AI</strong> perché potenzialmente illeciti. Il pubblico non li vede. Valuta se avviare l'iter di segnalazione alle autorità competenti.
         </div>
@@ -150,6 +154,10 @@
         <div class="stat-card"><div class="stat-label">Nascosti (30gg)</div><div class="stat-value warn" id="s-removed">—</div><div class="stat-sub">da AI + moderatori</div></div>
         <div class="stat-card"><div class="stat-label">Approvati (30gg)</div><div class="stat-value success" id="s-approved">—</div><div class="stat-sub">passati automaticamente</div></div>
         <div class="stat-card"><div class="stat-label">Utenti bannati</div><div class="stat-value accent" id="s-bans">—</div><div class="stat-sub">ban attivi</div></div>
+      </div>
+      <div class="panel er-panel" id="er-panel-queue" hidden>
+        <div class="panel-head"><div class="panel-title">✏️ Nascosti e poi modificati (<span data-f="count">0</span>)</div></div>
+        <div data-f="list"></div>
       </div>
       <div class="panels">
         <div class="panel">
@@ -595,7 +603,7 @@
               <p class="whd-help">
                 Dopo una modifica l'AI rivaluta il testo nuovo, ma solo se le parole sono cambiate: maiuscole, punteggiatura, spazi e accenti non contano.
                 Ogni nuova modifica fa ripartire l'attesa, così una serie di correzioni costa una sola analisi.
-                I commenti già nascosti vengono sempre rianalizzati subito. Richiede il cron <code>bin/recheck-edits.php</code> ogni minuto.
+                Un commento già nascosto e poi modificato resta nascosto in attesa di un moderatore: con la funzione attiva l'AI dà solo un parere sul testo nuovo. Richiede il cron <code>bin/recheck-edits.php</code> ogni minuto.
               </p>
               <div class="form-group" style="margin-top:12px">
                 <label class="form-label" for="set-edit-recheck-delay">Attendi (minuti) dopo l'ultima modifica</label>
@@ -1763,9 +1771,39 @@
 <style>.role-tip-wrap:hover .role-tip-box{display:block!important}</style>
 
 <!-- Scripts (order matters) -->
+<template id="er-tpl-diff">
+  <div class="er-diff">
+    <span class="chip chip-warn er-label" data-f="label">✏️ modificato</span>
+    <div class="er-caption">Testo nascosto (prima)</div>
+    <div class="bc-content" data-f="before"></div>
+    <div class="er-caption">Testo attuale (dopo la modifica)</div>
+    <div class="bc-content er-after" data-f="after"></div>
+    <div class="er-advice" data-f="advice">Parere AI (solo indicativo): <strong data-f="verdict"></strong> <span data-f="reason"></span></div>
+  </div>
+</template>
+<template id="er-tpl-card">
+  <div class="bc-item">
+    <div class="bc-header">
+      <span class="bc-user" data-f="user"></span>
+      <span class="bc-page" data-f="page"></span><span data-f="dev"></span>
+      <span class="bc-time" data-f="time"></span>
+    </div>
+    <div data-f="diff"></div>
+    <div class="bc-note er-why" data-f="why"></div>
+    <div class="bc-footer">
+      <span data-f="cats"></span>
+      <div class="er-actions">
+        <button type="button" class="btn btn-approve" data-f="accept">✓ Accetta il testo nuovo</button>
+        <button type="button" class="btn btn-remove" data-f="keep">Lascia nascosto</button>
+      </div>
+    </div>
+  </div>
+</template>
+
 <script src="assets/js/config.js"></script>
 <script src="assets/js/auth.js"></script>
 <script src="assets/js/moderation.js"></script>
+<script src="assets/js/edit-review.js"></script>
 <script src="assets/js/pages-policy.js"></script>
 <script src="assets/js/settings.js"></script>
 <script src="assets/js/gdpr.js"></script>

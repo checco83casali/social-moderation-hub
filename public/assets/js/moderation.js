@@ -125,8 +125,9 @@ async function loadStats() {
     document.getElementById('s-bans').textContent     = d.active_bans   ?? '—';
     // Badge del menu: visibili solo se c'è qualcosa in attesa
     const queueBadge = document.getElementById('nav-queue-count');
-    queueBadge.textContent = d.queue_pending ?? '0';
-    queueBadge.style.display = (d.queue_pending ?? 0) > 0 ? '' : 'none';
+    const queueTodo = (d.queue_pending ?? 0) + (d.queue_modified ?? 0);
+    queueBadge.textContent = queueTodo;
+    queueBadge.style.display = queueTodo > 0 ? '' : 'none';
 
     const appealsBadge = document.getElementById('nav-appeals-count');
     if (appealsBadge) {
@@ -143,8 +144,9 @@ async function loadStats() {
     // Reportable badge in nav
     const repNav = document.getElementById('nav-reportable-count');
     if (repNav) {
-      repNav.textContent = d.queue_reportable ?? '0';
-      repNav.style.display = (d.queue_reportable ?? 0) > 0 ? '' : 'none';
+      const repTodo = (d.queue_reportable ?? 0) + (d.reportable_modified ?? 0);
+      repNav.textContent = repTodo;
+      repNav.style.display = repTodo > 0 ? '' : 'none';
     }
 
     // Pro wall reportable: counter "live" delle segnalazioni accumulate.
@@ -317,6 +319,7 @@ function openQueueMenu(ev, id) {
 }
 
 async function loadQueue() {
+  loadModified('queue');
   const list = document.getElementById('queue-list');
   try {
     const d = await api('/queue?limit=50');
@@ -373,6 +376,7 @@ async function loadReportableQueue() {
   const list    = document.getElementById('reportable-list');
   const countEl = document.getElementById('reportable-count');
   if (!list) return;
+  loadModified('reportable');
   list.innerHTML = '<div class="loading">Caricamento…</div>';
   try {
     const d = await api('/queue/reportable?limit=50');
@@ -397,7 +401,7 @@ async function loadReportableQueue() {
             <span class="bc-time">${relTime(item.received_at)}</span>
             ${rowMenuButton(`openLinkMenu(event, ${item.id})`)}
           </div>
-          <div class="bc-content">${esc(item.content)}</div>
+          ${editedBlock(item) || `<div class="bc-content">${esc(item.content)}</div>`}
           ${commentNotes(item)}
           <div class="bc-footer">
             ${decisionChips(item)} ${cats}
@@ -433,7 +437,7 @@ async function resolveReportable(commentId, action) {
 
   try {
     if (action === 'approve') {
-      await decideCall(commentId, { decision: 'unhide', note: 'Falso positivo — ripristinato da moderatore' });
+      await decideCall(commentId, { decision: 'unhide', note: 'Falso positivo — ripristinato da moderatore', content_hash: queueMap[commentId]?.content_hash });
       toast('Commento ripristinato', 'ok');
     } else if (action === 'keep') {
       await decideCall(commentId, { decision: 'keep_hidden', note: 'Confermato nascosto — iter segnalazione non avviato' });
@@ -499,7 +503,7 @@ async function loadReportableArchive() {
             <span class="bc-page">${esc(c.page_name)}</span>${devChip(c)}
             <span class="bc-time">${relTime(c.processed_at||c.received_at)}</span>
           </div>
-          <div class="bc-content">${esc(c.content)}</div>
+          ${editedBlock(c) || `<div class="bc-content">${esc(c.content)}</div>`}
           ${commentNotes(c)}
           <div class="bc-footer">
             ${decisionChips(c, c.reported_by ? 'Segnalato da: ' + esc(c.reported_by) : 'Segnalato manualmente', 'danger')} ${cats}
@@ -1547,6 +1551,7 @@ async function loadAppeals() {
       list.innerHTML = '<div class="empty">Nessun ricorso in attesa ✓</div>';
       return;
     }
+    d.items.forEach(a => { appealHashes[a.appeal_id] = a.content_hash; });
     list.innerHTML = d.items.map(a => {
       const cats = (a.ai_categories||[]).map(c => categoryChip(c)).join(' ');
       return `
@@ -1558,7 +1563,7 @@ async function loadAppeals() {
             <span class="bc-time">${relTime(a.submitted_at)}</span>
           </div>
           <div style="font-size:12px;color:var(--muted);margin:6px 0 4px">Commento nascosto:</div>
-          <div class="bc-content" style="background:var(--surface2,#f8fafc)">${esc(a.content)}</div>
+          ${editedBlock(a) || `<div class="bc-content" style="background:var(--surface2,#f8fafc)">${esc(a.content)}</div>`}
           ${a.ai_public_reason ? `<div style="font-size:11.5px;color:var(--muted);margin:6px 0 2px">Motivazione notificata: <em>${esc(a.ai_public_reason)}</em></div>` : ''}
           <div style="font-size:12px;color:var(--muted);margin:8px 0 4px">Motivazione del ricorso:</div>
           <div class="bc-content" style="background:rgba(99,102,241,.06);border-color:rgba(99,102,241,.2)">${esc(a.appeal_text||'—')}</div>
@@ -1578,6 +1583,7 @@ async function loadAppeals() {
 
 let _pendingAppeal = null;
 
+const appealHashes = {};   // impronta del testo mostrato in ogni ricorso
 function decideAppeal(appealId, commentId, decision) {
   _pendingAppeal = { appealId, commentId, decision };
   const isAccept = decision === 'accept';
@@ -1611,7 +1617,7 @@ async function confirmAppealDecision() {
 
   try {
     // Training AI: se il server chiede la nota di addestramento, la si raccoglie e si rinvia la decisione.
-    const payload = { decision, note };
+    const payload = { decision, note, content_hash: appealHashes[appealId] };
     let res;
     try {
       res = await api(`/appeals/${appealId}/decide`, 'POST', payload);
@@ -1687,7 +1693,7 @@ async function loadHiddenComments() {
         : '';
       hiddenMap[c.id] = Object.assign({}, c, {
         _fbLink: fbLink,
-        _canRestore: isAdminOrSupervisor && !c.pending_legal_review && !c.is_reportable && c.appeal_status !== 'pending',
+        _canRestore: isAdminOrSupervisor && !c.pending_legal_review && !c.is_reportable && c.appeal_status !== 'pending' && !c.modified_at,
       });
       return `
         <div class="bc-item" id="hc-${c.id}">
@@ -1698,7 +1704,7 @@ async function loadHiddenComments() {
             <span class="bc-time">${relTime(c.processed_at||c.received_at)}</span>
             ${rowMenuButton(`openHiddenMenu(event, ${c.id})`)}
           </div>
-          <div class="bc-content">${esc(c.content)}</div>
+          ${editedBlock(c) || `<div class="bc-content">${esc(c.content)}</div>`}
           ${commentNotes(c)}
           ${replyBlock}
           <div class="ctx-thread" id="ctx-thread-${c.id}" hidden></div>
@@ -1720,7 +1726,7 @@ function openHiddenMenu(ev, id) {
   if (c._fbLink) items.push({ label: 'Vedi su Facebook', icon: MENU_ICONS.link, href: c._fbLink });
   if (CONTEXT_ON) items.push({ label: 'Contesto della discussione', icon: MENU_ICONS.check, onClick: () => toggleListContext(id) });
   if (c._canRestore) items.push({ label: 'Approva (senza risposta)…', icon: MENU_ICONS.check, tone: 'ok', onClick: () => restoreHiddenComment(id) });
-  if (REEVALUATE) items.push({ label: 'Rivaluta con AI…', icon: MENU_ICONS.check, onClick: () => reevaluateComment(id) });
+  if (REEVALUATE && !(c.status === 'hidden' && c.previous_content)) items.push({ label: 'Rivaluta con AI…', icon: MENU_ICONS.check, onClick: () => reevaluateComment(id) });
   if (TRAINING.active) items.push({ label: 'Inserisci nota addestramento…', icon: MENU_ICONS.check, onClick: () => addTrainingNote(id) });
   openRowMenu(ev.currentTarget, items);
 }

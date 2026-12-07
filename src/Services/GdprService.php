@@ -341,6 +341,7 @@ class GdprService
                 $update += ['edit_baseline_hash' => null, 'edit_baseline_norm' => null, 'edit_recheck_at' => null];
             }
             DB::table('comments')->where('id', $id)->update($update);
+            ModerationService::clearModified($id, forgetOriginal: true);
         }
         return count($commentIds);
     }

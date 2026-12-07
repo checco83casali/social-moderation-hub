@@ -5,6 +5,8 @@ const AUDIT_ACTIONS = {
   'comment.hide':        { label: 'Nascosto',             tone: 'warn' },
   'comment.restore':     { label: 'Ripristinato',         tone: 'ok'   },
   'comment.keep_hidden': { label: 'Mantenuto nascosto',   tone: 'warn' },
+  'comment.modified_accept': { label: 'Modifica accettata', tone: 'ok' },
+  'comment.modified_keep':   { label: 'Modificato: resta nascosto', tone: 'warn' },
   'comment.reply':       { label: 'Risposta pubblicata',  tone: ''     },
   'comment.report_legal':{ label: 'Segnalazione legale',  tone: 'warn' },
   'comment.reevaluate': { label: 'Rivalutato con AI',    tone: ''     },

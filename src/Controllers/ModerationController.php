@@ -114,6 +114,100 @@ class ModerationController
         return $items;
     }
 
+    // ── GET /api/queue/modified?area=queue|reportable  ───────────────
+    /** Commenti nascosti e poi modificati dall'autore, in attesa di un moderatore. */
+    public function modifiedQueue(ServerRequestInterface $request, Response $response): ResponseInterface
+    {
+        $area = ($request->getQueryParams()['area'] ?? '') === 'reportable' ? 'reportable' : 'queue';
+        if ($area === 'reportable' && !$this->license->hasFeature('reportable_queue')) {
+            return $this->json($response, ['error' => 'Pro license required', 'feature' => 'reportable_queue'], 403);
+        }
+
+        $total = $this->modifiedQuery($area)->count();
+        $items = $this->modifiedQuery($area)
+            ->join('social_users as su', 'su.id', '=', 'c.social_user_id')
+            ->join('connected_pages as cp', 'cp.id', '=', 'c.page_id')
+            ->leftJoin('moderation_log as ml', function ($join) {
+                $join->on('ml.comment_id', '=', 'c.id')
+                     ->whereRaw("ml.id = (SELECT MAX(id) FROM moderation_log WHERE comment_id = c.id AND COALESCE(final_action, '') <> 'comment_edited')");
+            })
+            ->select([
+                'c.id', 'c.content', 'c.content_hash', 'c.previous_content', 'c.modified_at',
+                'c.modified_ai', 'c.modified_ai_at', 'c.status', 'c.is_dev',
+                'su.id as social_user_id', 'su.violation_count', 'cp.page_name',
+                'ml.ai_reason', 'ml.ai_categories',
+            ])
+            ->orderBy('c.modified_at')
+            ->limit(50)
+            ->get()
+            ->map(function ($row) {
+                $arr = (array) $row;
+                $arr['ai_categories'] = json_decode($arr['ai_categories'] ?? '[]', true);
+                return $arr;
+            })
+            ->toArray();
+
+        return $this->json($response, ['total' => $total, 'items' => $items]);
+    }
+
+    /**
+     * Le segnalazioni stanno nella schermata Segnalazioni; senza la licenza di quella schermata
+     * tutto resta in coda di revisione. Ricorsi aperti e segnalazioni ancora da decidere si
+     * vedono nelle rispettive liste.
+     */
+    private function modifiedQuery(string $area): \Illuminate\Database\Query\Builder
+    {
+        $query = DB::table('comments as c')
+            ->whereNotNull('c.modified_at')
+            ->whereIn('c.status', ['hidden', 'hidden_reportable']);
+        if ($area === 'reportable') {
+            return $query->where(fn($q) => $q->where('c.status', 'hidden_reportable')->orWhereNotNull('c.reportable_at'));
+        }
+        if ($this->license->hasFeature('reportable_queue')) {
+            $query->where('c.status', 'hidden')->whereNull('c.reportable_at');
+        }
+        return $query;
+    }
+
+    // ── POST /api/comments/{id}/modified  ───────────────────────────
+    /**
+     * Accetta il testo modificato (solo supervisor e admin) o lascia il commento nascosto.
+     *
+     * @param array<string,string> $args
+     */
+    public function decideModified(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
+    {
+        $body     = (array) $request->getParsedBody();
+        $auth     = $request->getAttribute('auth_user');
+        $decision = $body['decision'] ?? '';
+        if (!in_array($decision, ['accept', 'keep'], true)) {
+            return $this->json($response, ['error' => 'Invalid decision. Use accept or keep.'], 422);
+        }
+        if ($decision === 'accept' && !in_array($auth->role ?? '', ['admin', 'supervisor'], true)) {
+            return $this->json($response, ['error' => 'Solo supervisor e admin possono rendere di nuovo visibile un commento.'], 403);
+        }
+
+        $commentId = (int) $args['id'];
+        $userId    = (int) DB::table('comments')->where('id', $commentId)->value('social_user_id');
+        try {
+            $result = $this->moderation->decideModified(
+                $commentId, $decision, (string) ($body['content_hash'] ?? ''), (int) $auth->sub, trim((string) ($body['note'] ?? '')),
+            );
+        } catch (\DomainException $e) {
+            return $this->json($response, ['error' => $e->getMessage()], 409);
+        } catch (\RuntimeException $e) {
+            return $this->json($response, ['error' => $e->getMessage()], 502);
+        }
+
+        AuditService::log($auth, 'comment.modified_' . $decision, [
+            'comment_id'     => $commentId,
+            'social_user_id' => $userId ?: null,
+            'note'           => (string) ($body['note'] ?? ''),
+        ]);
+
+        return $this->json($response, $result);
+    }
+
     // ── GET /api/queue/reportable  ──────────────────────────────────
     /** Dangerous/potentially illegal comments hidden by AI, awaiting human decision on reporting. */
     public function reportableQueue(ServerRequestInterface $request, Response $response): ResponseInterface
@@ -145,7 +239,7 @@ class ModerationController
                 'cp.page_name', 'cp.page_id as facebook_page_id',
                 'ml.stage as ai_stage', 'ml.ai_decision', 'ml.ai_confidence',
                 'ml.ai_reason', 'ml.ai_public_reason', 'ml.ai_categories', 'ml.ai_severity',
-                'c.platform_post_id',
+                'c.platform_post_id', 'c.modified_at', 'c.previous_content', 'c.modified_ai', 'c.content_hash',
             ])
             ->orderByDesc('c.received_at')
             ->offset(($page - 1) * $limit)
@@ -192,6 +286,7 @@ class ModerationController
             ->where('c.status', 'reported_legal')
             ->select([
                 'c.id', 'c.content', 'c.received_at', 'c.processed_at', 'c.platform_comment_id', 'c.is_dev',
+                'c.modified_at', 'c.previous_content',
                 'su.display_name', 'su.violation_count',
                 'cp.page_name',
                 'ml.ai_categories', 'ml.ai_severity', 'ml.human_note', 'ml.human_decided_at',
@@ -667,6 +762,7 @@ class ModerationController
                 'ar.id as appeal_id', 'ar.appeal_text', 'ar.submitted_at',
                 'c.id as comment_id', 'c.content', 'c.status as comment_status',
                 'c.platform_comment_id', 'c.platform_post_id',
+                'c.modified_at', 'c.previous_content', 'c.modified_ai', 'c.content_hash',
                 'su.id as social_user_id', 'su.display_name', 'su.violation_count',
                 'cp.page_name', 'cp.page_id as facebook_page_id',
                 'ml.ai_reason', 'ml.ai_public_reason', 'ml.ai_categories', 'ml.ai_severity',
@@ -714,6 +810,12 @@ class ModerationController
         }
         if ($appeal->status !== 'pending') {
             return $this->json($response, ['error' => 'Appeal already reviewed.'], 409);
+        }
+
+        $edited = DB::table('comments')->find((int) $appeal->comment_id);
+        if ($edited !== null && ($edited->modified_at ?? null) !== null
+            && !hash_equals((string) $edited->content_hash, (string) ($body['content_hash'] ?? ''))) {
+            return $this->json($response, ['error' => 'L\'autore ha modificato il commento: aggiorna e rileggi prima di decidere.'], 409);
         }
 
         // Training AI (Pro): un ricorso è sempre una revisione del verdetto dell'AI → serve una nota
@@ -770,6 +872,8 @@ class ModerationController
             'status'       => in_array($previous, RetentionService::REPORTABLE_STATUSES, true) ? $previous : 'hidden',
             'processed_at' => date('Y-m-d H:i:s'),
         ]);
+        // Chi ha rigettato il ricorso ha visto anche l'eventuale testo modificato.
+        ModerationService::clearModified((int) $appeal->comment_id, forgetOriginal: false, onlyHash: (string) ($body['content_hash'] ?? ''));
 
         if ($comment && $page && $comment->platform_comment_id) {
             $reviewerNote = trim($body['note'] ?? '');
@@ -922,7 +1026,7 @@ class ModerationController
         $items = $query
             ->select([
                 'c.id', 'c.content', 'c.received_at', 'c.processed_at', 'c.status', 'c.is_dev',
-                'c.platform_comment_id', 'c.platform_post_id',
+                'c.platform_comment_id', 'c.platform_post_id', 'c.modified_at', 'c.previous_content',
                 'su.id as social_user_id', 'su.display_name', 'su.violation_count',
                 'cp.page_name', 'cp.page_id as facebook_page_id',
                 'ml.ai_decision', 'ml.ai_confidence',
@@ -1036,6 +1140,19 @@ class ModerationController
             }
         }
 
+        // Commento modificato mentre era nascosto: si rende visibile solo il testo che è stato letto.
+        if (in_array($decision, ['allow', 'unhide'], true)) {
+            $row = DB::table('comments')->find((int) $args['id']);
+            if ($row !== null && ($row->modified_at ?? null) !== null) {
+                if (in_array($commentStatus, ['hidden', 'hidden_reportable'], true)) {
+                    return $this->json($response, ['error' => 'Commento modificato: decidi dalla sezione "Nascosti e poi modificati".'], 409);
+                }
+                if (!hash_equals((string) $row->content_hash, (string) ($body['content_hash'] ?? ''))) {
+                    return $this->json($response, ['error' => 'Il testo è cambiato: aggiorna e rileggi.'], 409);
+                }
+            }
+        }
+
         if ($this->isDevMode()) {
             // Solo valori presenti nell'ENUM comments.status: 'dev_approved' non esiste e
             // faceva fallire la query (Data truncated). Approvare non tocca Facebook,
@@ -1048,6 +1165,9 @@ class ModerationController
             $status === 'approved'
                 ? RetentionService::releaseReport((int) $args['id'])
                 : RetentionService::holdIfReportable((int) $args['id']);
+            if ($status === 'approved') {
+                ModerationService::clearModified((int) $args['id'], forgetOriginal: true);
+            }
             DB::table('comments')->where('id', (int) $args['id'])->update([
                 'status'       => $status,
                 'is_dev'       => 1,
@@ -1367,6 +1487,8 @@ class ModerationController
             'queue_reportable'   => DB::table('comments')->where('status', 'escalated_reportable')->count(),
             'hidden_total'       => DB::table('comments')->whereIn('status', $hiddenStatuses)->count(),
             'appeals_pending'    => DB::table('appeal_records')->where('status', 'pending')->count(),
+            'queue_modified'     => $this->modifiedQuery('queue')->count(),
+            'reportable_modified' => $this->license->hasFeature('reportable_queue') ? $this->modifiedQuery('reportable')->count() : 0,
             'active_bans'        => DB::table('ban_records')
                 ->where('ban_scope', 'user')
                 ->where('is_active', 1)

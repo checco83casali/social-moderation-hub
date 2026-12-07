@@ -168,7 +168,10 @@ final class AiTrainingService
         $session = $this->activeSession();
         if (!$session || !in_array($role, ['admin', 'supervisor', 'moderator'], true)) return null;
 
-        $status = (string) DB::table('comments')->where('id', $commentId)->value('status');
+        $comment = DB::table('comments')->find($commentId);
+        // Testo cambiato dopo la valutazione: la decisione non rinforza né corregge l'AI.
+        if (($comment->previous_content ?? null) !== null) return null;
+        $status = (string) ($comment->status ?? '');
         $verdict = $this->aiVerdict($commentId);
         if (!$verdict) return null;
         if (DB::table('ai_training_notes')->where('session_id', $session->id)->where('comment_id', $commentId)->exists()) {
@@ -181,6 +184,12 @@ final class AiTrainingService
         if (!$isReview && $outcome === $before) return null;   // nessun cambio di stato
 
         return ['kind' => $this->classify((string) $verdict->ai_decision, $this->categories($verdict), $outcome)];
+    }
+
+    private function judgedText(int $commentId): string
+    {
+        $comment = DB::table('comments')->find($commentId);
+        return (string) ($comment->previous_content ?? $comment->content ?? '');
     }
 
     // ── Registrazione delle note ─────────────────────────────────────
@@ -206,7 +215,8 @@ final class AiTrainingService
             'kind'          => $kind,
             'posthumous'    => $posthumous ? 1 : 0,
             'note'          => mb_substr(trim($note), 0, 2000),
-            'comment_text'  => mb_substr((string) DB::table('comments')->where('id', $commentId)->value('content'), 0, 2000),
+            // Il verdetto riguarda il testo valutato, non un'eventuale modifica successiva.
+            'comment_text'  => mb_substr((string) ($this->judgedText($commentId)), 0, 2000),
             'ai_stage'      => $verdict->stage,
             'ai_decision'   => $verdict->ai_decision,
             'ai_confidence' => $verdict->ai_confidence,

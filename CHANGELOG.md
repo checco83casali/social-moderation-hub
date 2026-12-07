@@ -8,6 +8,26 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.2.0] — 2026-12-07
+
+Hidden comments edited by their author now wait for a human. **After updating:** migration 018 runs with the webhook deploy (otherwise `php bin/migrate.php`).
+
+### Added
+- **"Modified" review** — a hidden comment edited by its author stays hidden and appears in the review queue (reports in *Segnalazioni*, open appeals in *Ricorsi*) with the text before and after. A supervisor or admin can accept the new text (visible again, violation removed, related ban revoked); anyone reviewing can leave it hidden (no new violation, no new notice). With `edit_recheck` active the AI adds an opinion that executes nothing.
+- Accepting a former report keeps the original text protected.
+
+### Changed
+- Editing a hidden comment no longer triggers an automatic re-analysis.
+- On those comments "Re-evaluate with AI" is not available, no AI training note is asked, and a reviewer must reload if the text changed after they read it.
+- Reposting the edited text is evaluated again; reposting the original hidden text is still recognised.
+
+### Fixed
+- That automatic re-analysis failed with a database error.
+- A moderator decision taken after an edit is recorded on the evaluation, not on the "comment edited" log row.
+
+### Privacy (GDPR)
+- Previous text and AI opinion follow retention, erasure and export like the comment. Privacy notice 1.4.
+
 ## [2.1.1] — 2026-12-07
 
 Reports stay protected; documents match the software. **After updating:** migration 017 runs with the webhook deploy (otherwise `php bin/migrate.php`).

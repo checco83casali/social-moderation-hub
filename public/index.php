@@ -209,6 +209,8 @@ $app->group('/api', function ($group) {
     $group->post('/me/password',               [AuthController::class, 'setPassword']);
 
     // Moderation queue & decisions
+    $group->get('/queue/modified',             [ModerationController::class, 'modifiedQueue']);
+    $group->post('/comments/{id}/modified',    [ModerationController::class, 'decideModified']);
     $group->get('/queue/reportable',           [ModerationController::class, 'reportableQueue']);
     $group->get('/queue/reportable/archive',   [ModerationController::class, 'reportableArchive']);
     $group->get('/queue',                      [ModerationController::class, 'queue']);

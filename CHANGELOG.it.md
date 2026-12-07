@@ -8,6 +8,26 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.2.0] — 2026-12-07
+
+I commenti nascosti modificati dall'autore ora aspettano una persona. **Dopo l'aggiornamento:** la migrazione 018 parte con il deploy via webhook (altrimenti `php bin/migrate.php`).
+
+### Aggiunto
+- **Revisione dei "modificati"** — un commento nascosto che l'autore modifica resta nascosto e compare in coda di revisione (le segnalazioni in *Segnalazioni*, i ricorsi aperti in *Ricorsi*) con il testo prima e dopo. Supervisor o admin possono accettare il testo nuovo (torna visibile, violazione tolta, eventuale ban collegato revocato); chi revisiona può lasciarlo nascosto (nessuna nuova violazione né avviso). Con `edit_recheck` attivo l'AI aggiunge un parere che non esegue nulla.
+- Accettando un'ex segnalazione il testo originale resta protetto.
+
+### Cambiato
+- La modifica di un commento nascosto non avvia più una rianalisi automatica.
+- Su questi commenti "Rivaluta con AI" non è disponibile, non viene chiesta la nota di addestramento, e chi revisiona deve ricaricare se il testo è cambiato dopo la lettura.
+- Chi ripubblica il testo modificato viene rivalutato; il testo originale nascosto resta riconosciuto.
+
+### Corretto
+- Quella rianalisi automatica andava in errore nel database.
+- La decisione di un moderatore presa dopo una modifica viene registrata sulla valutazione, non sulla riga "commento modificato" del registro.
+
+### Privacy (GDPR)
+- Testo precedente e parere AI seguono conservazione, cancellazione ed esportazione come il commento. Informativa 1.4.
+
 ## [2.1.1] — 2026-12-07
 
 Segnalazioni davvero protette; documenti allineati al software. **Dopo l'aggiornamento:** la migrazione 017 parte con il deploy via webhook (altrimenti `php bin/migrate.php`).

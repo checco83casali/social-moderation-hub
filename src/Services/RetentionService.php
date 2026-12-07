@@ -301,6 +301,7 @@ class RetentionService
             if (self::hasHold()) {
                 DB::table('comments')->where('id', $row->id)->update(['reportable_content' => null]);
             }
+            ModerationService::clearModified((int) $row->id, forgetOriginal: true);
             if (DB::schema()->hasColumn('comments', 'edit_baseline_hash')) {
                 DB::table('comments')->where('id', $row->id)
                     ->update(['edit_baseline_hash' => null, 'edit_baseline_norm' => null, 'edit_recheck_at' => null]);
