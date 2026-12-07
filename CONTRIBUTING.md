@@ -18,7 +18,7 @@ Use the **Bug Report** issue template. Include:
 - MySQL version
 - Steps to reproduce
 - Expected vs actual behaviour
-- Relevant log output from `logs/app.log`
+- Relevant log output from `logs/app-YYYY-MM-DD.log`
 
 ## Suggesting Features
 

@@ -157,7 +157,7 @@ Per andare in produzione:
 | Verifica webhook fallisce | Controlla che `META_WEBHOOK_VERIFY_TOKEN` nel `.env` corrisponda esattamente a quello inserito in Meta |
 | Commenti non arrivano | Verifica che la pagina abbia il webhook attivo: colonna `webhook_verified = 1` in `connected_pages` |
 | Commenti arrivano ma non vengono moderati | C'è una policy attiva? Controlla `policies` tabella: `is_active = 1` |
-| Errori firma (`403`) | `META_APP_SECRET` corretto? Controlla `logs/app.log` |
+| Errori firma (`403`) | `META_APP_SECRET` corretto? Controlla `logs/app-YYYY-MM-DD.log` |
 | `pages_manage_engagement` negato | L'app è in modalità sviluppo e l'utente non ha un ruolo nell'app |
 | Il contesto del post resta vuoto | Il token della pagina non ha `pages_read_engagement`: ricollega la pagina dopo averlo concesso |
 

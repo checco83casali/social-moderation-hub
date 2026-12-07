@@ -375,8 +375,10 @@ INSERT IGNORE INTO `app_settings` (`key`, `value`) VALUES
 ('ban_notification_template',        "Ciao {nome}, il tuo commento è stato rimosso e il tuo account è stato temporaneamente sospeso dalla pagina per {durata}.\n\nPotrai tornare a commentare il {scadenza}."),
 ('hide_reply_template',              'Ciao {nome}, il tuo commento è stato temporaneamente nascosto perché {reason}.\n\nSe ritieni che ci sia un errore, puoi richiedere una revisione: {appeal_url}'),
 ('hide_reportable_reply_template',   'Ciao {nome}, il tuo commento è stato temporaneamente nascosto perché {reason}.\n\n⚠️ Il contenuto è stato segnalato per valutazione legale da parte della redazione.\n\nSe ritieni che ci sia un errore, puoi richiedere una revisione: {appeal_url}'),
--- Data retention (PRO feature — 0 = disabled/keep forever)
-('data_retention_days',          '0'),
+-- Data retention (configurable with PRO — 0 = disabled/keep forever)
+('data_retention_days',          '15'),
+('violation_retention_days',     '60'),
+('reportable_retention_days',    '180'),
 -- Fact-check auto-publish threshold (PRO feature — 0.90 = richiede alta confidenza)
 ('fact_check_auto_publish_threshold', '0.90'),
 -- Whataboutism auto-publish threshold (PRO feature — soglia più alta del fact-check

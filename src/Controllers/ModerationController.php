@@ -760,8 +760,10 @@ class ModerationController
         $comment = DB::table('comments')->find((int) $appeal->comment_id);
         $page    = $comment ? DB::table('connected_pages')->find($comment->page_id) : null;
 
+        // Una segnalazione contestata torna segnalazione, non un semplice commento nascosto.
+        $previous = (string) ($appeal->previous_status ?? '');
         DB::table('comments')->where('id', $appeal->comment_id)->update([
-            'status'       => 'hidden',
+            'status'       => in_array($previous, RetentionService::REPORTABLE_STATUSES, true) ? $previous : 'hidden',
             'processed_at' => date('Y-m-d H:i:s'),
         ]);
 
@@ -1810,6 +1812,8 @@ class ModerationController
             'data_retention_days'          => '0',
             // Violation/ban identity retention (PRO — 0 = falls back to data_retention_days)
             'violation_retention_days'     => '0',
+            // Segnalazioni: più lunga, mai sotto quella delle violazioni
+            'reportable_retention_days'    => (string) RetentionService::DEFAULT_REPORTABLE_DAYS,
             // Contesto del post per l'AI (PRO post_context — attivo di default)
             'post_context_enabled'         => '1',
             // Rianalisi commenti modificati (PRO edit_recheck)
@@ -1847,6 +1851,7 @@ class ModerationController
         $merged['ai_model_deep_default'] = ($_ENV['CLAUDE_MODEL_DEEP'] ?? '') ?: \ModerationHub\Services\ClaudeService::DEFAULT_MODEL_DEEP;
         $merged['data_retention_days']      = (int)($merged['data_retention_days'] ?? 0);
         $merged['violation_retention_days'] = (int)($merged['violation_retention_days'] ?? 0);
+        $merged['reportable_retention_days'] = (int)($merged['reportable_retention_days'] ?? RetentionService::DEFAULT_REPORTABLE_DAYS);
         $merged['post_context_enabled']     = (bool)(int)($merged['post_context_enabled'] ?? 1);
         $merged['edit_recheck_enabled']     = (bool)(int)($merged['edit_recheck_enabled'] ?? 1);
         $merged['edit_recheck_delay_min']   = max(1, min(60, (int)($merged['edit_recheck_delay_min'] ?? 5)));
@@ -1951,6 +1956,7 @@ class ModerationController
             // feature: data_retention
             'data_retention_days'                => fn($v) => (string) max(0, (int) $v),
             'violation_retention_days'           => fn($v) => (string) max(0, (int) $v),
+            'reportable_retention_days'          => fn($v) => (string) max(0, (int) $v),
             // feature: fact_check
             'fact_check_auto_publish_threshold'  => fn($v) => (string) max(0.5, min(1.0, (float) $v)),
             // feature: post_context
@@ -2249,6 +2255,7 @@ class ModerationController
         $retentionDays = (int) ($settings['data_retention_days'] ?? 0);
         $violationRetentionDaysRaw = (int) ($settings['violation_retention_days'] ?? 0);
         $violationRetentionDays = $violationRetentionDaysRaw > 0 ? $violationRetentionDaysRaw : $retentionDays;
+        $reportableRetentionDays = RetentionService::windows()['reportable'];
 
         // Conta record per contesto
         $totComments = DB::table('comments')->count();
@@ -2263,7 +2270,7 @@ class ModerationController
 
         $vars = compact(
             'orgName','orgAddress','orgEmail','appUrl','today',
-            'retentionDays','violationRetentionDays',
+            'retentionDays','violationRetentionDays','reportableRetentionDays',
             'totComments','totUsers','totBans','totPages','totAdmins',
             'policyName'
         );
@@ -2302,6 +2309,7 @@ class ModerationController
         $retentionDays = (int)($settings['data_retention_days'] ?? 0);
         $violationRetentionDaysRaw = (int)($settings['violation_retention_days'] ?? 0);
         $violationRetentionDays = $violationRetentionDaysRaw > 0 ? $violationRetentionDaysRaw : $retentionDays;
+        $reportableRetentionDays = RetentionService::windows()['reportable'];
         $appVersion = \ModerationHub\Version::CURRENT;
         $today      = date('d/m/Y');
 
@@ -2312,7 +2320,7 @@ class ModerationController
 
         $vars = compact(
             'orgName','orgAddress','orgEmail','orgCountry','supervisory',
-            'appUrl','retentionDays','violationRetentionDays','appVersion','today',
+            'appUrl','retentionDays','violationRetentionDays','reportableRetentionDays','appVersion','today',
             'totComments','totUsers','totBans','totPages'
         );
 
@@ -2356,6 +2364,7 @@ class ModerationController
         $retentionDays   = (int) ($settings['data_retention_days'] ?? 0);
         $violationRetentionDaysRaw = (int) ($settings['violation_retention_days'] ?? 0);
         $violationRetentionDays = $violationRetentionDaysRaw > 0 ? $violationRetentionDaysRaw : $retentionDays;
+        $reportableRetentionDays = RetentionService::windows()['reportable'];
 
         $totComments = DB::table('comments')->count();
         $totUsers    = DB::table('social_users')->count();
@@ -2367,7 +2376,7 @@ class ModerationController
         $vars = compact(
             'orgName', 'orgAddress', 'orgEmail', 'orgCountry',
             'appUrl', 'appVersion', 'today',
-            'recidivismLimit', 'banCfg', 'retentionDays', 'violationRetentionDays',
+            'recidivismLimit', 'banCfg', 'retentionDays', 'violationRetentionDays', 'reportableRetentionDays',
             'totComments', 'totUsers', 'totBans',
             'totAppeals', 'appealsAccept',
         );
@@ -2408,6 +2417,7 @@ class ModerationController
             'retention_days'                => $days,
             'violation_retention_days'      => $violationDays,
             'effective_violation_retention_days' => $effectiveViolationDays,
+            'effective_reportable_retention_days' => RetentionService::windows()['reportable'],
             'enabled'        => $days > 0 || $effectiveViolationDays > 0,
             'last_run'       => $lastRun,
         ]);

@@ -39,7 +39,7 @@ class GdprController
         }
 
         $auth = $request->getAttribute('auth_user');
-        $this->gdpr->logAction('search', (int) $user->id, (int) $auth->sub, "Ricerca: {$q}");
+        $this->gdpr->logAction('search', (int) $user->id, (int) $auth->sub, 'Ricerca interessato');
 
         $data = $this->gdpr->exportUserData((int) $user->id) ?? [];
         return $this->json($response, ['found' => true] + $data);
@@ -95,7 +95,11 @@ class GdprController
             return $this->json($response, ['error' => 'Utente non trovato'], 404);
         }
 
-        $counts = $this->gdpr->anonymiseUser($socialUserId);
+        try {
+            $counts = $this->gdpr->anonymiseUser($socialUserId);
+        } catch (\DomainException $e) {
+            return $this->json($response, ['error' => $e->getMessage()], 409);
+        }
 
         $auth = $request->getAttribute('auth_user');
         $this->gdpr->logAction('anonymise', $socialUserId, (int) $auth->sub, $reason, $counts);

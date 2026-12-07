@@ -40,7 +40,8 @@ function renderGdprResult(d) {
     Stato ban: ${esc(banLabels[u.ban_status] || u.ban_status)} · Violazioni: ${u.violation_count ?? 0}<br>
     Registrato dal: ${u.created_at ? new Date(u.created_at).toLocaleString('it-IT') : '—'}<br>
     Dati collegati: ${d.comments.length} commenti · ${d.ban_records.length} ban ·
-    ${d.appeal_records.length} appelli · ${d.moderation_log.length} voci di log
+    ${d.appeal_records.length} appelli · ${d.moderation_log.length} voci di log ·
+    ${(d.audit_log || []).length} azioni di audit · ${(d.ai_training_notes || []).length} note di training
   `;
 }
 
@@ -79,9 +80,14 @@ async function gdprConfirmAnonymise() {
   if (!reason) { toast('Indica la motivazione della richiesta', 'err'); return; }
 
   try {
-    await api(`/gdpr/anonymise/${gdprCurrentUserId}`, 'POST', { confirm: true, reason });
+    const res  = await api(`/gdpr/anonymise/${gdprCurrentUserId}`, 'POST', { confirm: true, reason });
+    const kept = res.anonymised?.retained_reportable ?? 0;
 
-    toast('Utente anonimizzato', 'ok');
+    if (kept > 0) {
+      alert(`Cancellazione parziale: ${kept} segnalazioni conservate con l'identità dell'autore fino alla loro scadenza (art. 17.3.b ed e GDPR). Tutto il resto è stato anonimizzato. Indicalo nella risposta all'interessato.`);
+    } else {
+      toast('Utente anonimizzato', 'ok');
+    }
     document.getElementById('gdpr-anonymise-confirm').style.display = 'none';
     document.getElementById('gdpr-result').style.display            = 'none';
     document.getElementById('gdpr-search-q').value = '';

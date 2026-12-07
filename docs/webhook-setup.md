@@ -93,7 +93,7 @@ You can also send a test event from the Meta dashboard:
 | Verification fails | `APP_SECRET` in `.env` matches the Verify Token you entered in Meta |
 | Comments not arriving | Page webhook subscription active? Check `webhook_verified` column in `connected_pages` table |
 | Comments arriving but not moderated | Is there an active policy? Check `policies` table: `is_active = 1` |
-| Signature validation errors | `META_APP_SECRET` correct? Check `logs/app.log` |
+| Signature validation errors | `META_APP_SECRET` correct? Check `logs/app-YYYY-MM-DD.log` |
 | Comments deleted on Facebook but not in DB | Check `moderation_log` table for `ai_decision = remove` entries |
 
 ---

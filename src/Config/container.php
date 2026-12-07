@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use DI\ContainerBuilder;
-use Monolog\Handler\StreamHandler;
 use Monolog\Logger;
 use ModerationHub\Services\ModerationService;
 use ModerationHub\Services\ClaudeService;
@@ -40,10 +39,11 @@ return function (ContainerBuilder $builder) {
         // ── Logger ─────────────────────────────────────────────────────
         Logger::class => function () {
             $log = new Logger('moderation-hub');
-            $log->pushHandler(new StreamHandler(
-                __DIR__ . '/../../logs/app.log',
-                Logger::DEBUG
-            ));
+            // Un file al giorno, conservati 14 giorni. 0664: lo scrivono sia il web sia i cron.
+            // WhatFailureGroupHandler: un log non scrivibile non deve mai interrompere la moderazione.
+            $log->pushHandler(new \Monolog\Handler\WhatFailureGroupHandler([
+                new \Monolog\Handler\RotatingFileHandler(__DIR__ . '/../../logs/app.log', 14, Logger::INFO, true, 0664),
+            ]));
             return $log;
         },
 

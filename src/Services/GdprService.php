@@ -14,7 +14,9 @@ use Illuminate\Database\Capsule\Manager as DB;
  * L'anonimizzazione riusa lo stesso schema di RetentionService::purge() —
  * placeholder sui campi PII, righe statistiche/di audit preservate — ma
  * applicato on-demand a un singolo social_user_id invece che per data di
- * cutoff. Mai un DELETE fisico: coerente con la conservazione richiesta
+ * cutoff. Le segnalazioni (RetentionService::REPORTABLE_STATUSES) NON vengono toccate: restano
+ * con identità dell'autore e dati collegati fino alla loro scadenza (art. 17.3.b ed e).
+ * Mai un DELETE fisico: coerente con la conservazione richiesta
  * per la gestione di appelli/contenziosi già aperti (vedi §7 privacy policy).
  * Idempotente: una seconda chiamata sullo stesso utente è un no-op.
  */
@@ -90,15 +92,135 @@ class GdprService
             $mentions = [];   // tabella non ancora migrata
         }
 
+        $platformCommentIds = array_map('strval', array_column($comments, 'platform_comment_id'));
+
         return [
             'exported_at'    => date('c'),
             'social_user'    => (array) $user,
             'comments'       => $comments,
-            'ban_records'    => $banRecords,
-            'appeal_records' => $appeals,
-            'moderation_log' => $moderationLog,
+            'ban_records'    => $this->withoutOperators($banRecords),
+            'appeal_records' => $this->withoutOperators($appeals),
+            'moderation_log' => $this->withoutOperators($moderationLog),
             'mentions'       => $mentions,
+            // Degli operatori (autori di note e azioni) non si esportano nomi né id: sono dati di terzi.
+            'ai_training_notes' => $this->rows(fn() => DB::table('ai_training_notes')
+                ->whereIn('comment_id', $commentIds)
+                ->get(['comment_id', 'kind', 'note', 'comment_text', 'ai_decision', 'ai_categories', 'ai_reason', 'final_outcome', 'created_at'])),
+            'audit_log'      => $this->rows(fn() => $this->auditRows($socialUserId)
+                ->get(['created_at', 'action', 'comment_id', 'note', 'details'])),
+            'gdpr_requests'  => $this->rows(fn() => DB::table('gdpr_audit_log')
+                ->where('social_user_id', $socialUserId)
+                ->get(['created_at', 'action'])),
+            'webhook_events' => $this->webhookData((string) $user->platform_user_id, $platformCommentIds),
         ];
+    }
+
+    /**
+     * @param array<mixed> $rows
+     * @return array<mixed>
+     */
+    private function withoutOperators(array $rows): array
+    {
+        $operatorColumns = array_flip(['admin_user_id', 'reviewed_by', 'human_user_id']);
+        return array_map(fn($row) => array_diff_key((array) $row, $operatorColumns), $rows);
+    }
+
+    /**
+     * @param callable(): iterable<object> $query
+     * @return list<array<string,mixed>>
+     */
+    private function rows(callable $query): array
+    {
+        try {
+            $out = [];
+            foreach ($query() as $row) {
+                $out[] = (array) $row;
+            }
+            return $out;
+        } catch (\Throwable) {
+            return [];   // tabella non ancora migrata
+        }
+    }
+
+    /**
+     * Eventi webhook grezzi che citano l'utente: l'ID tra virgolette evita corrispondenze parziali.
+     *
+     * @param list<string> $platformCommentIds
+     * @return list<object>
+     */
+    private function webhookEvents(string $platformUserId, array $platformCommentIds): array
+    {
+        $needles = [];
+        foreach ([$platformUserId, ...$platformCommentIds] as $id) {
+            // Gli ID già anonimizzati non compaiono in nessun payload.
+            if ($id !== '' && !str_starts_with($id, self::ANON_PREFIX)) {
+                $needles[] = '%"' . $id . '"%';
+            }
+        }
+        $found = [];
+        foreach (array_chunk($needles, 100) as $chunk) {
+            // Il LIKE fa solo da prefiltro: poi si controlla chi ha scritto cosa.
+            $rows = DB::table('webhook_events')
+                ->where(function ($q) use ($chunk) {
+                    foreach ($chunk as $needle) {
+                        $q->orWhere('payload', 'like', $needle);
+                    }
+                })
+                ->get(['id', 'payload', 'received_at']);
+            foreach ($rows as $row) {
+                if ($this->userValues((string) $row->payload, $platformUserId, $platformCommentIds) !== []) {
+                    $found[(int) $row->id] = $row;
+                }
+            }
+        }
+        return array_values($found);
+    }
+
+    /**
+     * Le sole parti di un payload che riguardano l'utente: scritte da lui o relative a un suo
+     * commento. L'ID di una pagina collegata non vale come autore (comparirebbe in ogni evento)
+     * e l'ID di un post non vale come commento (riguarderebbe chiunque vi abbia scritto).
+     *
+     * @param list<string> $platformCommentIds
+     * @return list<array<mixed>>
+     */
+    private function userValues(string $payload, string $platformUserId, array $platformCommentIds): array
+    {
+        $data = json_decode($payload, true);
+        if (!is_array($data)) return [];
+
+        $isPage = DB::table('connected_pages')->where('page_id', $platformUserId)->exists();
+        $out = [];
+        foreach ($data['entry'] ?? [] as $entry) {
+            foreach ($entry['changes'] ?? [] as $change) {
+                $value  = $change['value'] ?? [];
+                $author = (string) ($value['from']['id'] ?? $value['sender_id'] ?? '');
+                if (($author !== '' && !$isPage && $author === $platformUserId)
+                    || in_array((string) ($value['comment_id'] ?? ''), $platformCommentIds, true)) {
+                    $out[] = $value;
+                }
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Dai payload si estraggono solo le parti dell'utente: lo stesso evento può contenere
+     * dati di altre persone.
+     *
+     * @param list<string> $platformCommentIds
+     * @return list<array{received_at: mixed, data: mixed}>
+     */
+    private function webhookData(string $platformUserId, array $platformCommentIds): array
+    {
+        $out = [];
+        foreach ($this->webhookEvents($platformUserId, $platformCommentIds) as $event) {
+            $event = (array) $event;
+            foreach ($this->userValues((string) $event['payload'], $platformUserId, $platformCommentIds) as $value) {
+                $out[] = ['received_at' => $event['received_at'], 'data' => $value];
+            }
+        }
+        return $out;
     }
 
     /**
@@ -107,20 +229,114 @@ class GdprService
      * placeholder sui campi PII, righe conservate per continuità statistica
      * e per eventuali appelli/contenziosi già aperti.
      *
+     * Si svuotano anche le copie: eventi webhook, note di training AI, motivi dei ban,
+     * impronte del testo e termini di ricerca nel registro delle richieste.
      * Le menzioni (sola lettura, nessun valore statistico) vengono invece eliminate.
      *
-     * @return array{comments:int,social_users:int,moderation_log:int,appeal_records:int,audit_log:int,mentions:int}
+     * @return array<string,int>
      */
     public function anonymiseUser(int $socialUserId): array
     {
-        return [
-            'comments'       => $this->anonymiseComments($socialUserId),
-            'social_users'   => $this->anonymiseSocialUser($socialUserId),
-            'moderation_log' => $this->anonymiseModerationLog($socialUserId),
-            'appeal_records' => $this->anonymiseAppealRecords($socialUserId),
-            'audit_log'      => $this->anonymiseAuditLog($socialUserId),
-            'mentions'       => $this->deleteMentions($socialUserId),
-        ];
+        return DB::connection()->transaction(function () use ($socialUserId): array {
+            // Gli identificativi vanno letti PRIMA di sostituirli con i segnaposto.
+            $platformUserId = (string) DB::table('social_users')->where('id', $socialUserId)->value('platform_user_id');
+            if ($platformUserId === '') {
+                // Riga storica senza identificativo: raccoglie commenti di persone diverse.
+                throw new \DomainException('Questa scheda non ha un ID Facebook e può riunire più persone: va gestita a mano.');
+            }
+            $reportable = RetentionService::reportableIds(true);
+            $commentIds = [];              // cancellabili
+            $platformCommentIds = [];
+            $keptPlatformIds = [];         // segnalazioni da conservare
+            foreach (DB::table('comments')->where('social_user_id', $socialUserId)->get(['id', 'platform_comment_id']) as $c) {
+                if (in_array((int) $c->id, $reportable, true)) {
+                    $keptPlatformIds[] = (string) $c->platform_comment_id;
+                    continue;
+                }
+                $commentIds[]         = (int) $c->id;
+                $platformCommentIds[] = (string) $c->platform_comment_id;
+            }
+            $kept = count($keptPlatformIds);
+
+            return [
+                'retained_reportable' => $kept,
+                'webhook_events' => $this->blankWebhookEvents($platformUserId, $platformCommentIds, $keptPlatformIds),
+                'ai_training'    => $this->deleteTrainingData($commentIds),
+                // Con una segnalazione conservata servono ancora chi è l'autore e perché fu bannato.
+                'ban_records'    => $kept > 0 ? 0 : DB::table('ban_records')->where('social_user_id', $socialUserId)
+                    ->whereNotNull('reason')->update(['reason' => null]),
+                'gdpr_audit_log' => $this->clearSearchTerms($socialUserId),
+                'comments'       => $this->anonymiseComments($commentIds),
+                'text_hashes'    => $this->clearTextHashes($commentIds),
+                'social_users'   => $kept > 0 ? 0 : $this->anonymiseSocialUser($socialUserId),
+                'moderation_log' => $this->anonymiseModerationLog($commentIds),
+                'appeal_records' => $this->anonymiseAppealRecords($socialUserId, $commentIds, $kept > 0),
+                'audit_log'      => $this->anonymiseAuditLog($socialUserId, $reportable),
+                'mentions'       => $this->deleteMentions($socialUserId),
+            ];
+        });
+    }
+
+    /**
+     * @param list<string> $platformCommentIds
+     * @param list<string> $keptPlatformIds eventi su queste segnalazioni: restano
+     */
+    private function blankWebhookEvents(string $platformUserId, array $platformCommentIds, array $keptPlatformIds): int
+    {
+        $ids = [];
+        foreach ($this->webhookEvents($platformUserId, $platformCommentIds) as $event) {
+            $event = (array) $event;
+            foreach ($this->userValues((string) $event['payload'], $platformUserId, $platformCommentIds) as $value) {
+                if (in_array((string) ($value['comment_id'] ?? ''), $keptPlatformIds, true)) continue 2;
+            }
+            $ids[] = (int) $event['id'];
+        }
+        if ($ids === []) return 0;
+
+        return DB::table('webhook_events')->whereIn('id', $ids)
+            ->update(['payload' => '{}', 'error' => null, 'debug' => null]);
+    }
+
+    /**
+     * Note di training sui commenti dell'utente (copiano il testo) e sintesi delle sessioni
+     * che le contenevano, perché può citare i casi.
+     *
+     * @param list<int> $commentIds
+     */
+    private function deleteTrainingData(array $commentIds): int
+    {
+        if ($commentIds === [] || !DB::schema()->hasTable('ai_training_notes')) return 0;
+
+        $sessions = DB::table('ai_training_notes')->whereIn('comment_id', $commentIds)->pluck('session_id')->unique()->all();
+        if ($sessions !== []) {
+            DB::table('ai_training_sessions')->whereIn('id', $sessions)->update(['summary' => null]);
+        }
+        return DB::table('ai_training_notes')->whereIn('comment_id', $commentIds)->delete();
+    }
+
+    /** La ricerca può essere stata fatta per ID Facebook o token di appello: il termine non si conserva. */
+    private function clearSearchTerms(int $socialUserId): int
+    {
+        return DB::table('gdpr_audit_log')->where('social_user_id', $socialUserId)
+            ->where('action', 'search')->whereNotNull('reason')->update(['reason' => null]);
+    }
+
+    /**
+     * Le impronte SHA-256 permettono di riconoscere un testo noto: si sostituiscono.
+     *
+     * @param list<int> $commentIds
+     */
+    private function clearTextHashes(array $commentIds): int
+    {
+        $hasEditColumns = DB::schema()->hasColumn('comments', 'edit_baseline_hash');
+        foreach ($commentIds as $id) {
+            $update = ['content_hash' => hash('sha256', self::ANON_PREFIX . $id)];
+            if ($hasEditColumns) {
+                $update += ['edit_baseline_hash' => null, 'edit_baseline_norm' => null, 'edit_recheck_at' => null];
+            }
+            DB::table('comments')->where('id', $id)->update($update);
+        }
+        return count($commentIds);
     }
 
     private function deleteMentions(int $socialUserId): int
@@ -132,21 +348,35 @@ class GdprService
         }
     }
 
-    /** Audit: restano chi/cosa/quando; note e dettagli (possono contenere testo dell'utente) vengono svuotati. */
-    private function anonymiseAuditLog(int $socialUserId): int
+    /** Righe di audit sull'utente o sui suoi commenti (alcune azioni registrano solo il commento). */
+    private function auditRows(int $socialUserId): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('audit_log')->where(function ($q) use ($socialUserId) {
+            $q->where('social_user_id', $socialUserId)
+              ->orWhereIn('comment_id', function ($sub) use ($socialUserId) {
+                  $sub->select('id')->from('comments')->where('social_user_id', $socialUserId);
+              });
+        });
+    }
+
+    /** Audit: restano chi/cosa/quando; note e dettagli (possono contenere testo dell'utente) vengono svuotati.
+     *  @param list<int> $reportableIds */
+    private function anonymiseAuditLog(int $socialUserId, array $reportableIds): int
     {
         try {
-            return (int) DB::table('audit_log')->where('social_user_id', $socialUserId)
+            return (int) $this->auditRows($socialUserId)
+                ->where(fn($q) => $q->whereNull('comment_id')->orWhereNotIn('comment_id', $reportableIds))
                 ->update(['note' => null, 'details' => null]);
         } catch (\Throwable) {
             return 0;   // tabella non ancora migrata
         }
     }
 
-    private function anonymiseComments(int $socialUserId): int
+    /** @param list<int> $commentIds */
+    private function anonymiseComments(array $commentIds): int
     {
         $rows = DB::table('comments')
-            ->where('social_user_id', $socialUserId)
+            ->whereIn('id', $commentIds)
             ->where('content', '!=', RetentionService::ANON_PLACEHOLDER)
             ->select('id')->get();
 
@@ -179,10 +409,10 @@ class GdprService
         return 1;
     }
 
-    private function anonymiseModerationLog(int $socialUserId): int
+    /** @param list<int> $commentIds */
+    private function anonymiseModerationLog(array $commentIds): int
     {
-        $commentIds = DB::table('comments')->where('social_user_id', $socialUserId)->pluck('id')->toArray();
-        if (empty($commentIds)) return 0;
+        if ($commentIds === []) return 0;
 
         return DB::table('moderation_log')
             ->whereIn('comment_id', $commentIds)
@@ -208,10 +438,12 @@ class GdprService
             ]);
     }
 
-    private function anonymiseAppealRecords(int $socialUserId): int
+    /** @param list<int> $commentIds */
+    private function anonymiseAppealRecords(int $socialUserId, array $commentIds, bool $hasKept): int
     {
         return DB::table('appeal_records')
             ->where('social_user_id', $socialUserId)
+            ->when($hasKept, fn($q) => $q->whereIn('comment_id', $commentIds))
             ->where(function ($q) {
                 $q->whereNotNull('appeal_text')->orWhereNotNull('reviewer_note');
             })

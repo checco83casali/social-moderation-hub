@@ -8,6 +8,19 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.1.0] — 2026-12-07
+
+GDPR: segnalazioni protette, tre finestre di conservazione, cancellazione ed esportazione complete.
+
+**Dopo l'aggiornamento:** la migrazione 016 parte con il deploy via webhook (altrimenti `php bin/migrate.php`). I log passano a `logs/app-AAAA-MM-GG.log`.
+
+### Privacy (GDPR)
+- **Segnalazioni protette** — i commenti che possono costituire reato (segnalabili, in escalation, inoltrati) non vengono più cancellati su richiesta dell'interessato e hanno una conservazione propria (predefinita 180 giorni dall'ultima decisione). Un ricorso respinto non li declassa più (migrazione 016).
+- **Finestre di conservazione** — i commenti in revisione seguono ora la finestra delle violazioni. Le nuove installazioni partono da 15 / 60 / 180 giorni; le impostazioni esistenti non cambiano. Informativa 1.2.
+- **La cancellazione elimina tutte le copie** — l'anonimizzazione di un utente svuota anche gli eventi webhook grezzi che lo citano, elimina le note di training AI sui suoi commenti, i motivi dei ban, le impronte del testo e i termini di ricerca nel registro GDPR, in un'unica transazione. Anche la conservazione automatica rimuove impronte e vecchi motivi di ban.
+- **Esportazione per accesso e portabilità** — include note di training AI, voci di audit, richieste GDPR e la sola parte degli eventi webhook scritta dall'utente (mai dati di altri).
+- **Log** — le risposte grezze dell'AI non vengono più scritte; un file al giorno (`logs/app-AAAA-MM-GG.log`), conservato 14 giorni, livello INFO. Il vecchio `logs/app.log` si può eliminare.
+
 ## [2.0.2] — 2026-12-07
 
 Informativa privacy 1.1 e accesso più sicuro.

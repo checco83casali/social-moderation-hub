@@ -86,6 +86,9 @@ $retentionEnabled = $retentionDays > 0;
 $violationRetentionDaysRaw = (int) privacySetting('violation_retention_days', '0');
 $violationRetentionDays    = $violationRetentionDaysRaw > 0 ? $violationRetentionDaysRaw : $retentionDays;
 $violationRetentionEnabled = $violationRetentionDays > 0;
+// Segnalazioni: stessa regola di RetentionService::windows().
+$reportableRaw = (int) privacySetting('reportable_retention_days', (string) \ModerationHub\Services\RetentionService::DEFAULT_REPORTABLE_DAYS);
+$reportableDays = $violationRetentionEnabled ? max($violationRetentionDays, $reportableRaw) : 0;
 
 // Data del testo (nel codice) o, se successiva, quella impostata dall'operatore.
 ['it' => $dateIt, 'en' => $dateEn] = \ModerationHub\PrivacyPolicy::dates($policyDate);
@@ -357,12 +360,16 @@ amministrate per conto di terzi. La presente informativa è rivolta a:</p>
   </thead>
   <tbody>
     <tr>
-      <td>Commenti (contenuto) e log di moderazione (campi testuali) — commenti approvati o in revisione</td>
+      <td>Commenti (contenuto) e log di moderazione (campi testuali) — commenti approvati</td>
       <td><?php if ($retentionEnabled): ?><?= $retentionDays ?> giorni dall'ultima attività, poi anonimizzazione automatica: i campi sono sostituiti con un placeholder non reversibile; i dati statistici (decisione AI, categoria, severità, esito) sono conservati senza scadenza per finalità di sicurezza e reportistica.<?php else: ?>Anonimizzazione automatica non attualmente attiva (nessuna finestra di conservazione configurata): i dati restano identificabili fino a cancellazione manuale o esercizio del diritto alla cancellazione (§8).<?php endif; ?></td>
     </tr>
     <tr>
-      <td>Commenti nascosti o rimossi (contenuto), con i relativi campi testuali del log di moderazione e dei ricorsi</td>
+      <td>Commenti nascosti, rimossi o in revisione (contenuto), con i relativi campi testuali del log di moderazione e dei ricorsi</td>
       <td><?php if ($violationRetentionEnabled): ?><?= $violationRetentionDays ?> giorni dalla ricezione, poi anonimizzazione automatica (stessa finestra dei dati identificativi degli utenti con violazioni).<?php else: ?>Anonimizzazione automatica non attualmente attiva (§8).<?php endif; ?></td>
+    </tr>
+    <tr>
+      <td>Segnalazioni: commenti che possono costituire reato (segnalabili, in escalation o inoltrati alle autorità), con identità dell'autore e dati collegati</td>
+      <td><?php if ($reportableDays > 0): ?><?= $reportableDays ?> giorni dall'ultima decisione sul commento, poi anonimizzazione automatica.<?php else: ?>Anonimizzazione automatica non attualmente attiva (§8).<?php endif; ?></td>
     </tr>
     <tr>
       <td>Menzioni della pagina sotto post di altre pagine (estratto del testo, autore), se la funzione è attiva</td>
@@ -401,7 +408,7 @@ amministrate per conto di terzi. La presente informativa è rivolta a:</p>
 <ul>
   <li><strong>Accesso (art. 15):</strong> ottenere conferma che siano trattati dati che lo riguardano e riceverne copia.</li>
   <li><strong>Rettifica (art. 16):</strong> rettificare dati inesatti.</li>
-  <li><strong>Cancellazione (art. 17):</strong> ottenere la cancellazione dei dati («diritto all'oblio»), salvo obblighi di conservazione prevalenti.</li>
+  <li><strong>Cancellazione (art. 17):</strong> ottenere la cancellazione dei dati («diritto all'oblio»), salvo obblighi di conservazione prevalenti. Le segnalazioni di possibili reati (§7) non vengono cancellate su richiesta fino alla loro scadenza, per obblighi di legge o per accertare o difendere un diritto (art. 17.3.b ed e).</li>
   <li><strong>Limitazione (art. 18):</strong> ottenere la limitazione del trattamento in determinati casi.</li>
   <li><strong>Portabilità (art. 20):</strong> ricevere i propri dati in formato strutturato e leggibile da macchina (ove applicabile).</li>
   <li><strong>Opposizione (art. 21):</strong> opporsi al trattamento basato sul legittimo interesse; il Titolare valuterà la richiesta e potrà rifiutarla solo per motivi legittimi cogenti.</li>
@@ -659,6 +666,14 @@ DPO contact: <a href="mailto:<?= $orgEmail ?>"><?= $orgEmail ?></a></p>
       <td><?php if ($retentionEnabled): ?><?= $retentionDays ?> days from last activity, then automatic anonymisation: fields are replaced with a non-reversible placeholder; statistical data (AI decision, category, severity, outcome) is retained indefinitely for security and reporting purposes.<?php else: ?>Automatic anonymisation is not currently active (no retention window configured): data remains identifiable until manually deleted or until the right to erasure is exercised (§8).<?php endif; ?></td>
     </tr>
     <tr>
+      <td>Hidden, removed or under-review comments, with the related moderation log and appeal text fields</td>
+      <td><?php if ($violationRetentionEnabled): ?><?= $violationRetentionDays ?> days from receipt, then automatic anonymisation.<?php else: ?>Automatic anonymisation is not currently active (§8).<?php endif; ?></td>
+    </tr>
+    <tr>
+      <td>Reports: comments that may constitute a criminal offence (reportable, escalated or forwarded to the authorities), with the author's identity and related data</td>
+      <td><?php if ($reportableDays > 0): ?><?= $reportableDays ?> days from the last decision on the comment, then automatic anonymisation.<?php else: ?>Automatic anonymisation is not currently active (§8).<?php endif; ?></td>
+    </tr>
+    <tr>
       <td>Identifying user data (name, profile, platform ID) — users with no recorded violation</td>
       <td><?php if ($retentionEnabled): ?><?= $retentionDays ?> days from last activity, then automatic anonymisation.<?php else: ?>Automatic anonymisation is not currently active (§8).<?php endif; ?></td>
     </tr>
@@ -691,7 +706,7 @@ DPO contact: <a href="mailto:<?= $orgEmail ?>"><?= $orgEmail ?></a></p>
 <ul>
   <li><strong>Access (Art. 15):</strong> obtain confirmation of whether data concerning them is being processed and receive a copy.</li>
   <li><strong>Rectification (Art. 16):</strong> correct inaccurate data.</li>
-  <li><strong>Erasure (Art. 17):</strong> obtain deletion of their data («right to be forgotten»), subject to overriding retention obligations.</li>
+  <li><strong>Erasure (Art. 17):</strong> obtain deletion of their data («right to be forgotten»), subject to overriding retention obligations. Reports of possible criminal offences (§7) are not erased on request until they expire, to comply with legal obligations or to establish or defend legal claims (Art. 17(3)(b) and (e)).</li>
   <li><strong>Restriction (Art. 18):</strong> obtain restriction of processing in certain circumstances.</li>
   <li><strong>Portability (Art. 20):</strong> receive their data in a structured, machine-readable format (where applicable).</li>
   <li><strong>Object (Art. 21):</strong> object to processing based on legitimate interests; the Controller will assess the request and may refuse only for compelling legitimate grounds.</li>

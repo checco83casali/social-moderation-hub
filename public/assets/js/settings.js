@@ -124,6 +124,8 @@ async function loadSettings() {
       if (retEl) retEl.value = parseInt(d.data_retention_days ?? 0, 10);
       const violRetEl = document.getElementById('set-violation-retention-days');
       if (violRetEl) violRetEl.value = parseInt(d.violation_retention_days ?? 0, 10);
+      const repRetEl = document.getElementById('set-reportable-retention-days');
+      if (repRetEl) repRetEl.value = parseInt(d.reportable_retention_days ?? 180, 10);
       loadRetentionStatus();
 
       // Modelli e ragionamento AI
@@ -488,6 +490,11 @@ async function saveSettings() {
       const violRetDays = parseInt(violRetEl.value, 10);
       if (!isNaN(violRetDays) && violRetDays >= 0) payload.violation_retention_days = violRetDays;
     }
+    const repRetEl = document.getElementById('set-reportable-retention-days');
+    if (repRetEl && !repRetEl.disabled) {
+      const repRetDays = parseInt(repRetEl.value, 10);
+      if (!isNaN(repRetDays) && repRetDays >= 0) payload.reportable_retention_days = repRetDays;
+    }
     const hideEl = document.getElementById('set-hide-reply-template');
     if (hideEl && !hideEl.disabled) payload.hide_reply_template = hideEl.value.trim();
     const hideRepEl = document.getElementById('set-hide-reportable-reply-template');
@@ -767,10 +774,13 @@ async function loadRetentionStatus() {
       ? `, violazioni/ban <strong>${s.effective_violation_retention_days}</strong> giorni`
       : (s.retention_days > 0 ? `, violazioni/ban eredita la finestra generale (${s.effective_violation_retention_days} giorni)` : '');
 
+    const repNote = s.effective_reportable_retention_days > 0
+      ? `, segnalazioni <strong>${s.effective_reportable_retention_days}</strong> giorni` : '';
+
     const lr = s.last_run;
     if (!lr) {
       el.innerHTML = `<div style="padding:10px 12px;background:var(--warning-bg,#fff7ed);border:1px solid var(--warning,#fdba74);color:var(--warning-text,#9a3412);border-radius:var(--radius)">
-        ⚠️ Retention impostata a <strong>${s.retention_days}</strong> giorni${violNote} ma il cron non ha mai girato. Configura il cron sul server (vedi sotto).
+        ⚠️ Retention impostata a <strong>${s.retention_days}</strong> giorni${violNote}${repNote} ma il cron non ha mai girato. Configura il cron sul server (vedi sotto).
       </div>`;
       return;
     }

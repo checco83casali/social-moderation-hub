@@ -157,7 +157,7 @@ To go to production:
 | Webhook verification fails | Check that `META_WEBHOOK_VERIFY_TOKEN` in `.env` matches exactly what you entered in Meta |
 | Comments do not arrive | Check that the page has the webhook active: column `webhook_verified = 1` in `connected_pages` |
 | Comments arrive but are not moderated | Is there an active policy? Check the `policies` table: `is_active = 1` |
-| Signature errors (`403`) | Is `META_APP_SECRET` correct? Check `logs/app.log` |
+| Signature errors (`403`) | Is `META_APP_SECRET` correct? Check `logs/app-YYYY-MM-DD.log` |
 | `pages_manage_engagement` denied | The app is in development mode and the user has no role in the app |
 | Post context stays empty | The page token lacks `pages_read_engagement`: reconnect the page after granting it |
 

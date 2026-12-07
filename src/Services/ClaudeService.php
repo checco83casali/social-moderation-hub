@@ -545,7 +545,7 @@ FCASSESS;
             $data      = json_decode($clean, true);
 
             if (!is_array($data)) {
-                $this->logger?->warning("Fact-check assess returned unparseable response: {$raw}");
+                $this->logger?->warning("Fact-check assess returned unparseable response (" . strlen((string) $raw) . " byte)");
                 return $haikuResult;
             }
 
@@ -615,7 +615,7 @@ WBASSESS;
             $data      = json_decode($clean, true);
 
             if (!is_array($data)) {
-                $this->logger?->warning("Whataboutism assess returned unparseable response: {$raw}");
+                $this->logger?->warning("Whataboutism assess returned unparseable response (" . strlen((string) $raw) . " byte)");
                 return $prev;
             }
 
@@ -1057,7 +1057,7 @@ TRAIN;
         $data  = json_decode($clean, true);
 
         if (!is_array($data) || !isset($data['decision'])) {
-            $this->logger?->warning("Claude returned unparseable response: {$raw}");
+            $this->logger?->warning("Claude returned unparseable response (" . strlen((string) $raw) . " byte)");
             return new ModerationResult(
                 stage:      'human',
                 decision:   'uncertain',

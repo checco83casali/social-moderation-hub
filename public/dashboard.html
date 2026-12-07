@@ -916,7 +916,13 @@
                 <div class="form-group">
                   <label class="form-label">Anonimizza utenti con violazioni/ban dopo (giorni)</label>
                   <input class="form-input" type="number" id="set-violation-retention-days" min="0" max="3650" step="1" style="width:120px;text-align:center">
-                  <div style="font-size:11px;color:var(--muted);margin-top:5px">Finestra dedicata per l'identità degli utenti con almeno una violazione/ban registrati (nome, profilo) e per il contenuto dei commenti nascosti o rimossi — indipendente da quella generale sopra. <strong>0</strong> = eredita la finestra generale.</div>
+                  <div style="font-size:11px;color:var(--muted);margin-top:5px">Finestra dedicata per l'identità degli utenti con almeno una violazione/ban registrati (nome, profilo) e per il contenuto dei commenti nascosti, rimossi o in revisione — indipendente da quella generale sopra. <strong>0</strong> = eredita la finestra generale.</div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Anonimizza le segnalazioni dopo (giorni)</label>
+                  <input class="form-input" type="number" id="set-reportable-retention-days" min="0" max="3650" step="1" style="width:120px;text-align:center">
+                  <div style="font-size:11px;color:var(--muted);margin-top:5px">Commenti segnalabili, in escalation o inoltrati: contati dall&#39;ultima decisione e non cancellabili su richiesta dell&#39;utente finché conservati. Mai più breve della finestra violazioni. <strong>0</strong> = come le violazioni.</div>
                 </div>
 
                 <!-- Retention cron status (populated by loadRetentionStatus()) -->

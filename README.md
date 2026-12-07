@@ -182,10 +182,19 @@ App: `http://localhost:8080` · phpMyAdmin: `http://localhost:8081`
 
 ## Data retention (GDPR)
 
-The dashboard exposes an *Anonymizza dopo (giorni)* setting under **Impostazioni
-→ Retention dati**. After N days every comment / social user / log / webhook
-payload has its PII fields anonymised; statistical columns (AI decision,
-severity, timestamps, ban counts) are preserved.
+Three windows, configurable under **Impostazioni → Retention dati** (Pro and
+Enterprise). When one expires, PII fields are anonymised; statistical columns
+(AI decision, severity, timestamps, ban counts) are preserved.
+
+| Window | Applies to | New installations |
+|--------|------------|-------------------|
+| General | approved comments, webhook payloads, users with nothing hidden | 15 days |
+| Violations | hidden, removed or under-review comments and their authors | 60 days |
+| Reports | reportable, escalated or forwarded comments, from the last decision; not erased on request | 180 days |
+
+Appeal links are valid for 30 days. Installations created before these defaults
+keep their own settings (reports default to 180 days and are never shorter than
+violations).
 
 The work is done by a nightly cron entry:
 

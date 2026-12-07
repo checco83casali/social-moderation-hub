@@ -8,6 +8,19 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.1.0] — 2026-12-07
+
+GDPR: protected reports, three retention windows, complete erasure and export.
+
+**After updating:** migration 016 runs with the webhook deploy (otherwise `php bin/migrate.php`). Logs move to `logs/app-YYYY-MM-DD.log`.
+
+### Privacy (GDPR)
+- **Reports are protected** — comments that may be criminal offences (reportable, escalated, forwarded) are no longer erased on a data subject request and have their own retention window (default 180 days from the last decision). A rejected appeal no longer downgrades them (migration 016).
+- **Retention windows** — under-review comments now follow the violations window. New installations start at 15 / 60 / 180 days; existing settings are not changed. Privacy notice 1.2.
+- **Erasure removes every copy** — anonymising a user now also blanks the raw webhook events that mention them, deletes AI training notes on their comments, clears ban reasons, text fingerprints and search terms in the GDPR request log, all in one transaction. Retention also clears text fingerprints and old ban reasons.
+- **Access/portability export** now includes AI training notes, audit log entries, GDPR requests and the user's own part of webhook events (never other people's data).
+- **Logs** — raw AI replies are no longer written; one log file per day (`logs/app-YYYY-MM-DD.log`), kept 14 days, level INFO. The old `logs/app.log` can be deleted.
+
 ## [2.0.2] — 2026-12-07
 
 Privacy notice 1.1 and safer sign-in.

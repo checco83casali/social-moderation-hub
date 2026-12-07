@@ -9,19 +9,15 @@ use Illuminate\Database\Capsule\Manager as DB;
 /**
  * GDPR data-retention anonymisation.
  *
- * Reads two independent settings from `app_settings`:
- *   - `data_retention_days`      → window for general operational data
- *     (comment content, moderation log free text, appeal text, webhook
- *     payloads, and the identity of social users with no recorded violation)
- *   - `violation_retention_days` → window for the identity of social users
- *     who *have* a recorded violation/ban (`violation_count` > 0, a row in
- *     `ban_records` or a comment in VIOLATION_STATUSES) AND for the content of
- *     the violating comments themselves (hidden/removed, with their moderation
- *     log free text and appeals); typically longer than the general window, since
- *     abuse/recidivism history has its own retention justification (GDPR
- *     art. 5.1.e still requires a bounded period, just not the same one).
- *     0/unset → falls back to `data_retention_days` (same window for everyone).
- *   - 0 on both → feature fully disabled, no-op.
+ * Tre finestre, lette da `app_settings` (vedi windows()):
+ *   - `data_retention_days`       → generale: commenti approvati, webhook, identità di chi
+ *     non ha commenti nascosti o violazioni, menzioni, note di training;
+ *   - `violation_retention_days`  → commenti nascosti, rimossi o in revisione, loro log e
+ *     ricorsi, identità degli autori, audit; 0 = come la generale;
+ *   - `reportable_retention_days` → segnalazioni (REPORTABLE_STATUSES), contate dall'ultima
+ *     decisione; mai più breve della precedente; assente = 180, 0 = come la precedente.
+ * Una finestra disattivata (0 dopo l'eredità) non cancella nulla del suo gruppo. Finché una
+ * segnalazione è conservata, restano anche identità dell'autore, motivi dei ban e audit.
  *
  * The violation-count itself (an integer, no PII) is never anonymised or
  * deleted by either window — it is a statistical/audit column, like AI
@@ -40,14 +36,15 @@ class RetentionService
 {
     public const ANON_PLACEHOLDER = '[anonymised]';
 
-    /**
-     * Stati di un commento che costituisce una violazione (schermate "Commenti nascosti" e
-     * rimossi, segnalabili, ricorsi): contenuto e dati collegati seguono la finestra delle
-     * violazioni, come l'identità del loro autore, non quella generale.
-     */
-    public const VIOLATION_STATUSES = [
-        'hidden', 'hidden_reportable', 'escalated_reportable', 'removed', 'reported_legal', 'appeal_pending',
+    /** Possibili illeciti penali: conservazione più lunga e niente cancellazione su richiesta. */
+    public const REPORTABLE_STATUSES = ['hidden_reportable', 'escalated_reportable', 'reported_legal'];
+
+    /** Commenti nascosti, rimossi o ancora in revisione: finestra "violazioni". */
+    public const EXTENDED_STATUSES = [
+        'hidden', 'removed', 'appeal_pending', 'escalated_human', 'escalated_sonnet', 'pending',
     ];
+
+    public const DEFAULT_REPORTABLE_DAYS = 180;
 
     /** Marker used in UNIQUE columns where we need a non-null but anonymous value. */
     private const ANON_PREFIX = 'anon_';
@@ -59,6 +56,7 @@ class RetentionService
      *     skipped: false,
      *     retention_days: int,
      *     violation_retention_days: int,
+     *     reportable_retention_days: int,
      *     cutoff: ?string,
      *     violation_cutoff: ?string,
      *     anonymised: array<string,int>,
@@ -72,15 +70,9 @@ class RetentionService
         $startedAt = microtime(true);
         $startedAtStr = date('Y-m-d H:i:s', (int) $startedAt);
 
-        $settings = DB::table('app_settings')
-            ->whereIn('key', ['data_retention_days', 'violation_retention_days'])
-            ->pluck('value', 'key');
+        ['general' => $days, 'violation' => $violationDays, 'reportable' => $reportableDays] = self::windows();
 
-        $days           = (int) ($settings['data_retention_days'] ?? 0);
-        $violationDays  = (int) ($settings['violation_retention_days'] ?? 0);
-        $effectiveViolationDays = $violationDays > 0 ? $violationDays : $days;
-
-        if ($days <= 0 && $effectiveViolationDays <= 0) {
+        if ($days <= 0 && $violationDays <= 0) {
             return [
                 'skipped'    => true,
                 'reason'     => 'data_retention_days and violation_retention_days are both 0 (disabled)',
@@ -88,17 +80,27 @@ class RetentionService
             ];
         }
 
-        $cutoff          = $days > 0 ? date('Y-m-d H:i:s', (int) strtotime("-{$days} days")) : null;
-        $violationCutoff = $effectiveViolationDays > 0 ? date('Y-m-d H:i:s', (int) strtotime("-{$effectiveViolationDays} days")) : null;
+        $before = fn(int $n): ?string => $n > 0 ? date('Y-m-d H:i:s', (int) strtotime("-{$n} days")) : null;
+        $cutoff           = $before($days);
+        $violationCutoff  = $before($violationDays);
+        $reportableCutoff = $before($reportableDays);
+        $windows = ['general' => $cutoff, 'extended' => $violationCutoff, 'reportable' => $reportableCutoff];
 
         $counts = [
-            // Commenti, log e ricorsi: finestra generale, ma quella delle violazioni per i
-            // commenti nascosti/rimossi (VIOLATION_STATUSES).
-            'comments'        => $this->bothWindows($cutoff, $violationCutoff, $this->anonymiseComments(...)),
+            // Commenti, log e ricorsi: ogni gruppo con la sua finestra.
+            'comments'        => $this->eachWindow($windows, $this->anonymiseComments(...)),
+            'moderation_log'  => $this->eachWindow($windows, $this->anonymiseModerationLog(...)),
+            'appeal_records'  => $this->eachWindow($windows, $this->anonymiseAppealRecords(...)),
+            // Dopo i commenti: l'autore di una segnalazione scaduta torna anonimizzabile.
             'social_users'    => $this->anonymiseSocialUsers($cutoff, $violationCutoff),
-            'moderation_log'  => $this->bothWindows($cutoff, $violationCutoff, $this->anonymiseModerationLog(...)),
-            'appeal_records'  => $this->bothWindows($cutoff, $violationCutoff, $this->anonymiseAppealRecords(...)),
             'webhook_events'  => $cutoff !== null ? $this->anonymiseWebhookEvents($cutoff) : 0,
+            // Righe anonimizzate prima di questa versione: conservavano l'impronta del testo.
+            'old_hashes'      => $this->clearOldHashes(),
+            // Motivi dei ban (possono essere testo libero del moderatore): finestra delle violazioni.
+            'ban_records'     => $violationCutoff !== null
+                ? DB::table('ban_records')->where('created_at', '<', $violationCutoff)->whereNotNull('reason')
+                    ->whereNotIn('social_user_id', $this->protectedUserIds())->update(['reason' => null])
+                : 0,
             // Audit: stessa finestra delle violazioni; scaduta quella, le righe vengono ELIMINATE.
             'audit_log'       => $violationCutoff !== null ? $this->purgeAuditLog($violationCutoff) : 0,
             // Riassunti dei post (contesto per l'AI): eliminati con la finestra generale.
@@ -113,7 +115,8 @@ class RetentionService
         $result = [
             'skipped'                  => false,
             'retention_days'           => $days,
-            'violation_retention_days' => $effectiveViolationDays,
+            'violation_retention_days' => $violationDays,
+            'reportable_retention_days' => $reportableDays,
             'cutoff'                   => $cutoff,
             'violation_cutoff'         => $violationCutoff,
             'anonymised'               => $counts,
@@ -131,44 +134,112 @@ class RetentionService
     // ──────────────────────────────────────────────────────────────────
 
     /**
-     * Applica $fn ai commenti "normali" con la soglia generale e a quelli in violazione
-     * con la soglia delle violazioni; una soglia null lascia intatto il suo gruppo.
+     * Giorni effettivi delle tre finestre (0 = disattivata).
      *
-     * @param callable(string, bool): int $fn
+     * @return array{general: int, violation: int, reportable: int}
      */
-    private function bothWindows(?string $generalCutoff, ?string $violationCutoff, callable $fn): int
+    public static function windows(): array
     {
-        return ($generalCutoff !== null ? $fn($generalCutoff, false) : 0)
-             + ($violationCutoff !== null ? $fn($violationCutoff, true) : 0);
+        $settings = DB::table('app_settings')
+            ->whereIn('key', ['data_retention_days', 'violation_retention_days', 'reportable_retention_days'])
+            ->pluck('value', 'key');
+
+        $general    = max(0, (int) ($settings['data_retention_days'] ?? 0));
+        $violation  = (int) ($settings['violation_retention_days'] ?? 0);
+        $violation  = $violation > 0 ? $violation : $general;
+        $reportable = (int) ($settings['reportable_retention_days'] ?? self::DEFAULT_REPORTABLE_DAYS);
+        // Mai più breve delle violazioni; se quelle sono conservate per sempre, anche queste.
+        $reportable = $violation > 0 ? max($violation, $reportable) : 0;
+
+        return ['general' => $general, 'violation' => $violation, 'reportable' => $reportable];
     }
 
     /**
-     * Sottoquery degli id dei commenti nel gruppo indicato (in violazione o no).
+     * ID dei commenti segnalati, compresi quelli con un ricorso aperto contro una segnalazione.
+     * Con $onlyKept restano quelli non ancora anonimizzati. Si restituisce un elenco e non una
+     * sottoquery: MySQL non permette di aggiornare una tabella leggendola nella stessa istruzione.
      *
-     * @return \Closure(\Illuminate\Database\Query\Builder): void
+     * @return list<int>
      */
-    private function commentGroup(bool $violation): \Closure
+    public static function reportableIds(bool $onlyKept = false): array
     {
-        return function ($q) use ($violation): void {
-            $q->select('id')->from('comments');
-            $violation
-                ? $q->whereIn('status', self::VIOLATION_STATUSES)
-                : $q->whereNotIn('status', self::VIOLATION_STATUSES);
-        };
+        $hasPrevious = DB::schema()->hasColumn('appeal_records', 'previous_status');
+        $query = DB::table('comments')->where(function ($q) use ($hasPrevious) {
+            $q->whereIn('status', self::REPORTABLE_STATUSES);
+            if ($hasPrevious) {
+                $q->orWhere(function ($appealed) {
+                    $appealed->where('status', 'appeal_pending')->whereIn('id', function ($sub) {
+                        $sub->select('comment_id')->from('appeal_records')->whereIn('previous_status', self::REPORTABLE_STATUSES);
+                    });
+                });
+            }
+        });
+        if ($onlyKept) {
+            $query->where('content', '!=', self::ANON_PLACEHOLDER);
+        }
+        return array_values(array_map('intval', $query->pluck('id')->all()));
     }
 
-    private function anonymiseComments(string $cutoff, bool $violation): int
+    /** @return list<int> autori di segnalazioni ancora conservate */
+    private function protectedUserIds(): array
     {
-        $rows = DB::table('comments')
-            ->where('received_at', '<', $cutoff)
-            ->where(function ($q) use ($violation) {
-                $violation
-                    ? $q->whereIn('status', self::VIOLATION_STATUSES)
-                    : $q->whereNotIn('status', self::VIOLATION_STATUSES);
-            })
-            ->where('content', '!=', self::ANON_PLACEHOLDER)
-            ->select('id')
-            ->get();
+        return array_values(array_map('intval', DB::table('comments')
+            ->whereIn('id', self::reportableIds(true))
+            ->whereNotNull('social_user_id')
+            ->pluck('social_user_id')->unique()->all()));
+    }
+
+    /**
+     * Applica $fn a ogni gruppo di commenti con la sua soglia; una soglia null lascia intatto il gruppo.
+     *
+     * @param array<string,?string> $windows
+     * @param callable(string, string): int $fn
+     */
+    private function eachWindow(array $windows, callable $fn): int
+    {
+        $count = 0;
+        foreach ($windows as $group => $cutoff) {
+            $count += $cutoff !== null ? $fn($cutoff, $group) : 0;
+        }
+        return $count;
+    }
+
+    /** Query sui commenti del gruppo: 'general', 'extended' o 'reportable'. */
+    private function commentsOf(string $group): \Illuminate\Database\Query\Builder
+    {
+        $reportable = self::reportableIds();
+        $query = DB::table('comments');
+        if ($group === 'reportable') {
+            return $query->whereIn('id', $reportable);
+        }
+        $query->whereNotIn('id', $reportable);
+        return $group === 'extended'
+            ? $query->whereIn('status', self::EXTENDED_STATUSES)
+            : $query->whereNotIn('status', self::EXTENDED_STATUSES);
+    }
+
+    /**
+     * Id dei commenti del gruppo, per le tabelle collegate. Per le segnalazioni conta la data
+     * dell'ultima decisione sul commento, non quella della singola riga collegata.
+     *
+     * @return list<int>
+     */
+    private function commentIds(string $group, string $cutoff): array
+    {
+        $query = $this->commentsOf($group);
+        if ($group === 'reportable') {
+            $query->whereRaw('COALESCE(processed_at, received_at) < ?', [$cutoff]);
+        }
+        return array_values(array_map('intval', $query->pluck('id')->all()));
+    }
+
+    private function anonymiseComments(string $cutoff, string $group): int
+    {
+        $query = $this->commentsOf($group)->where('content', '!=', self::ANON_PLACEHOLDER);
+        $group === 'reportable'
+            ? $query->whereRaw('COALESCE(processed_at, received_at) < ?', [$cutoff])
+            : $query->where('received_at', '<', $cutoff);
+        $rows = $query->select('id')->get();
 
         $count = 0;
         foreach ($rows as $row) {
@@ -176,7 +247,13 @@ class RetentionService
                 'content'             => self::ANON_PLACEHOLDER,
                 'platform_comment_id' => self::ANON_PREFIX . 'c_' . $row->id,
                 'appeal_token'        => null,
+                // L'impronta del testo permetterebbe di riconoscere un commento noto.
+                'content_hash'        => hash('sha256', self::ANON_PREFIX . $row->id),
             ]);
+            if (DB::schema()->hasColumn('comments', 'edit_baseline_hash')) {
+                DB::table('comments')->where('id', $row->id)
+                    ->update(['edit_baseline_hash' => null, 'edit_baseline_norm' => null, 'edit_recheck_at' => null]);
+            }
             $count++;
         }
         return $count;
@@ -213,13 +290,14 @@ class RetentionService
             $query->select(DB::raw(1))
                 ->from('comments')
                 ->whereColumn('comments.social_user_id', 'social_users.id')
-                ->whereIn('comments.status', self::VIOLATION_STATUSES);
+                ->whereIn('comments.status', [...self::EXTENDED_STATUSES, ...self::REPORTABLE_STATUSES]);
         };
 
         // Use updated_at so that users still active (recent ban/violation)
         // are kept fully identified.
         $rows = DB::table('social_users')
             ->where('updated_at', '<', $cutoff)
+            ->whereNotIn('id', $this->protectedUserIds())
             ->where(function ($q) {
                 $q->where('display_name', '!=', self::ANON_PLACEHOLDER)
                   ->orWhereNull('display_name');
@@ -249,15 +327,15 @@ class RetentionService
         return $count;
     }
 
-    private function anonymiseModerationLog(string $cutoff, bool $violation): int
+    private function anonymiseModerationLog(string $cutoff, string $group): int
     {
         // Keep AI decision, categories, severity, latency, model, final_action,
         // confidence — these are statistically useful and contain no PII.
         // Strip the free-text fields that may quote the original comment or
         // contain moderator notes.
         return DB::table('moderation_log')
-            ->where('created_at', '<', $cutoff)
-            ->whereIn('comment_id', $this->commentGroup($violation))
+            ->when($group !== 'reportable', fn($q) => $q->where('created_at', '<', $cutoff))
+            ->whereIn('comment_id', $this->commentIds($group, $cutoff))
             ->where(function ($q) {
                 $q->whereNotNull('ai_reason')
                   ->orWhereNotNull('ai_public_reason')
@@ -280,11 +358,11 @@ class RetentionService
             ]);
     }
 
-    private function anonymiseAppealRecords(string $cutoff, bool $violation): int
+    private function anonymiseAppealRecords(string $cutoff, string $group): int
     {
         return DB::table('appeal_records')
-            ->where('submitted_at', '<', $cutoff)
-            ->whereIn('comment_id', $this->commentGroup($violation))
+            ->when($group !== 'reportable', fn($q) => $q->where('submitted_at', '<', $cutoff))
+            ->whereIn('comment_id', $this->commentIds($group, $cutoff))
             ->where(function ($q) {
                 $q->whereNotNull('appeal_text')
                   ->orWhereNotNull('reviewer_note');
@@ -295,11 +373,27 @@ class RetentionService
             ]);
     }
 
+    private function clearOldHashes(): int
+    {
+        $count = 0;
+        foreach (DB::table('comments')->where('content', self::ANON_PLACEHOLDER)->get(['id', 'content_hash']) as $row) {
+            $hash = hash('sha256', self::ANON_PREFIX . $row->id);
+            if ($row->content_hash !== $hash) {
+                DB::table('comments')->where('id', $row->id)->update(['content_hash' => $hash]);
+                $count++;
+            }
+        }
+        return $count;
+    }
+
     /** Elimina le righe del registro di audit più vecchie della finestra di conservazione. */
     private function purgeAuditLog(string $cutoff): int
     {
         try {
-            return (int) DB::table('audit_log')->where('created_at', '<', $cutoff)->delete();
+            // Le righe sulle segnalazioni ancora conservate restano.
+            return (int) DB::table('audit_log')->where('created_at', '<', $cutoff)
+                ->where(fn($q) => $q->whereNull('comment_id')->orWhereNotIn('comment_id', self::reportableIds(true)))
+                ->delete();
         } catch (\Throwable) {
             return 0;   // tabella non ancora migrata
         }

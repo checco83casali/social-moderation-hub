@@ -128,7 +128,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $comment && !$alreadyAppealed && !$
             // Il link è scaduto tra l'apertura della pagina e l'invio del modulo.
             $error = 'Il link di ricorso non è valido oppure è scaduto (validità 30 giorni).';
         } else {
-            DB::table('appeal_records')->insert([
+            // Lo stato di partenza decide la conservazione (una segnalazione resta tale).
+            $previous = DB::schema()->hasColumn('appeal_records', 'previous_status')
+                ? ['previous_status' => DB::table('comments')->where('id', $decoded['comment_id'])->value('status')]
+                : [];
+            DB::table('appeal_records')->insert($previous + [
                 'comment_id'     => $decoded['comment_id'],
                 'social_user_id' => $decoded['social_user_id'],
                 'appeal_text'    => $appealText,

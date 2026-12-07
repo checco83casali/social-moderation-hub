@@ -92,7 +92,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
       </div>
       <div class="t-cell">
         <div class="t-label">Conservazione</div>
-        <div class="t-val">Contenuto commenti e log di moderazione: <?php if ($retentionEnabled): ?><?= $retentionDays ?> giorni dall'ultima attività, poi anonimizzazione automatica.<?php else: ?>anonimizzazione automatica non attualmente configurata.<?php endif; ?> Dati identificativi dell'utente: vedi Trattamento 2.</div>
+        <div class="t-val">Contenuto commenti e log di moderazione: <?php if ($retentionEnabled): ?><?= $retentionDays ?> giorni dall'ultima attività, poi anonimizzazione automatica.<?php else: ?>anonimizzazione automatica non attualmente configurata.<?php endif; ?> Dati identificativi dell'utente: vedi Trattamento 2. Segnalazioni di possibili reati: <?php if ($reportableRetentionDays > 0): ?><?= (int) $reportableRetentionDays ?> giorni dall'ultima decisione<?php else: ?>senza scadenza automatica configurata<?php endif; ?>; escluse dalla cancellazione su richiesta (art. 17.3.b ed e).</div>
       </div>
       <div class="t-cell t-full">
         <div class="t-label">Destinatari / Responsabili</div>
