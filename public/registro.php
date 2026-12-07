@@ -92,7 +92,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
       </div>
       <div class="t-cell">
         <div class="t-label">Conservazione</div>
-        <div class="t-val">Contenuto commenti e log di moderazione: <?php if ($retentionEnabled): ?><?= $retentionDays ?> giorni dall'ultima attività, poi anonimizzazione automatica.<?php else: ?>anonimizzazione automatica non attualmente configurata.<?php endif; ?> Dati identificativi dell'utente: vedi Trattamento 2. Segnalazioni di possibili reati: <?php if ($reportableRetentionDays > 0): ?><?= (int) $reportableRetentionDays ?> giorni dall'ultima decisione<?php else: ?>senza scadenza automatica configurata<?php endif; ?>; escluse dalla cancellazione su richiesta (art. 17.3.b ed e).</div>
+        <div class="t-val">Contenuto commenti e log di moderazione: <?php if ($retentionEnabled || $violationRetentionEnabled): ?>commenti approvati <?= $retentionEnabled ? (int) $retentionDays . ' giorni' : 'senza scadenza' ?>; nascosti, rimossi o in revisione <?= $violationRetentionEnabled ? (int) $violationRetentionDays . ' giorni' : 'senza scadenza' ?>; segnalazioni <?= $reportableRetentionDays > 0 ? (int) $reportableRetentionDays . ' giorni' : 'senza scadenza' ?><?php else: ?>anonimizzazione automatica non attualmente configurata<?php endif; ?>, poi anonimizzazione. Dati identificativi dell'utente: vedi Trattamento 2. Segnalazioni di possibili reati: <?php if ($reportableRetentionDays > 0): ?><?= (int) $reportableRetentionDays ?> giorni dall'ultima decisione<?php else: ?>senza scadenza automatica configurata<?php endif; ?>; escluse dalla cancellazione su richiesta (art. 17.3.b ed e).</div>
       </div>
       <div class="t-cell t-full">
         <div class="t-label">Destinatari / Responsabili</div>
@@ -182,7 +182,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
       </div>
       <div class="t-cell">
         <div class="t-label">Conservazione</div>
-        <div class="t-val">Token: 30 giorni. Testo appello e note del revisore: <?php if ($retentionEnabled): ?><?= $retentionDays ?> giorni dalla presentazione (coerente con la finestra generale del log di moderazione).<?php else: ?>anonimizzazione automatica non attualmente configurata.<?php endif; ?></div>
+        <div class="t-val">Token: 30 giorni. Testo appello e note del revisore, come il commento contestato: <?php if ($retentionEnabled || $violationRetentionEnabled): ?>commenti approvati <?= $retentionEnabled ? (int) $retentionDays . ' giorni' : 'senza scadenza' ?>; nascosti, rimossi o in revisione <?= $violationRetentionEnabled ? (int) $violationRetentionDays . ' giorni' : 'senza scadenza' ?>; segnalazioni <?= $reportableRetentionDays > 0 ? (int) $reportableRetentionDays . ' giorni' : 'senza scadenza' ?><?php else: ?>anonimizzazione automatica non attualmente configurata<?php endif; ?>.</div>
       </div>
       <div class="t-cell t-full">
         <div class="t-label">Destinatari</div>
@@ -215,9 +215,9 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
         <div class="t-val">
           <ul>
             <li>Email aziendale</li>
-            <li>Token SSO (Microsoft Azure AD / Entra ID)</li>
+            <li>Impronta della password o identificativo del provider di accesso esterno, se attivato</li>
             <li>JWT di sessione</li>
-            <li>Log di accesso (IP, user-agent, timestamp)</li>
+            <li>Data dell'ultimo accesso; IP per il limite ai tentativi e nei log tecnici; user-agent per le notifiche</li>
             <li>Decisioni di moderazione e note</li>
           </ul>
         </div>
@@ -228,11 +228,11 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
       </div>
       <div class="t-cell">
         <div class="t-label">Conservazione</div>
-        <div class="t-val">Log di accesso: 12 mesi. Campi testuali del log di moderazione: <?php if ($retentionEnabled): ?><?= $retentionDays ?> giorni.<?php else: ?>anonimizzazione automatica non attualmente configurata.<?php endif; ?> Dati account: per la durata del rapporto + 6 mesi.</div>
+        <div class="t-val">Tentativi di accesso: 15 minuti; log applicativi: 14 giorni; log del server web secondo l'hosting. Campi testuali del log di moderazione: <?php if ($retentionEnabled || $violationRetentionEnabled): ?>commenti approvati <?= $retentionEnabled ? (int) $retentionDays . ' giorni' : 'senza scadenza' ?>; nascosti, rimossi o in revisione <?= $violationRetentionEnabled ? (int) $violationRetentionDays . ' giorni' : 'senza scadenza' ?>; segnalazioni <?= $reportableRetentionDays > 0 ? (int) $reportableRetentionDays . ' giorni' : 'senza scadenza' ?><?php else: ?>anonimizzazione automatica non attualmente configurata<?php endif; ?>. Dati account: per la durata del rapporto + 6 mesi.</div>
       </div>
       <div class="t-cell t-full">
         <div class="t-label">Destinatari</div>
-        <div class="t-val">Microsoft Corporation (Azure AD SSO, SCC + Data Protection Addendum). Nessun altro destinatario esterno.</div>
+        <div class="t-val">Google, Meta o Microsoft come provider di accesso, solo se attivato. Nessun altro destinatario esterno.</div>
       </div>
     </div>
   </div>
@@ -258,7 +258,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
       </div>
       <div class="t-cell">
         <div class="t-label">Conservazione</div>
-        <div class="t-val">Coerente con la conservazione del log di moderazione associato (<?php if ($retentionEnabled): ?><?= $retentionDays ?> giorni<?php else: ?>anonimizzazione automatica non attualmente configurata<?php endif; ?>).</div>
+        <div class="t-val">Coerente con la conservazione del log di moderazione associato (<?php if ($retentionEnabled || $violationRetentionEnabled): ?>commenti approvati <?= $retentionEnabled ? (int) $retentionDays . ' giorni' : 'senza scadenza' ?>; nascosti, rimossi o in revisione <?= $violationRetentionEnabled ? (int) $violationRetentionDays . ' giorni' : 'senza scadenza' ?>; segnalazioni <?= $reportableRetentionDays > 0 ? (int) $reportableRetentionDays . ' giorni' : 'senza scadenza' ?><?php else: ?>anonimizzazione automatica non attualmente configurata<?php endif; ?>).</div>
       </div>
       <div class="t-cell t-full">
         <div class="t-label">Destinatari</div>
@@ -295,14 +295,14 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
         <td>T1, T2, T3 (accesso Pagina e commenti)</td>
       </tr>
       <tr>
-        <td><strong>Microsoft Corporation</strong><br>One Microsoft Way, Redmond WA 98052</td>
+        <td><strong>Provider di accesso esterno</strong><br>(Google, Meta o Microsoft, solo se attivato)</td>
         <td>Responsabile del trattamento (Identity Provider)</td>
         <td>UE / USA</td>
-        <td>SCC + Microsoft Data Protection Addendum (DPA)</td>
+        <td>SCC e condizioni sul trattamento dei dati del provider</td>
         <td>T4 (autenticazione SSO amministratori)</td>
       </tr>
       <tr>
-        <td><strong>Hosting provider</strong><br>(cPanel shared hosting)</td>
+        <td><strong>Hosting provider</strong><br>(da indicare)</td>
         <td>Responsabile del trattamento (infrastruttura)</td>
         <td>Da verificare</td>
         <td>Contratto di hosting con clausole DPA — verificare con il provider specifico</td>
@@ -314,9 +314,9 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
   <!-- ── 5. Misure di sicurezza ── -->
   <h2>5. Misure di sicurezza (art. 32 GDPR)</h2>
   <div class="sicurezza">
-    <div class="sic-item"><strong>Cifratura in transito</strong>TLS 1.2+ su tutte le comunicazioni API (Anthropic, Meta, Microsoft).</div>
+    <div class="sic-item"><strong>Cifratura in transito</strong>TLS 1.2+ su tutte le comunicazioni API (Anthropic, Meta e provider di accesso).</div>
     <div class="sic-item"><strong>Pseudonimizzazione</strong>ID Facebook sostituito con hash HMAC-SHA256 prima di qualsiasi trasmissione all'AI.</div>
-    <div class="sic-item"><strong>Autenticazione</strong>SSO Azure AD con MFA per gli amministratori. JWT firmato per le sessioni.</div>
+    <div class="sic-item"><strong>Autenticazione</strong>Password conservate come impronta o accesso esterno facoltativo; limite ai tentativi; token di sessione firmato. Nessun secondo fattore imposto dall'applicazione.</div>
     <div class="sic-item"><strong>Controllo accessi</strong>Principio del minimo privilegio: ruoli admin / moderator / supervisor con permessi differenziati.</div>
     <div class="sic-item"><strong>Audit log</strong>Ogni decisione di moderazione è registrata con timestamp, utente e modello AI utilizzato.</div>
     <div class="sic-item"><strong>Conservazione limitata</strong>Eliminazione automatica programmata per ogni categoria di dati secondo i periodi definiti.</div>

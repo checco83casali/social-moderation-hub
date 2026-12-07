@@ -337,8 +337,8 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
     Misure di prevenzione
   </p>
   <ul class="measures">
-    <li><strong>Accesso ristretto per IP:</strong> il dashboard è concepito per essere accessibile solo da IP interni o VPN (<code>docs/deployment-security.md</code>). Solo <code>/webhook/meta</code> è pubblico.</li>
-    <li><strong>Autenticazione JWT + SSO:</strong> token firmati con <code>APP_SECRET</code> ≥ 32 char; MFA tramite Azure AD/Entra ID per gli amministratori.</li>
+    <li><strong>Accesso ristretto per IP (facoltativo):</strong> la dashboard può essere limitata a IP interni o VPN con <code>INTERNAL_IP_ALLOWLIST</code> (<code>docs/deployment-security.md</code>). Senza questa impostazione la pagina di accesso è raggiungibile da internet.</li>
+    <li><strong>Autenticazione:</strong> password (almeno 12 caratteri, conservate come impronta) o accesso esterno facoltativo; limite ai tentativi; token firmati con <code>APP_SECRET</code> ≥ 32 caratteri e ricontrollati nel database. L'applicazione non impone un secondo fattore: dove richiesto, va attivato presso il provider di accesso.</li>
     <li><strong>OAUTH_ALLOWED_EMAIL_DOMAINS:</strong> limita il login ai soli account del dominio aziendale, prevenendo accessi con account OAuth personali.</li>
     <li><strong>Segreti distinti e forti:</strong> <code>APP_SECRET</code>, <code>META_WEBHOOK_VERIFY_TOKEN</code>, <code>META_APP_SECRET</code> devono essere valori distinti (verificato dall'installer). Il file <code>.env</code> non deve essere versionato né accessibile via web.</li>
     <li><strong>TLS obbligatorio:</strong> tutte le comunicazioni (dashboard, API, webhook) devono transitare su HTTPS. HTTP deve essere rediretto o bloccato.</li>
@@ -352,7 +352,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
     Rilevamento degli incidenti
   </p>
   <ul class="measures">
-    <li><strong>Log di accesso amministratori:</strong> ogni accesso alla dashboard è registrato (IP, user-agent, timestamp). Revisione periodica raccomandata (mensile o automatizzata con alert su login da IP inusuali).</li>
+    <li><strong>Controllo degli accessi:</strong> l'applicazione conserva la data dell'ultimo accesso di ogni account, non un registro degli accessi. Per rilevare accessi anomali servono i log del server web, da conservare e controllare secondo la politica del Titolare.</li>
     <li><strong>Audit trail delle decisioni:</strong> ogni azione di moderazione è attribuita a un utente amministratore. Azioni di massa anomale sono rilevabili a posteriori.</li>
     <li><strong>Monitoraggio server:</strong> il titolare deve attivare alert sull'hosting per accessi SSH insoliti, variazioni ai file di configurazione (<code>.env</code>, <code>index.php</code>) e picchi di query DB.</li>
   </ul>
@@ -404,7 +404,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
 
   <h3>R4 — Trasferimento a Anthropic</h3>
   <ul class="measures">
-    <li><strong>Minimizzazione:</strong> vengono inviati ad Anthropic solo il testo del commento e i metadati necessari per il contesto (ID utente, contatore violazioni, nome pagina). Nessun dato identificativo diretto (nome, email, foto) viene trasmesso.</li>
+    <li><strong>Minimizzazione:</strong> vengono inviati ad Anthropic solo il testo del commento e i metadati necessari per il contesto (pseudonimo non reversibile, contatore violazioni, stato del ban, fasce di anzianità e follower dell'account). Nessun dato identificativo diretto (nome, email, foto) viene trasmesso.</li>
     <li><strong>DPA con Anthropic:</strong> il DPA con Clausole Contrattuali Standard è incorporato automaticamente nei Commercial Terms of Service di Anthropic, accettati al momento della sottoscrizione dell'API key — nessun documento separato da firmare.</li>
     <li><strong>Nessun training:</strong> i dati inviati ad Anthropic tramite API non vengono usati per addestrare i modelli (policy Anthropic API as of data di redazione).</li>
   </ul>
@@ -871,8 +871,8 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
     Prevention measures
   </p>
   <ul class="measures">
-    <li><strong>IP-restricted access:</strong> the dashboard is designed to be reachable only from internal IPs or VPN (<code>docs/deployment-security.md</code>). Only <code>/webhook/meta</code> is public.</li>
-    <li><strong>JWT authentication + SSO:</strong> tokens signed with <code>APP_SECRET</code> ≥ 32 chars; MFA via Azure AD/Entra ID for administrators.</li>
+    <li><strong>IP-restricted access (optional):</strong> the dashboard can be limited to internal IPs or VPN with <code>INTERNAL_IP_ALLOWLIST</code> (<code>docs/deployment-security.md</code>). Without it, the sign-in page is reachable from the internet.</li>
+    <li><strong>Authentication:</strong> password (at least 12 characters, stored as a hash) or optional external sign-in; limited attempts; tokens signed with <code>APP_SECRET</code> ≥ 32 chars and re-checked against the database. The application does not enforce a second factor: where required, enable it at the sign-in provider.</li>
     <li><strong>OAUTH_ALLOWED_EMAIL_DOMAINS:</strong> restricts login to the corporate domain's accounts only, preventing access with personal OAuth accounts.</li>
     <li><strong>Distinct, strong secrets:</strong> <code>APP_SECRET</code>, <code>META_WEBHOOK_VERIFY_TOKEN</code>, <code>META_APP_SECRET</code> must be distinct values (verified by the installer). The <code>.env</code> file must not be version-controlled or web-accessible.</li>
     <li><strong>TLS mandatory:</strong> all communications (dashboard, API, webhook) must go over HTTPS. HTTP must be redirected or blocked.</li>
@@ -886,7 +886,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
     Incident detection
   </p>
   <ul class="measures">
-    <li><strong>Administrator access logs:</strong> every dashboard access is logged (IP, user-agent, timestamp). Periodic review recommended (monthly or automated with alerts on logins from unusual IPs).</li>
+    <li><strong>Access monitoring:</strong> the application stores each account's last sign-in date, not an access log. Detecting unusual access requires the web server logs, kept and reviewed according to the Controller's policy.</li>
     <li><strong>Decision audit trail:</strong> every moderation action is attributed to an administrator user. Anomalous bulk actions can be detected after the fact.</li>
     <li><strong>Server monitoring:</strong> the Controller must enable hosting alerts for unusual SSH access, changes to configuration files (<code>.env</code>, <code>index.php</code>) and DB query spikes.</li>
   </ul>
@@ -938,7 +938,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
 
   <h3>R4 — Transfer to Anthropic</h3>
   <ul class="measures">
-    <li><strong>Minimisation:</strong> only the comment text and the metadata necessary for context (user ID, violation counter, page name) are sent to Anthropic. No direct identifying data (name, e-mail, photo) is transmitted.</li>
+    <li><strong>Minimisation:</strong> only the comment text and the metadata necessary for context (irreversible pseudonym, violation counter, ban status, account age and follower bands) are sent to Anthropic. No direct identifying data (name, e-mail, photo) is transmitted.</li>
     <li><strong>DPA with Anthropic:</strong> the DPA with Standard Contractual Clauses is automatically incorporated into Anthropic's Commercial Terms of Service, accepted when the API key was issued — no separate document to sign.</li>
     <li><strong>No training:</strong> data sent to Anthropic via the API is not used to train the models (Anthropic API policy as of the drafting date).</li>
   </ul>

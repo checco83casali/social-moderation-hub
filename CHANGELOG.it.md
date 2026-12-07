@@ -8,6 +8,18 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.1.1] — 2026-12-07
+
+Segnalazioni davvero protette; documenti allineati al software. **Dopo l'aggiornamento:** la migrazione 017 parte con il deploy via webhook (altrimenti `php bin/migrate.php`).
+
+### Corretto
+- **Le segnalazioni restano protette** se l'autore modifica il commento o se una nuova valutazione o un'azione successiva ne cambia lo stato; il testo originale segnalato resta per il dossier. La protezione la toglie solo un moderatore che giudica lecito il contenuto (migrazione 017).
+- **"Avvia iter di segnalazione" andava in errore** (due valori mancanti nel database).
+- La retention non costruisce più elenchi enormi di id (limite di parametri di MySQL); restano audit ed eventi webhook delle segnalazioni; il registro dei trattamenti indica le tre finestre.
+
+### Privacy (GDPR)
+- **I documenti non dichiarano più ciò che il software non fa** — niente autenticazione a più fattori imposta né accesso Azure AD, nessun registro degli accessi di 12 mesi; dati di accesso e durata dei log descritti per come sono. Informativa 1.3. **Per i Titolari:** se usate MFA o i log di accesso del server web, indicatelo nei vostri documenti.
+
 ## [2.1.0] — 2026-12-07
 
 GDPR: segnalazioni protette, tre finestre di conservazione, cancellazione ed esportazione complete.

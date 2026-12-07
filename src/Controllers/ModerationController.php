@@ -241,6 +241,7 @@ class ModerationController
         $note = (string) (((array) $request->getParsedBody())['note'] ?? '');
         $now  = date('Y-m-d H:i:s');
 
+        RetentionService::holdReport($commentId);
         DB::table('comments')->where('id', $commentId)->update([
             'status'       => 'reported_legal',
             'processed_at' => $now,
@@ -524,6 +525,7 @@ class ModerationController
                 'cp.page_name', 'cp.page_id as facebook_page_id',
                 'ml.stage', 'ml.ai_model', 'ml.ai_decision', 'ml.ai_confidence',
                 'ml.ai_reason', 'ml.ai_public_reason', 'ml.ai_categories', 'ml.ai_severity',
+                ...(DB::schema()->hasColumn('comments', 'reportable_content') ? ['c.reportable_content'] : []),
             ])
             ->first();
 
@@ -621,7 +623,9 @@ class ModerationController
             . '</table>'
             . '<h2>Commento</h2>'
             . '<table>' . $row('ID commento Facebook', $e($c['platform_comment_id'])) . '</table>'
-            . '<div class="box">' . $e($c['content']) . '</div>'
+            . '<div class="box">' . $e($c['reportable_content'] ?? $c['content']) . '</div>'
+            . (isset($c['reportable_content']) && $c['reportable_content'] !== $c['content']
+                ? '<h2>Testo dopo una modifica dell\'autore</h2><div class="box">' . $e($c['content']) . '</div>' : '')
             . '<table style="margin-top:6px">'
             . $row('Ricevuto il', $e($c['received_at']))
             . $row('Nascosto/segnalato il', $e($c['processed_at']))
@@ -1041,6 +1045,9 @@ class ModerationController
                 'keep_hidden' => 'hidden_reportable',
                 default       => 'approved',
             };
+            $status === 'approved'
+                ? RetentionService::releaseReport((int) $args['id'])
+                : RetentionService::holdIfReportable((int) $args['id']);
             DB::table('comments')->where('id', (int) $args['id'])->update([
                 'status'       => $status,
                 'is_dev'       => 1,

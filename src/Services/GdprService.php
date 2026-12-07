@@ -247,20 +247,19 @@ class GdprService
             $reportable = RetentionService::reportableIds(true);
             $commentIds = [];              // cancellabili
             $platformCommentIds = [];
-            $keptPlatformIds = [];         // segnalazioni da conservare
+            $kept = 0;                     // segnalazioni da conservare
             foreach (DB::table('comments')->where('social_user_id', $socialUserId)->get(['id', 'platform_comment_id']) as $c) {
                 if (in_array((int) $c->id, $reportable, true)) {
-                    $keptPlatformIds[] = (string) $c->platform_comment_id;
+                    $kept++;
                     continue;
                 }
                 $commentIds[]         = (int) $c->id;
                 $platformCommentIds[] = (string) $c->platform_comment_id;
             }
-            $kept = count($keptPlatformIds);
 
             return [
                 'retained_reportable' => $kept,
-                'webhook_events' => $this->blankWebhookEvents($platformUserId, $platformCommentIds, $keptPlatformIds),
+                'webhook_events' => $this->blankWebhookEvents($platformUserId, $platformCommentIds),
                 'ai_training'    => $this->deleteTrainingData($commentIds),
                 // Con una segnalazione conservata servono ancora chi è l'autore e perché fu bannato.
                 'ban_records'    => $kept > 0 ? 0 : DB::table('ban_records')->where('social_user_id', $socialUserId)
@@ -271,23 +270,30 @@ class GdprService
                 'social_users'   => $kept > 0 ? 0 : $this->anonymiseSocialUser($socialUserId),
                 'moderation_log' => $this->anonymiseModerationLog($commentIds),
                 'appeal_records' => $this->anonymiseAppealRecords($socialUserId, $commentIds, $kept > 0),
-                'audit_log'      => $this->anonymiseAuditLog($socialUserId, $reportable),
+                'audit_log'      => $this->anonymiseAuditLog($socialUserId, $reportable, $kept > 0 ? $commentIds : null),
                 'mentions'       => $this->deleteMentions($socialUserId),
             ];
         });
     }
 
     /**
+     * Un evento può raccogliere più commenti, anche di persone diverse: se ne contiene uno
+     * segnalato, di chiunque sia, resta.
+     *
      * @param list<string> $platformCommentIds
-     * @param list<string> $keptPlatformIds eventi su queste segnalazioni: restano
      */
-    private function blankWebhookEvents(string $platformUserId, array $platformCommentIds, array $keptPlatformIds): int
+    private function blankWebhookEvents(string $platformUserId, array $platformCommentIds): int
     {
+        $held = array_map('strval', DB::table('comments')
+            ->whereIn('id', RetentionService::reportableIds(true))->pluck('platform_comment_id')->all());
         $ids = [];
         foreach ($this->webhookEvents($platformUserId, $platformCommentIds) as $event) {
             $event = (array) $event;
-            foreach ($this->userValues((string) $event['payload'], $platformUserId, $platformCommentIds) as $value) {
-                if (in_array((string) ($value['comment_id'] ?? ''), $keptPlatformIds, true)) continue 2;
+            $data = json_decode((string) $event['payload'], true);
+            foreach (is_array($data) ? ($data['entry'] ?? []) : [] as $entry) {
+                foreach ($entry['changes'] ?? [] as $change) {
+                    if (in_array((string) ($change['value']['comment_id'] ?? ''), $held, true)) continue 3;
+                }
             }
             $ids[] = (int) $event['id'];
         }
@@ -360,12 +366,14 @@ class GdprService
     }
 
     /** Audit: restano chi/cosa/quando; note e dettagli (possono contenere testo dell'utente) vengono svuotati.
-     *  @param list<int> $reportableIds */
-    private function anonymiseAuditLog(int $socialUserId, array $reportableIds): int
+     *  @param list<int> $reportableIds
+     *  @param list<int>|null $onlyComments con segnalazioni conservate si svuotano solo le righe sugli altri commenti */
+    private function anonymiseAuditLog(int $socialUserId, array $reportableIds, ?array $onlyComments): int
     {
         try {
             return (int) $this->auditRows($socialUserId)
                 ->where(fn($q) => $q->whereNull('comment_id')->orWhereNotIn('comment_id', $reportableIds))
+                ->when($onlyComments !== null, fn($q) => $q->whereIn('comment_id', $onlyComments))
                 ->update(['note' => null, 'details' => null]);
         } catch (\Throwable) {
             return 0;   // tabella non ancora migrata

@@ -535,6 +535,13 @@ class ModerationService
             },
         ]);
 
+        // La protezione di una segnalazione la toglie solo un moderatore che dichiara il contenuto lecito.
+        if (in_array($decision, ['allow', 'unhide'], true)) {
+            RetentionService::releaseReport($commentId);
+        } else {
+            RetentionService::holdIfReportable($commentId);
+        }
+
         if ($decision === 'hide') {
             $result = new ModerationResult(
                 stage: 'human', decision: 'hide', confidence: 1.0,
@@ -1426,6 +1433,9 @@ class ModerationService
             'created_at'   => date('Y-m-d H:i:s'),
         ]);
 
+        // Il testo di una segnalazione va messo al sicuro prima di sovrascriverlo.
+        RetentionService::holdIfReportable((int) $existing->id);
+
         // Update stored text
         $update = [
             'content'      => $newText,
@@ -1482,6 +1492,10 @@ class ModerationService
             factCheckEnabled:    $pgFactCheck,
             whataboutismEnabled: $pgWhatabout,
         );
+
+        if ($result->decision === 'reportable') {
+            RetentionService::holdReport((int) $existing->id);
+        }
 
         $reAnalysisLogId = DB::table('moderation_log')->insertGetId([
             'comment_id'          => $existing->id,
@@ -1688,6 +1702,9 @@ class ModerationService
         $humanDecided = $status !== 'escalated_human'
             && DB::table('moderation_log')->where('comment_id', $comment->id)->where('stage', 'human')->exists();
         $problem = $result->stage === 'human' || in_array($result->decision, ['hide', 'reportable'], true);
+        if ($result->decision === 'reportable') {
+            RetentionService::holdReport((int) $comment->id);
+        }
 
         $action = match (true) {
             $status === 'hidden'                                 => ($problem || $humanDecided) ? 'hidden' : 'approved',

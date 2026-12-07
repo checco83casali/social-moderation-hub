@@ -214,8 +214,8 @@ amministrate per conto di terzi. La presente informativa è rivolta a:</p>
   <tbody>
     <tr>
       <td>Credenziali di accesso</td>
-      <td>Indirizzo e-mail aziendale, token SSO (Microsoft Azure AD / Entra ID)</td>
-      <td>Fornite dall'utente o dal provider SSO</td>
+      <td>Nome, indirizzo e-mail, password (conservata solo come impronta) oppure identificativo del provider di accesso esterno, se attivato (Google, Meta, Microsoft)</td>
+      <td>Fornite dall'utente o dal provider di accesso</td>
     </tr>
     <tr>
       <td>Log di moderazione</td>
@@ -224,7 +224,7 @@ amministrate per conto di terzi. La presente informativa è rivolta a:</p>
     </tr>
     <tr>
       <td>Dati di sessione</td>
-      <td>JWT, indirizzo IP, user-agent</td>
+      <td>Token di sessione; data dell'ultimo accesso; indirizzo IP per limitare i tentativi di accesso e nei log tecnici del server; user-agent del dispositivo iscritto alle notifiche</td>
       <td>Raccolti automaticamente</td>
     </tr>
   </tbody>
@@ -346,9 +346,9 @@ amministrate per conto di terzi. La presente informativa è rivolta a:</p>
       <td>SCC; Data Transfer Framework UE-USA; Privacy Policy Meta</td>
     </tr>
     <tr>
-      <td>Microsoft Corporation (Azure AD / Entra ID – solo per amministratori)</td>
+      <td>Google, Meta o Microsoft come provider di accesso — solo per amministratori e solo se attivato</td>
       <td>UE / USA</td>
-      <td>SCC; Microsoft Data Protection Addendum</td>
+      <td>SCC e condizioni sul trattamento dei dati del provider</td>
     </tr>
   </tbody>
 </table>
@@ -392,8 +392,8 @@ amministrate per conto di terzi. La presente informativa è rivolta a:</p>
       <td>30 giorni dalla generazione</td>
     </tr>
     <tr>
-      <td>Log di accesso amministratori</td>
-      <td>12 mesi</td>
+      <td>Tentativi di accesso e log tecnici</td>
+      <td>Tentativi di accesso: 15 minuti. Log applicativi: 14 giorni. Log del server web: secondo la configurazione dell'hosting.</td>
     </tr>
     <tr>
       <td>Dati AI (testi inviati ad Anthropic)</td>
@@ -424,7 +424,7 @@ amministrate per conto di terzi. La presente informativa è rivolta a:</p>
   <li>Crittografia in transito (TLS 1.2+) per tutte le comunicazioni API.</li>
   <li>Pseudonimizzazione degli identificatori utente prima della trasmissione al servizio AI (HMAC-SHA256).</li>
   <li>Hashing dei contenuti (SHA-256) per riconoscere le ripubblicazioni identiche.</li>
-  <li>Autenticazione multi-fattore per gli amministratori (SSO Azure AD).</li>
+  <li>Password conservate solo come impronta, limite ai tentativi di accesso e sessioni ricontrollate a ogni richiesta; con un accesso esterno, l'autenticazione a più fattori è quella eventualmente attiva presso il provider.</li>
   <li>Accesso ai dati limitato al personale autorizzato secondo il principio del minimo privilegio.</li>
   <li>Log di audit per tutte le operazioni di moderazione.</li>
   <li>Procedure di gestione delle violazioni dei dati ai sensi dell'art. 33 GDPR.</li>
@@ -516,8 +516,8 @@ DPO contact: <a href="mailto:<?= $orgEmail ?>"><?= $orgEmail ?></a></p>
   <tbody>
     <tr>
       <td>Access credentials</td>
-      <td>Corporate e-mail address, SSO token (Microsoft Azure AD / Entra ID)</td>
-      <td>Provided by the user or the SSO provider</td>
+      <td>Name, e-mail address, password (stored only as a hash) or the identifier from an external sign-in provider, if enabled (Google, Meta, Microsoft)</td>
+      <td>Provided by the user or the sign-in provider</td>
     </tr>
     <tr>
       <td>Moderation log</td>
@@ -526,7 +526,7 @@ DPO contact: <a href="mailto:<?= $orgEmail ?>"><?= $orgEmail ?></a></p>
     </tr>
     <tr>
       <td>Session data</td>
-      <td>JWT, IP address, user-agent</td>
+      <td>Session token; date of last sign-in; IP address to limit sign-in attempts and in the server's technical logs; user-agent of a device subscribed to notifications</td>
       <td>Collected automatically</td>
     </tr>
   </tbody>
@@ -648,9 +648,9 @@ DPO contact: <a href="mailto:<?= $orgEmail ?>"><?= $orgEmail ?></a></p>
       <td>SCCs; EU-US Data Privacy Framework; Meta Privacy Policy</td>
     </tr>
     <tr>
-      <td>Microsoft Corporation (Azure AD / Entra ID – admins only)</td>
+      <td>Google, Meta or Microsoft as sign-in provider — administrators only, and only if enabled</td>
       <td>EU / USA</td>
-      <td>SCCs; Microsoft Data Protection Addendum</td>
+      <td>SCCs and the provider's data processing terms</td>
     </tr>
   </tbody>
 </table>
@@ -662,7 +662,7 @@ DPO contact: <a href="mailto:<?= $orgEmail ?>"><?= $orgEmail ?></a></p>
   </thead>
   <tbody>
     <tr>
-      <td>Comments (content) and moderation log (text fields)</td>
+      <td>Comments (content) and moderation log (text fields) — approved comments</td>
       <td><?php if ($retentionEnabled): ?><?= $retentionDays ?> days from last activity, then automatic anonymisation: fields are replaced with a non-reversible placeholder; statistical data (AI decision, category, severity, outcome) is retained indefinitely for security and reporting purposes.<?php else: ?>Automatic anonymisation is not currently active (no retention window configured): data remains identifiable until manually deleted or until the right to erasure is exercised (§8).<?php endif; ?></td>
     </tr>
     <tr>
@@ -690,8 +690,8 @@ DPO contact: <a href="mailto:<?= $orgEmail ?>"><?= $orgEmail ?></a></p>
       <td>30 days from generation</td>
     </tr>
     <tr>
-      <td>Administrator access logs</td>
-      <td>12 months</td>
+      <td>Sign-in attempts and technical logs</td>
+      <td>Sign-in attempts: 15 minutes. Application logs: 14 days. Web server logs: as configured by the hosting.</td>
     </tr>
     <tr>
       <td>AI data (texts sent to Anthropic)</td>
@@ -722,7 +722,7 @@ DPO contact: <a href="mailto:<?= $orgEmail ?>"><?= $orgEmail ?></a></p>
   <li>Encryption in transit (TLS 1.2+) for all API communications.</li>
   <li>Pseudonymisation of user identifiers before transmission to the AI service (HMAC-SHA256).</li>
   <li>Content hashing (SHA-256) to detect identical re-posts.</li>
-  <li>Multi-factor authentication for administrators (Azure AD SSO).</li>
+  <li>Passwords stored only as hashes, limited sign-in attempts and sessions re-checked on every request; with external sign-in, multi-factor authentication is whatever is enabled at the provider.</li>
   <li>Least-privilege access controls for all data operations.</li>
   <li>Audit logs for all moderation operations.</li>
   <li>Data breach management procedures under Art. 33 GDPR.</li>

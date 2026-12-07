@@ -8,6 +8,18 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.1.1] — 2026-12-07
+
+Reports stay protected; documents match the software. **After updating:** migration 017 runs with the webhook deploy (otherwise `php bin/migrate.php`).
+
+### Fixed
+- **Reports stay protected** when the author edits the comment, when a new AI evaluation or a later action changes its status; the original reported text is kept for the dossier. Only a moderator who finds the content lawful releases it (migration 017).
+- **"Start the reporting procedure" failed** with a database error (two values missing from the schema).
+- Retention no longer builds huge ID lists (MySQL parameter limit); audit rows and webhook events of reports are kept; the processing record states the three windows.
+
+### Privacy (GDPR)
+- **Documents no longer claim what the software does not do** — no enforced multi-factor authentication or Azure AD sign-in, no 12-month administrator access log; sign-in data and log retention now described as they are. Privacy notice 1.3. **Controllers:** if you do rely on MFA or on web server access logs, describe it in your own documents.
+
 ## [2.1.0] — 2026-12-07
 
 GDPR: protected reports, three retention windows, complete erasure and export.

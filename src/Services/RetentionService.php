@@ -164,8 +164,12 @@ class RetentionService
     public static function reportableIds(bool $onlyKept = false): array
     {
         $hasPrevious = DB::schema()->hasColumn('appeal_records', 'previous_status');
-        $query = DB::table('comments')->where(function ($q) use ($hasPrevious) {
+        $hasHold = self::hasHold();
+        $query = DB::table('comments')->where(function ($q) use ($hasPrevious, $hasHold) {
             $q->whereIn('status', self::REPORTABLE_STATUSES);
+            if ($hasHold) {
+                $q->orWhereNotNull('reportable_at');
+            }
             if ($hasPrevious) {
                 $q->orWhere(function ($appealed) {
                     $appealed->where('status', 'appeal_pending')->whereIn('id', function ($sub) {
@@ -178,6 +182,38 @@ class RetentionService
             $query->where('content', '!=', self::ANON_PLACEHOLDER);
         }
         return array_values(array_map('intval', $query->pluck('id')->all()));
+    }
+
+    /**
+     * Fissa la protezione su un commento segnalato, con il testo di quel momento. Va chiamato prima
+     * di ogni operazione che può cambiare testo o stato. Non cambia nulla nella moderazione.
+     */
+    public static function holdReport(int $commentId): void
+    {
+        if (!self::hasHold()) return;
+        DB::table('comments')->where('id', $commentId)->whereNull('reportable_at')
+            ->where('content', '!=', self::ANON_PLACEHOLDER)
+            ->update(['reportable_at' => date('Y-m-d H:i:s'), 'reportable_content' => DB::raw('content')]);
+    }
+
+    /** Come holdReport, ma solo se il commento è già una segnalazione. */
+    public static function holdIfReportable(int $commentId): void
+    {
+        if (in_array($commentId, self::reportableIds(), true)) {
+            self::holdReport($commentId);
+        }
+    }
+
+    /** Solo per la decisione di un moderatore che il contenuto è lecito. */
+    public static function releaseReport(int $commentId): void
+    {
+        if (!self::hasHold()) return;
+        DB::table('comments')->where('id', $commentId)->update(['reportable_at' => null, 'reportable_content' => null]);
+    }
+
+    private static function hasHold(): bool
+    {
+        return DB::schema()->hasColumn('comments', 'reportable_at');
     }
 
     /** @return list<int> autori di segnalazioni ancora conservate */
@@ -207,30 +243,42 @@ class RetentionService
     /** Query sui commenti del gruppo: 'general', 'extended' o 'reportable'. */
     private function commentsOf(string $group): \Illuminate\Database\Query\Builder
     {
-        $reportable = self::reportableIds();
         $query = DB::table('comments');
+        $this->restrictTo($query, $group, self::reportableIds());
+        return $query;
+    }
+
+    /** @param list<int> $reportable */
+    private function restrictTo(\Illuminate\Database\Query\Builder $query, string $group, array $reportable): void
+    {
         if ($group === 'reportable') {
-            return $query->whereIn('id', $reportable);
+            $query->whereIn('id', $reportable);
+            return;
         }
         $query->whereNotIn('id', $reportable);
-        return $group === 'extended'
+        $group === 'extended'
             ? $query->whereIn('status', self::EXTENDED_STATUSES)
             : $query->whereNotIn('status', self::EXTENDED_STATUSES);
     }
 
     /**
-     * Id dei commenti del gruppo, per le tabelle collegate. Per le segnalazioni conta la data
-     * dell'ultima decisione sul commento, non quella della singola riga collegata.
+     * Commenti del gruppo, per le tabelle collegate. Per general ed extended è una sottoquery (un
+     * elenco di id supererebbe il limite di parametri di MySQL); per le segnalazioni, poche, un
+     * elenco, e conta la data dell'ultima decisione sul commento.
      *
-     * @return list<int>
+     * @return list<int>|\Closure(\Illuminate\Database\Query\Builder): void
      */
-    private function commentIds(string $group, string $cutoff): array
+    private function commentIds(string $group, string $cutoff): array|\Closure
     {
-        $query = $this->commentsOf($group);
         if ($group === 'reportable') {
-            $query->whereRaw('COALESCE(processed_at, received_at) < ?', [$cutoff]);
+            $ids = $this->commentsOf($group)->whereRaw('COALESCE(processed_at, received_at) < ?', [$cutoff])->pluck('id')->all();
+            return array_values(array_map('intval', $ids));
         }
-        return array_values(array_map('intval', $query->pluck('id')->all()));
+        $reportable = self::reportableIds();
+        return function (\Illuminate\Database\Query\Builder $query) use ($group, $reportable): void {
+            $query->select('id')->from('comments');
+            $this->restrictTo($query, $group, $reportable);
+        };
     }
 
     private function anonymiseComments(string $cutoff, string $group): int
@@ -250,6 +298,9 @@ class RetentionService
                 // L'impronta del testo permetterebbe di riconoscere un commento noto.
                 'content_hash'        => hash('sha256', self::ANON_PREFIX . $row->id),
             ]);
+            if (self::hasHold()) {
+                DB::table('comments')->where('id', $row->id)->update(['reportable_content' => null]);
+            }
             if (DB::schema()->hasColumn('comments', 'edit_baseline_hash')) {
                 DB::table('comments')->where('id', $row->id)
                     ->update(['edit_baseline_hash' => null, 'edit_baseline_norm' => null, 'edit_recheck_at' => null]);
@@ -393,6 +444,8 @@ class RetentionService
             // Le righe sulle segnalazioni ancora conservate restano.
             return (int) DB::table('audit_log')->where('created_at', '<', $cutoff)
                 ->where(fn($q) => $q->whereNull('comment_id')->orWhereNotIn('comment_id', self::reportableIds(true)))
+                // Anche le azioni sull'autore (es. ban manuale) servono finché la segnalazione resta.
+                ->where(fn($q) => $q->whereNull('social_user_id')->orWhereNotIn('social_user_id', $this->protectedUserIds()))
                 ->delete();
         } catch (\Throwable) {
             return 0;   // tabella non ancora migrata
