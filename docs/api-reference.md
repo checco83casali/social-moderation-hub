@@ -127,7 +127,7 @@ Human ban decisions with AI context, for policy refinement.
   "count": 87,
   "data": [
     {
-      "ban_type": "perm_ban",
+      "ban_type": "temp_ban",
       "categories": ["scam", "spam"],
       "reason": "Repeated pig butchering script",
       "comment_text": "I made €5000 in one week...",

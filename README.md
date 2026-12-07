@@ -34,7 +34,7 @@ Facebook comment received
 ```
 
 **Recidivism tracking** — repeated violations escalate automatically: comment
-removal → temporary ban → permanent ban.
+removal → temporary ban → longer temporary bans (there is no permanent ban).
 
 **Human decisions feed back** to the system as structured learning data, useful
 for policy refinement.

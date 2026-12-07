@@ -134,7 +134,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
       </div>
       <div class="t-cell">
         <div class="t-label">Decisioni automatizzate</div>
-        <div class="t-val">Parziale. Il ban temporaneo automatico scatta al superamento della soglia di recidiva configurata. Il ban definitivo richiede sempre revisione umana.</div>
+        <div class="t-val">Parziale. Il ban temporaneo automatico scatta al superamento della soglia di recidiva configurata. Non esiste un ban permanente: ogni ban ha una scadenza, può essere revocato dai moderatori e contestato dall'interessato.</div>
       </div>
       <div class="t-cell">
         <div class="t-label">Conservazione</div>

@@ -71,7 +71,7 @@ $orgName     = privacySetting('privacy_org_name',             '[Your Organisatio
 $orgAddress  = privacySetting('privacy_org_address',          '[Registered address]');
 $orgEmail    = privacySetting('privacy_org_email',            'privacy@example.com');
 $orgCountry  = privacySetting('privacy_org_country',          '[Country / Jurisdiction]');
-$policyDate  = privacySetting('privacy_policy_date',          date('d F Y') . ' / ' . date('d F Y'));
+$policyDate  = privacySetting('privacy_policy_date',          '');
 $supervisory = privacySetting('privacy_supervisory_authority', '[Supervisory authority]');
 $appUrl      = rtrim(privacySetting('app_url', 'https://yourdomain.com'), '/');
 $appHost     = parse_url($appUrl, PHP_URL_HOST) ?: $appUrl;
@@ -87,10 +87,8 @@ $violationRetentionDaysRaw = (int) privacySetting('violation_retention_days', '0
 $violationRetentionDays    = $violationRetentionDaysRaw > 0 ? $violationRetentionDaysRaw : $retentionDays;
 $violationRetentionEnabled = $violationRetentionDays > 0;
 
-// Estrai le due date (IT / EN) dal campo unico "DD mese YYYY / DD Month YYYY"
-$dates   = explode('/', $policyDate, 2);
-$dateIt  = trim($dates[0]);
-$dateEn  = trim($dates[1] ?? $policyDate);
+// Data del testo (nel codice) o, se successiva, quella impostata dall'operatore.
+['it' => $dateIt, 'en' => $dateEn] = \ModerationHub\PrivacyPolicy::dates($policyDate);
 
 // Estrai IT/EN dal campo country
 $countries = explode('/', $orgCountry, 2);
@@ -151,7 +149,7 @@ $countryEn = trim($countries[1] ?? $orgCountry);
 
 <h1>Informativa sul Trattamento dei Dati Personali</h1>
 <p><em>ai sensi degli artt. 13–14 del Regolamento (UE) 2016/679 (GDPR)</em></p>
-<p><strong>Versione:</strong> 1.0 &nbsp;|&nbsp; <strong>Data di efficacia:</strong> <?= $dateIt ?> &nbsp;|&nbsp;
+<p><strong>Versione:</strong> <?= \ModerationHub\PrivacyPolicy::VERSION ?> &nbsp;|&nbsp; <strong>Data di efficacia:</strong> <?= $dateIt ?> &nbsp;|&nbsp;
    <strong>Ultima revisione:</strong> <?= $dateIt ?></p>
 
 <h2>1. Titolare del Trattamento</h2>
@@ -228,6 +226,11 @@ amministrate per conto di terzi. La presente informativa è rivolta a:</p>
     </tr>
   </tbody>
 </table>
+
+<h3>3.3 Opinioni politiche, convinzioni religiose e altre categorie particolari (art. 9 GDPR)</h3>
+<p>Un commento pubblico può rivelare opinioni politiche, convinzioni religiose o filosofiche e altri dati particolari. La Piattaforma <strong>non li richiede, non li estrae e non li usa per classificare le persone</strong>: non esistono campi, etichette o punteggi sulle opinioni politiche o religiose degli utenti, né profili costruiti su di esse.</p>
+<p>Queste informazioni sono presenti solo se si trovano nel testo scritto dall'interessato o nelle motivazioni di moderazione che vi si riferiscono. La moderazione può annotare sul singolo commento che contiene una critica alla testata o a un giornalista, per la gestione editoriale di quel commento. Il trattamento serve a moderare i commenti e a migliorare la moderazione, e riguarda dati <strong>resi manifestamente pubblici dall'interessato (art. 9.2.e GDPR)</strong>, ferma la base giuridica dell'art. 6 indicata al §4. Il testo segue i periodi di conservazione del §7.</p>
+<p><strong>Profilazione:</strong> l'unica valutazione nel tempo riguarda il rispetto delle regole della Pagina. Il numero di violazioni e lo stato del ban sono usati per applicare i ban temporanei e, insieme ai segnali sull'account indicati al §3.1, come elemento di supporto alla moderazione automatizzata. L'interessato può opporsi (art. 21) e chiedere una revisione umana (art. 22).</p>
 
 <h2>4. Finalità e basi giuridiche del trattamento</h2>
 
@@ -307,7 +310,6 @@ amministrate per conto di terzi. La presente informativa è rivolta a:</p>
 <p>Il sistema non si basa su caratteristiche protette (origine etnica, opinioni politiche, religione, ecc.) per prendere decisioni. La moderazione valuta esclusivamente il <em>contenuto testuale</em> del commento rispetto alle policy della Pagina (es. prevenzione truffe, spam, contenuti violenti).</p>
 <p>Misure di salvaguardia implementate:</p>
 <ul>
-  <li>Le decisioni ad alta confidenza sono revisionate a campione dagli amministratori.</li>
   <li><strong>Revisione cieca (blind review):</strong> quando un commento è escalato alla revisione umana, il moderatore vede esclusivamente uno pseudonimo interno (es. «Utente #4821»), mai il nome reale Facebook. Il nome reale non viene mai trasmesso al client durante il processo di revisione.</li>
   <li>Qualsiasi decisione di nascondimento può essere contestata tramite la <strong>procedura di appello</strong> (vedi §8).</li>
   <li>I ban vengono applicati automaticamente al superamento della soglia di recidiva definita dalle policy della Pagina. Non esiste un "ban definitivo": ogni ban è <strong>temporaneo</strong> e ha una scadenza. Un ban applicato automaticamente non è soggetto a revisione umana preventiva, ma può sempre essere <strong>contestato ex-post</strong> tramite la procedura di appello (vedi §8), che dà diritto a una revisione umana della decisione.</li>
@@ -447,7 +449,7 @@ amministrate per conto di terzi. La presente informativa è rivolta a:</p>
 
 <h1>Privacy Policy – Personal Data Processing Notice</h1>
 <p><em>pursuant to Articles 13–14 of Regulation (EU) 2016/679 (GDPR)</em></p>
-<p><strong>Version:</strong> 1.0 &nbsp;|&nbsp; <strong>Effective date:</strong> <?= $dateEn ?> &nbsp;|&nbsp;
+<p><strong>Version:</strong> <?= \ModerationHub\PrivacyPolicy::VERSION ?> &nbsp;|&nbsp; <strong>Effective date:</strong> <?= $dateEn ?> &nbsp;|&nbsp;
    <strong>Last revised:</strong> <?= $dateEn ?></p>
 
 <h2>1. Data Controller</h2>
@@ -522,6 +524,11 @@ DPO contact: <a href="mailto:<?= $orgEmail ?>"><?= $orgEmail ?></a></p>
     </tr>
   </tbody>
 </table>
+
+<h3>3.3 Political opinions, religious beliefs and other special categories (Art. 9 GDPR)</h3>
+<p>A public comment may reveal political opinions, religious or philosophical beliefs and other special category data. The Platform <strong>does not ask for them, does not extract them and does not use them to classify people</strong>: there are no fields, labels or scores about users' political or religious opinions, and no profiles built on them.</p>
+<p>This information is present only if it is in the text written by the data subject or in the moderation reasons referring to it. Moderation may note on a single comment that it criticises the outlet or a journalist, for the editorial handling of that comment. The processing serves to moderate comments and improve moderation, and concerns data <strong>manifestly made public by the data subject (Art. 9.2.e GDPR)</strong>, without prejudice to the Art. 6 legal basis in §4. The text follows the retention periods in §7.</p>
+<p><strong>Profiling:</strong> the only evaluation over time concerns compliance with the Page's rules. The number of violations and the ban status are used to apply temporary bans and, together with the account signals listed in §3.1, as a supporting element for automated moderation. The data subject may object (Art. 21) and request human review (Art. 22).</p>
 
 <h2>4. Purposes and legal bases for processing</h2>
 
@@ -601,7 +608,6 @@ DPO contact: <a href="mailto:<?= $orgEmail ?>"><?= $orgEmail ?></a></p>
 <p>The system does not rely on protected characteristics (ethnic origin, political opinions, religion, etc.) to make decisions. Moderation evaluates exclusively the <em>textual content</em> of the comment against the Page's policies (e.g. scam prevention, spam, violent content).</p>
 <p>Implemented safeguards:</p>
 <ul>
-  <li>High-confidence automated decisions are subject to sample review by administrators.</li>
   <li><strong>Blind review:</strong> when a comment is escalated to human review, the moderator sees only an internal pseudonym (e.g. «User #4821»), never the real Facebook name. The real name is never transmitted to the client during the review process.</li>
   <li>Any hiding decision can be contested via the <strong>appeal procedure</strong> (see §8).</li>
   <li>Bans are applied automatically once the recidivism threshold defined in the Page's policies is exceeded. There is no "permanent ban": every ban is <strong>temporary</strong> and has an expiry date. An automatically applied ban is not subject to prior human review, but it can always be <strong>contested after the fact</strong> via the appeal procedure (see §8), which entitles the data subject to a human review of the decision.</li>

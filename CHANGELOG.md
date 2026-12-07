@@ -8,7 +8,13 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [2.0.2] — 2026-12-07
+
+Privacy notice 1.1 and safer sign-in.
+
+### Privacy (GDPR)
+- **Privacy notice 1.1** — new section on political opinions, religious beliefs and other special categories (art. 9.2.e), and on the only profiling performed (violation count and ban status). Version and date now ship with the code: every updated installation shows them without touching Settings (a later date set by the operator still wins).
+- **Documents match the code** — removed the sample-review claim from the privacy policy; DPIA, processing register and README no longer mention permanent bans (none exist); the DPIA describes Art. 9 data in comments.
 
 ### Security
 - **Sessions follow the account** — every API request checks the account in the database: deactivation, role changes and password changes now apply immediately instead of when the token expires. Existing sessions stay valid.

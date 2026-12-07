@@ -71,7 +71,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
       </div>
       <div class="sc-cell">
         <div class="label">Categorie di interessati</div>
-        <div class="val">Utenti Facebook che commentano sui post della/e Pagina/e collegata/e. Non vengono trattate categorie particolari di dati ex art. 9 GDPR, salvo che il contenuto del commento li contenga incidentalmente.</div>
+        <div class="val">Utenti Facebook che commentano sui post della/e Pagina/e collegata/e. Il sistema non ricerca categorie particolari di dati (art. 9 GDPR), ma i commenti possono contenerne, in particolare opinioni politiche e convinzioni religiose: sono trattati come parte del testo reso manifestamente pubblico dall'interessato (art. 9.2.e), senza essere estratti in campi dedicati né usati per profilare.</div>
       </div>
       <div class="sc-cell">
         <div class="label">Pipeline di elaborazione</div>
@@ -205,7 +205,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
       <tr>
         <td><strong>R2 — Escalation errata del ban (recidivismo)</strong></td>
         <td><span class="risk risk-high">Alto</span></td>
-        <td>Un utente viene bannato temporaneamente o permanentemente a causa di falsi positivi accumulati nel tempo, senza aver effettivamente violato le regole.</td>
+        <td>Un utente viene bannato temporaneamente, anche più volte, a causa di falsi positivi accumulati nel tempo, senza aver effettivamente violato le regole.</td>
         <td><span class="risk risk-residual">Basso</span></td>
       </tr>
       <tr>
@@ -605,7 +605,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
       </div>
       <div class="sc-cell">
         <div class="label">Categories of data subjects</div>
-        <div class="val">Facebook users who comment on the connected Page(s)' posts. No special categories of data under Art. 9 GDPR are processed, unless the comment content incidentally contains them.</div>
+        <div class="val">Facebook users who comment on the connected Page(s)' posts. The system does not look for special categories of data (Art. 9 GDPR), but comments may contain them, in particular political opinions and religious beliefs: they are processed as part of the text manifestly made public by the data subject (Art. 9(2)(e)), without being extracted into dedicated fields or used for profiling.</div>
       </div>
       <div class="sc-cell">
         <div class="label">Processing pipeline</div>
@@ -739,7 +739,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
       <tr>
         <td><strong>R2 — Incorrect ban escalation (recidivism)</strong></td>
         <td><span class="risk risk-high">High</span></td>
-        <td>A user is temporarily or permanently banned due to false positives accumulated over time, without having actually violated the rules.</td>
+        <td>A user is temporarily banned, possibly repeatedly, due to false positives accumulated over time, without having actually violated the rules.</td>
         <td><span class="risk risk-residual">Low</span></td>
       </tr>
       <tr>

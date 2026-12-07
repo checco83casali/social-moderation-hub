@@ -1830,7 +1830,7 @@ class ModerationController
             'privacy_org_address'          => '',
             'privacy_org_email'            => '',
             'privacy_org_country'          => '',
-            'privacy_policy_date'          => date('d F Y') . ' / ' . date('d F Y'),
+            'privacy_policy_date'          => implode(' / ', \ModerationHub\PrivacyPolicy::dates()),
             'privacy_supervisory_authority'=> '',
         ];
 

@@ -8,7 +8,13 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
-## [Unreleased]
+## [2.0.2] — 2026-12-07
+
+Informativa privacy 1.1 e accesso più sicuro.
+
+### Privacy (GDPR)
+- **Informativa 1.1** — nuovo paragrafo su opinioni politiche, convinzioni religiose e altre categorie particolari (art. 9.2.e) e sull'unica profilazione svolta (numero di violazioni e stato del ban). Versione e data ora arrivano con il codice: ogni installazione aggiornata le mostra senza toccare le Impostazioni (una data successiva impostata dall'operatore resta valida).
+- **Documenti allineati al codice** — tolta dall'informativa la revisione a campione; DPIA, registro dei trattamenti e README non parlano più di ban permanenti (non esistono); la DPIA descrive i dati dell'art. 9 presenti nei commenti.
 
 ### Security
 - **Le sessioni seguono l'account** — ogni richiesta alle API controlla l'account nel database: disattivazione, cambio di ruolo e di password valgono subito e non più alla scadenza del token. Le sessioni già aperte restano valide.
