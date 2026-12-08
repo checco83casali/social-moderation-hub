@@ -11,8 +11,8 @@ namespace ModerationHub;
  */
 final class PrivacyPolicy
 {
-    public const VERSION = '1.4';
-    public const REVISED = '2026-12-07';
+    public const VERSION = '1.5';
+    public const REVISED = '2026-12-08';
 
     private const MONTHS_IT = [
         'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno',

@@ -82,6 +82,10 @@ class AiTrainingController
         if (!DB::table('comments')->where('id', $commentId)->exists()) {
             return $this->json($response, ['error' => 'Commento non trovato'], 404);
         }
+        $status = (string) DB::table('comments')->where('id', $commentId)->value('status');
+        if (($auth->role ?? '') === 'moderator' && in_array($status, \ModerationHub\Services\RetentionService::REPORTABLE_STATUSES, true)) {
+            return $this->json($response, ['error' => 'Le segnalazioni sono riservate a supervisor e admin.'], 403);
+        }
         if ($this->training->aiVerdict($commentId) === null) {
             return $this->json($response, ['error' => 'Questo commento non ha un verdetto dell\'AI da commentare.'], 409);
         }

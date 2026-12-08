@@ -14,7 +14,7 @@ use Illuminate\Database\Capsule\Manager as DB;
 final class PushService
 {
     /** Etichette davanti all'inizio del testo. */
-    private const TAGS = ['queue' => 'Revisione', 'reportable' => 'Segnalazione', 'appeal' => 'Ricorso', 'mention' => 'Menzione', 'test' => 'Prova'];
+    private const TAGS = ['queue' => 'Revisione', 'reportable' => 'Segnalazione', 'appeal' => 'Ricorso', 'appeal_report' => 'Ricorso', 'mention' => 'Menzione', 'test' => 'Prova'];
 
     /** Lunghezza massima dell'inizio del testo mostrato nella notifica. */
     private const EXCERPT_CHARS = 90;
@@ -128,7 +128,7 @@ final class PushService
         if ($kind === 'reportable') {
             $payload['body'] = $this->line($kind, $text) . "\n" . $c['reportable'] . ' segnalazioni · ' . $c['queue'] . ' in coda';
             $payload['url']  = '/dashboard.html?screen=reportable';
-        } elseif ($kind === 'appeal') {
+        } elseif ($kind === 'appeal' || $kind === 'appeal_report') {
             $pending = DB::table('appeal_records')->where('status', 'pending')->count();
             $payload['body'] = $this->line($kind, $text) . "\n" . $pending . ' ricorsi in attesa';
             $payload['url']  = '/dashboard.html?screen=appeals';
@@ -140,7 +140,7 @@ final class PushService
             $payload['url']  = '/dashboard.html?screen=queue';
         }
         $payload['badge'] = $c['total'];
-        return $this->sendToAll($payload, $kind === 'reportable');
+        return $this->sendToAll($payload, $kind === 'reportable' || $kind === 'appeal_report');
     }
 
     /** Notifica di prova al solo utente indicato. */

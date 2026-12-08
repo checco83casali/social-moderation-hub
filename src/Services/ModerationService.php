@@ -41,22 +41,37 @@ class ModerationService
 
     /**
      * Effetti collaterali del ripristino di un commento (appello accolto,
-     * unhide manuale, re-analisi dopo modifica): il contatore violazioni
-     * scala di 1 (minimo 0) e, se quel commento aveva fatto scattare un ban
-     * ancora attivo, il ban viene revocato (vedi BanService).
+     * unhide manuale, re-analisi dopo modifica): se il commento era stato contato
+     * il contatore violazioni scala di 1 (minimo 0) e, se aveva fatto scattare un
+     * ban ancora attivo, il ban viene revocato (vedi BanService).
      */
     private function applyRestoreSideEffects(int $commentId, int $socialUserId): void
     {
-        $current = (int) (DB::table('social_users')->where('id', $socialUserId)->value('violation_count') ?? 0);
-        DB::table('social_users')->where('id', $socialUserId)->update([
-            'violation_count' => max(0, $current - 1),
-            'updated_at'      => date('Y-m-d H:i:s'),
-        ]);
+        if ($this->claimViolation($commentId, counted: false)) {
+            $current = (int) (DB::table('social_users')->where('id', $socialUserId)->value('violation_count') ?? 0);
+            DB::table('social_users')->where('id', $socialUserId)->update([
+                'violation_count' => max(0, $current - 1),
+                'updated_at'      => date('Y-m-d H:i:s'),
+            ]);
+        }
 
         $revoked = $this->ban->revokeBanForRestoredComment($socialUserId, $commentId);
         if ($revoked) {
             $this->logger?->info("Ban revocato per ripristino commento #{$commentId} (utente {$socialUserId})");
         }
+    }
+
+    /**
+     * Segna il commento come contato (o non più contato) nel contatore violazioni.
+     * False se lo era già: lo stesso commento non conta né scala due volte.
+     * Senza la migrazione 019 vale il comportamento precedente (sempre true).
+     */
+    private function claimViolation(int $commentId, bool $counted): bool
+    {
+        if (!DB::schema()->hasColumn('comments', 'violation_counted')) return true;
+        return DB::table('comments')->where('id', $commentId)
+            ->where('violation_counted', $counted ? 0 : 1)
+            ->update(['violation_counted' => $counted ? 1 : 0]) === 1;
     }
 
     /**
@@ -194,6 +209,8 @@ class ModerationService
     // ──────────────────────────────────────────────────────────────────
 
     private const EDIT_RECHECK_DELAY = 300;
+
+    private const AUTO_RESTORE_NOTE = 'Testo modificato accettato dalla rianalisi automatica';
 
     /** La colonna `parent_platform_id` esiste solo dopo la migrazione 013: senza, si salva come prima. */
     private function hasParentColumn(): bool
@@ -862,11 +879,16 @@ class ModerationService
         );
 
         // Hide from the public timeline (NOT deleted).
-        if ($platformId) {
-            $this->meta->hideComment($platformId, $page->page_access_token);
-        }
+        $hidden = !$platformId || $this->meta->hideComment($platformId, $page->page_access_token);
 
         DB::table('comments')->where('id', $commentId)->update(['appeal_token' => $appealToken]);
+
+        // Nascosta: conta come violazione. Un "falso positivo" la scala.
+        if ($hidden && $socialUser) {
+            $this->registerViolation($commentId, (array) $socialUser, (array) $page, $result, $logId, 'ai');
+        } elseif (!$hidden) {
+            $this->logger?->warning("Reportable comment #{$commentId}: Facebook did not hide it, violation not counted");
+        }
     }
 
     /**
@@ -1116,8 +1138,47 @@ class ModerationService
             'final_action' => 'hidden',
         ]);
 
-        // 5. Increment violation count and check ban threshold
-        $newCount = ($socialUser['violation_count'] ?? 0) + 1;
+        // 5. Contatore violazioni e sequenza ban
+        [$newCount, $banAction] = $this->registerViolation(
+            $commentId, $socialUser, $page, $result, $logId, $decidedBy, $adminUserId, $silent,
+        );
+
+        $this->logger?->info("Comment #{$commentId} hidden" . ($reportable ? ' [REPORTABLE]' : '') . ($banAction ? " + ban: {$banAction}" : ''));
+
+        return [
+            'action'        => $reportable ? 'hidden_reportable' : 'hidden',
+            'comment_id'    => $commentId,
+            'user_id'       => $socialUser['id'],
+            'violations'    => $newCount,
+            'decided_by'    => $decidedBy,
+            'ban_action'    => $banAction,
+            // Esito reale lato Facebook (per non dichiarare un successo che non c'è stato)
+            'fb_hidden'     => $hideRes['ok'],
+            'fb_reply_sent' => $silent ? null : $replyOk,
+            'fb_error'      => null, // qui il nascondimento è riuscito: l'errore porta al return sopra
+        ];
+    }
+
+    /**
+     * Conta la violazione di un commento appena nascosto (una sola volta) e applica
+     * la sequenza ban: avviso alla soglia, ban oltre.
+     *
+     * @param array<string,mixed> $socialUser
+     * @param array<string,mixed> $page
+     * @return array{0: int, 1: ?string} violazioni dell'utente ed eventuale azione di ban
+     */
+    private function registerViolation(
+        int $commentId, array $socialUser, array $page, ModerationResult $result,
+        int $logId, string $decidedBy, ?int $adminUserId = null, bool $silent = false,
+    ): array {
+        $platformId  = (string) (DB::table('comments')->where('id', $commentId)->value('platform_comment_id') ?? '');
+        $displayName = $socialUser['display_name'] ?? 'utente';
+
+        $current = (int) (DB::table('social_users')->where('id', $socialUser['id'])->value('violation_count') ?? 0);
+        if (!$this->claimViolation($commentId, counted: true)) {
+            return [$current, null];
+        }
+        $newCount = $current + 1;
         DB::table('social_users')->where('id', $socialUser['id'])->update([
             'violation_count'   => $newCount,
             'last_violation_at' => date('Y-m-d H:i:s'),
@@ -1173,21 +1234,7 @@ class ModerationService
             }
         }
 
-        $this->logger?->info("Comment #{$commentId} hidden" . ($reportable ? ' [REPORTABLE]' : '') . ($banAction ? " + ban: {$banAction}" : ''));
-
-        return [
-            'action'        => $reportable ? 'hidden_reportable' : 'hidden',
-            'comment_id'    => $commentId,
-            'user_id'       => $socialUser['id'],
-            'violations'    => $newCount,
-            'decided_by'    => $decidedBy,
-            'appeal_token'  => $appealToken,
-            'ban_action'    => $banAction,
-            // Esito reale lato Facebook (per non dichiarare un successo che non c'è stato)
-            'fb_hidden'     => $hideRes['ok'],
-            'fb_reply_sent' => $silent ? null : $replyOk,
-            'fb_error'      => null, // qui il nascondimento è riuscito: l'errore porta al return sopra
-        ];
+        return [$newCount, $banAction];
     }
 
     /**
@@ -1458,9 +1505,11 @@ class ModerationService
         $watched = ($existing->status === 'approved' && $cfg['approved'])
                 || ($existing->status === 'escalated_human' && $cfg['queue']);
         if ($cfg['enabled'] && $watched) {
-            // Rianalisi differita: ogni modifica sposta il ricontrollo in avanti.
+            // L'attesa parte dalla prima modifica: le successive non la spostano in avanti, così
+            // ritoccando di continuo non si evita la rianalisi. Nessuna attesa per chi ha precedenti.
             // Il testo di riferimento è quello già valutato (fissato alla prima modifica).
-            $update['edit_recheck_at'] = date('Y-m-d H:i:s', time() + $cfg['delay'] * 60);
+            $due = $this->recheckDueAt((int) $existing->id, (int) $existing->social_user_id, $cfg['delay']);
+            $update['edit_recheck_at'] = empty($existing->edit_recheck_at) ? $due : min((string) $existing->edit_recheck_at, $due);
             if (empty($existing->edit_recheck_at)) {
                 $update['edit_baseline_hash'] = $existing->content_hash;
                 $update['edit_baseline_norm'] = $this->normalizedHash((string) $existing->content);
@@ -1470,6 +1519,15 @@ class ModerationService
 
         // La rianalisi avviene dopo il ritardo configurato (recheckEditedComments)
         return ['action' => 'edit_logged', 'comment_id' => $existing->id, 'recheck_scheduled' => isset($update['edit_recheck_at'])];
+    }
+
+    /** Quando rianalizzare un commento modificato: subito se l'autore o il commento hanno precedenti. */
+    private function recheckDueAt(int $commentId, int $socialUserId, int $delayMinutes): string
+    {
+        $record = (int) (DB::table('social_users')->where('id', $socialUserId)->value('violation_count') ?? 0) > 0
+            || $this->ban->countUserBans($socialUserId) > 0
+            || DB::table('moderation_log')->where('comment_id', $commentId)->where('final_action', 'hidden')->exists();
+        return date('Y-m-d H:i:s', time() + ($record ? 0 : $delayMinutes * 60));
     }
 
     /**
@@ -1525,7 +1583,9 @@ class ModerationService
             // La data resta quella della prima modifica: ritoccare non fa scivolare in fondo alla coda.
             $update['modified_at']      = $existing->modified_at ?? date('Y-m-d H:i:s');
             $update['previous_content'] = $original;
-            $update['modified_ai_at']   = $cfg['enabled'] ? date('Y-m-d H:i:s', time() + $cfg['delay'] * 60) : null;
+            $update['modified_ai_at']   = $cfg['enabled']
+                ? ($existing->modified_ai_at ?? date('Y-m-d H:i:s', time() + $cfg['delay'] * 60))
+                : null;
         }
         $written = DB::table('comments')->where('id', $existing->id)
             ->whereIn('status', self::HIDDEN_EDIT_STATUSES)->update($update);
@@ -1536,7 +1596,7 @@ class ModerationService
             DB::table('comments')->where('id', $existing->id)->update([
                 'content'            => $newText,
                 'content_hash'       => hash('sha256', $newText),
-                'edit_recheck_at'    => $cfg['enabled'] && $cfg['approved'] ? date('Y-m-d H:i:s', time() + $cfg['delay'] * 60) : null,
+                'edit_recheck_at'    => $cfg['enabled'] && $cfg['approved'] ? $this->recheckDueAt((int) $existing->id, (int) $existing->social_user_id, $cfg['delay']) : null,
                 'edit_baseline_hash' => $existing->content_hash,
                 'edit_baseline_norm' => $this->normalizedHash((string) $existing->content),
             ]);
@@ -1582,14 +1642,19 @@ class ModerationService
 
         $text = (string) $comment->content;
         $fresh = $this->meta->getComment($comment->platform_comment_id, $page->page_access_token);
-        if (!empty($fresh['message']) && $fresh['message'] !== $text) {
+        if (empty($fresh['message'])) {
+            // Cancellato o non leggibile: inutile interrogare l'AI, decide un moderatore.
+            DB::table('comments')->where('id', $comment->id)->update(['modified_ai_at' => null]);
+            return 'unchanged';
+        }
+        if ($fresh['message'] !== $text) {
             // Cambiato ancora senza che il webhook sia arrivato.
             RetentionService::holdIfReportable((int) $comment->id);
             $text = (string) $fresh['message'];
             DB::table('comments')->where('id', $comment->id)->update(['content' => $text, 'content_hash' => hash('sha256', $text)]);
         }
 
-        [$result] = $this->analyzeExisting($comment, $page, $text);
+        [$result, $policy] = $this->analyzeExisting($comment, $page, $text);
 
         // Deciso o modificato mentre l'AI rispondeva: il parere non vale più.
         $current = DB::table('comments')->where('id', $comment->id)
@@ -1597,6 +1662,29 @@ class ModerationService
             ->whereIn('status', self::HIDDEN_EDIT_STATUSES)->first();
         if (!$current) {
             return 'unchanged';
+        }
+
+        // Testo nuovo accettabile con sicurezza: torna visibile e la violazione si toglie.
+        // Le segnalazioni (anche nascoste da un moderatore) restano a un umano.
+        // Una sola volta per commento, e solo se poi le modifiche del commento visibile vengono
+        // ricontrollate: altrimenti si alterna insulto e scuse senza arrivare mai al ban.
+        $cfg = $this->editRecheckConfig();
+        if ($current->status === 'hidden' && ($current->reportable_at ?? null) === null
+            && $result->stage !== 'human' && $result->decision === 'allow'
+            && !$result->factCheckSuggested && !$result->whataboutismSuggested
+            && $cfg['approved'] && !$this->isDevMode()
+            && !DB::table('moderation_log')->where('comment_id', $comment->id)->where('human_note', self::AUTO_RESTORE_NOTE)->exists()) {
+            DB::table('comments')->where('id', $comment->id)->update(['modified_ai_at' => null]);
+            try {
+                $this->decideModified((int) $comment->id, 'accept', hash('sha256', $text), null, ai: $result, policyId: (int) $policy->id);
+                return 'reanalysed';
+            } catch (\DomainException $e) {
+                $this->logger?->info("Comment #{$comment->id}: automatic restore skipped: " . $e->getMessage());
+                return 'unchanged';
+            } catch (\RuntimeException $e) {
+                // Facebook non risponde: niente tentativi all'infinito, resta il parere per un moderatore.
+                $this->logger?->warning("Comment #{$comment->id}: automatic restore failed: " . $e->getMessage());
+            }
         }
 
         $held = false;
@@ -1623,14 +1711,18 @@ class ModerationService
     }
 
     /**
-     * Decisione di un moderatore su un commento nascosto e poi modificato.
+     * Decisione su un commento nascosto e poi modificato, di un moderatore o (solo `accept`,
+     * con $ai valorizzato) della rianalisi automatica.
      * `accept` lo rende visibile e toglie la violazione; `keep` toglie solo il segno.
      *
      * @return array{action: string, comment_id: int}
      * @throws \DomainException se non è più decidibile o il testo non è quello visto
      * @throws \RuntimeException se Facebook non risponde
      */
-    public function decideModified(int $commentId, string $decision, string $seenHash, int $adminUserId, string $note = ''): array
+    public function decideModified(
+        int $commentId, string $decision, string $seenHash, ?int $adminUserId, string $note = '',
+        ?ModerationResult $ai = null, ?int $policyId = null,
+    ): array
     {
         $comment = DB::table('comments')->find($commentId);
         if (!$comment || empty($comment->modified_at) || !in_array($comment->status, ['hidden', 'hidden_reportable'], true)) {
@@ -1722,17 +1814,39 @@ class ModerationService
         if (!$dev) {
             $this->applyRestoreSideEffects($commentId, (int) $comment->social_user_id);
         }
-        DB::table('moderation_log')->insert([
-            'comment_id'       => $commentId,
-            'stage'            => 'human',
-            'policy_id'        => DB::table('policies')->where('is_active', 1)->value('id') ?? 1,
-            'human_user_id'    => $adminUserId,
-            'human_decision'   => 'unhide',
-            'human_note'       => $note !== '' ? $note : 'Testo modificato accettato',
-            'human_decided_at' => $now,
-            'final_action'     => 'approved',
-            'created_at'       => $now,
-        ]);
+        if ($ai !== null) {
+            DB::table('moderation_log')->insert([
+                'comment_id'    => $commentId,
+                'stage'         => $ai->stage,
+                'policy_id'     => $policyId ?? 1,
+                'ai_decision'   => $ai->decision,
+                'ai_confidence' => $ai->confidence,
+                'ai_reason'     => $ai->reason,
+                'ai_categories' => json_encode($ai->categories),
+                'ai_model'      => $ai->model,
+                'human_note'    => self::AUTO_RESTORE_NOTE,
+                'final_action'  => 'approved',
+                'created_at'    => $now,
+            ]);
+            AuditService::log(null, 'comment.restore', [
+                'comment_id'     => $commentId,
+                'social_user_id' => (int) $comment->social_user_id,
+                'note'           => 'Rianalisi automatica: testo modificato accettato',
+                'details'        => ['status_before' => $comment->status, 'status_after' => 'approved', 'ai_model' => $ai->model],
+            ]);
+        } else {
+            DB::table('moderation_log')->insert([
+                'comment_id'       => $commentId,
+                'stage'            => 'human',
+                'policy_id'        => DB::table('policies')->where('is_active', 1)->value('id') ?? 1,
+                'human_user_id'    => $adminUserId,
+                'human_decision'   => 'unhide',
+                'human_note'       => $note !== '' ? $note : 'Testo modificato accettato',
+                'human_decided_at' => $now,
+                'final_action'     => 'approved',
+                'created_at'       => $now,
+            ]);
+        }
 
         return ['action' => 'modified_accepted', 'comment_id' => $commentId];
     }
@@ -1773,7 +1887,7 @@ class ModerationService
             }
         }
 
-        // Pareri sui commenti nascosti modificati (solo indicativi).
+        // Commenti nascosti e modificati: ripristino se il testo nuovo passa, altrimenti parere.
         if (DB::schema()->hasColumn('comments', 'modified_ai_at')) {
             $advice = DB::table('comments')
                 ->whereNotNull('modified_ai_at')
@@ -1857,8 +1971,38 @@ class ModerationService
         }
 
         [$result, $policy, $socialUser, $pageArr] = $this->analyzeExisting($comment, $page, $text);
+
+        // Modificato di nuovo mentre l'AI rispondeva: un via libera sul testo vecchio non basta.
+        $latest = DB::table('comments')->find($comment->id);
+        $moved  = $latest !== null && $latest->content_hash !== $hash;
+        if ($moved && $result->stage !== 'human' && $result->decision === 'allow') {
+            DB::table('comments')->where('id', $comment->id)->update(['edit_recheck_at' => date('Y-m-d H:i:s')]);
+            return 'unchanged';
+        }
+
         DB::table('comments')->where('id', $comment->id)->update($clear);
-        $this->applyReanalysis($comment, $status, $result, $policy, $cfg, 'Rianalisi dopo modifica (' . $cfg['delay'] . ' min)', $socialUser, $pageArr);
+        $this->applyReanalysis($comment, $status, $result, $policy, $cfg, 'Rianalisi dopo modifica', $socialUser, $pageArr, newText: true);
+
+        if ($moved) {
+            if ($result->decision === 'reportable' && ($latest->reportable_at ?? null) === null
+                && DB::schema()->hasColumn('comments', 'reportable_content')) {
+                DB::table('comments')->where('id', $comment->id)->update(['reportable_content' => $text]);
+            }
+            $now = DB::table('comments')->find($comment->id);
+            if ($now !== null && in_array($now->status, self::HIDDEN_EDIT_STATUSES, true)) {
+                // Nascosto per il testo analizzato: quello più recente segue il percorso dei nascosti.
+                $judged = clone $now;
+                $judged->content      = $text;
+                $judged->content_hash = $hash;
+                $this->markModified($judged, (string) $latest->content);
+            } else {
+                DB::table('comments')->where('id', $comment->id)->update([
+                    'edit_recheck_at'    => date('Y-m-d H:i:s'),
+                    'edit_baseline_hash' => $hash,
+                    'edit_baseline_norm' => $this->normalizedHash($text),
+                ]);
+            }
+        }
         return 'reanalysed';
     }
 
@@ -1912,7 +2056,9 @@ class ModerationService
     /**
      * Registra la nuova valutazione e ne applica l'esito (rianalisi dopo modifica o richiesta di un admin).
      * Un commento nascosto che ora passa viene ripristinato; approvato o in coda che ora non passa va
-     * nascosto o in coda secondo l'impostazione. Una decisione umana non viene mai ribaltata in automatico.
+     * nascosto o in coda secondo l'impostazione. Con $newText (modifica dell'autore) le decisioni umane
+     * sul testo precedente non contano: vale la pipeline di un commento nuovo. Senza (richiesta di un
+     * admin sullo stesso testo) una decisione umana non viene mai ribaltata in automatico.
      *
      * @param \stdClass $comment
      * @param \stdClass $policy
@@ -1920,16 +2066,20 @@ class ModerationService
      * @param array<string,mixed> $socialUser
      * @param array<string,mixed> $pageArr
      */
-    private function applyReanalysis(object $comment, string $status, ModerationResult $result, object $policy, array $cfg, string $note, array $socialUser, array $pageArr): string
+    private function applyReanalysis(object $comment, string $status, ModerationResult $result, object $policy, array $cfg, string $note, array $socialUser, array $pageArr, bool $newText = false): string
     {
-        $humanDecided = $status !== 'escalated_human'
+        $humanDecided = !$newText && $status !== 'escalated_human'
             && DB::table('moderation_log')->where('comment_id', $comment->id)->where('stage', 'human')->exists();
         $problem = $result->stage === 'human' || in_array($result->decision, ['hide', 'reportable'], true);
         if ($result->decision === 'reportable') {
             RetentionService::holdReport((int) $comment->id);
         }
 
+        // Una modifica che diventa possibile reato va tra le Segnalazioni, come un commento nuovo.
+        $newReport = $newText && in_array($status, ['approved', 'escalated_human'], true) && $result->decision === 'reportable';
+
         $action = match (true) {
+            $newReport                                           => 'pending_human',
             $status === 'hidden'                                 => ($problem || $humanDecided) ? 'hidden' : 'approved',
             !$problem                                            => ($status === 'approved' ? 'approved' : 'pending_human'),
             $status === 'escalated_human'                        => 'pending_human',
@@ -1954,7 +2104,7 @@ class ModerationService
             'ai_whataboutism_draft'     => $result->whataboutismDraft,
             'ai_whataboutism_confidence'=> $result->whataboutismConfidence > 0.0 ? $result->whataboutismConfidence : null,
             'human_note'                => $note,
-            'final_action'              => $action,
+            'final_action'              => $newReport ? 'hidden' : $action,
             'created_at'                => date('Y-m-d H:i:s'),
         ]);
 
@@ -1970,7 +2120,7 @@ class ModerationService
             }
         } elseif ($action === 'hidden') {
             $this->executeHide((int) $comment->id, $socialUser, $pageArr, $result, $logId, decidedBy: 'ai');
-        } elseif ($action === 'pending_human' && $status === 'approved') {
+        } elseif ($action === 'pending_human' && ($status === 'approved' || $newReport)) {
             $this->escalateToHuman((int) $comment->id, $result, reportable: $result->decision === 'reportable', logId: $logId);
         }
         // approvato→approvato, coda→coda, nascosto→nascosto: solo la nuova valutazione nel registro
@@ -2009,7 +2159,7 @@ class ModerationService
         if (!$page) {
             throw new \InvalidArgumentException('Pagina non trovata.');
         }
-        $edited = 'Commento nascosto e poi modificato: decide un moderatore, non l\'AI.';
+        $edited = 'Commento nascosto e poi modificato: lo gestiscono la rianalisi automatica o la revisione dei modificati.';
         if ($status === 'hidden' && ($comment->previous_content ?? null) !== null) {
             throw new \DomainException($edited);
         }

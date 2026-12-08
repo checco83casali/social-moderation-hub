@@ -289,7 +289,7 @@ amministrate per conto di terzi. La presente informativa è rivolta a:</p>
   <li><strong>Livello 3 – Revisione umana:</strong> attivata quando entrambi i livelli AI producono un esito incerto. Un moderatore umano prende la decisione finale.</li>
 </ol>
 <p>Esiti possibili della moderazione: approvazione (nessuna azione), nascondimento temporaneo (visibile solo all'autore), segnalazione per revisione legale, ban dell'utente.</p>
-<p><strong>Commenti nascosti poi modificati:</strong> il commento resta nascosto e un moderatore confronta il testo precedente con quello nuovo, entrambi conservati fino alla revisione (il precedente anche dopo, se il commento resta nascosto) e comunque non oltre le scadenze del §7. L'AI può dare un parere sul testo nuovo, solo indicativo: non esegue alcuna azione.</p>
+<p><strong>Commenti nascosti poi modificati:</strong> il commento resta nascosto finché il testo nuovo non è stato valutato. Se la rianalisi automatica è attiva e l'AI giudica con sicurezza accettabile il testo nuovo, il commento torna visibile e la violazione viene tolta; negli altri casi (e sempre per i contenuti potenzialmente illeciti) un moderatore confronta il testo precedente con quello nuovo. I due testi sono conservati fino a questa valutazione (il precedente anche dopo, se il commento resta nascosto) e comunque non oltre le scadenze del §7.</p>
 
 <h3>5.2 Dati inviati al servizio AI</h3>
 <p>Al servizio di Intelligenza Artificiale esterno vengono trasmessi <strong>esclusivamente</strong>:</p>
@@ -592,7 +592,7 @@ DPO contact: <a href="mailto:<?= $orgEmail ?>"><?= $orgEmail ?></a></p>
   <li><strong>Tier 3 – Human review:</strong> triggered when both AI tiers produce an uncertain outcome. A human moderator makes the final decision.</li>
 </ol>
 <p>Possible outcomes: approval (no action), temporary hiding (visible only to the author), flagging for legal review, user ban.</p>
-<p><strong>Hidden comments later edited:</strong> the comment stays hidden and a moderator compares the previous text with the new one, both kept until the review (the previous one also afterwards if the comment stays hidden) and in any case no longer than the periods in §7. The AI may give an opinion on the new text, for guidance only: it takes no action.</p>
+<p><strong>Hidden comments later edited:</strong> the comment stays hidden until the new text has been assessed. If automatic re-analysis is on and the AI confidently finds the new text acceptable, the comment becomes visible again and the violation is removed; otherwise (and always for potentially unlawful content) a moderator compares the previous text with the new one. Both texts are kept until that assessment (the previous one also afterwards if the comment stays hidden) and in any case no longer than the periods in §7.</p>
 
 <h3>5.2 Data sent to the AI service</h3>
 <p>Only the following is transmitted to the external AI service:</p>

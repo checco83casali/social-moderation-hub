@@ -92,7 +92,7 @@ if (empty($token)) {
 
         if (!$comment) {
             $error = 'Commento non trovato o link già utilizzato.';
-        } elseif (!in_array($comment->status, ['hidden', 'hidden_reportable'], true)) {
+        } elseif (!in_array($comment->status, ['hidden', 'hidden_reportable', 'escalated_reportable', 'appeal_pending'], true)) {
             // Comment was already restored or removed — appeal no longer needed
             if ($comment->status === 'approved') {
                 $success = 'Il tuo commento è già stato ripristinato. Grazie per la pazienza.';
@@ -104,9 +104,14 @@ if (empty($token)) {
             $existing = DB::table('appeal_records')
                 ->where('comment_id', $decoded['comment_id'])
                 ->where('social_user_id', $decoded['social_user_id'])
+                ->orderByDesc('id')
                 ->first();
 
-            if ($existing) {
+            // Un ricorso già deciso non vale per un nascondimento successivo a un ripristino.
+            $restoredSince = $existing && $existing->status === 'rejected' && DB::table('moderation_log')
+                ->where('comment_id', $decoded['comment_id'])->where('final_action', 'approved')
+                ->where('created_at', '>', $existing->reviewed_at)->exists();
+            if ($existing && $existing->status !== 'accepted' && !$restoredSince) {
                 $alreadyAppealed = true;
                 $appealStatus    = $existing->status;
             }
@@ -129,10 +134,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $comment && !$alreadyAppealed && !$
             $error = 'Il link di ricorso non è valido oppure è scaduto (validità 30 giorni).';
         } else {
             // Lo stato di partenza decide la conservazione (una segnalazione resta tale).
-            $previous = DB::schema()->hasColumn('appeal_records', 'previous_status')
-                ? ['previous_status' => DB::table('comments')->where('id', $decoded['comment_id'])->value('status')]
-                : [];
-            DB::table('appeal_records')->insert($previous + [
+            $from = (string) DB::table('comments')->where('id', $decoded['comment_id'])->value('status');
+            $isReport = in_array($from, \ModerationHub\Services\RetentionService::REPORTABLE_STATUSES, true);
+            \ModerationHub\Services\RetentionService::holdIfReportable($decoded['comment_id']);
+            // Prima si prende lo stato: due invii contemporanei non creano due ricorsi.
+            $claimed = DB::table('comments')->where('id', $decoded['comment_id'])
+                ->whereIn('status', ['hidden', 'hidden_reportable', 'escalated_reportable'])
+                ->update(['status' => 'appeal_pending']);
+            $previous = DB::schema()->hasColumn('appeal_records', 'previous_status') ? ['previous_status' => $from] : [];
+            if ($claimed === 1) DB::table('appeal_records')->insert($previous + [
                 'comment_id'     => $decoded['comment_id'],
                 'social_user_id' => $decoded['social_user_id'],
                 'appeal_text'    => $appealText,
@@ -140,15 +150,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $comment && !$alreadyAppealed && !$
                 'submitted_at'   => date('Y-m-d H:i:s'),
             ]);
 
-            // Flag comment with dedicated appeal status — kept OUT of the normal
-            // human review queue, managed exclusively from the Appeals tab.
-            DB::table('comments')
-                ->where('id', $decoded['comment_id'])
-                ->update(['status' => 'appeal_pending']);
-
             // Avviso ai moderatori (best-effort: non deve mai rompere l'invio del ricorso).
             try {
-                \ModerationHub\Services\PushService::notifyLater('appeal', $appealText);
+                if ($claimed === 1) \ModerationHub\Services\PushService::notifyLater($isReport ? 'appeal_report' : 'appeal', $appealText);
             } catch (\Throwable) {}
 
             $success = 'Il tuo ricorso è stato inviato. I nostri moderatori lo esamineranno al più presto.';

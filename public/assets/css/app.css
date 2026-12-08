@@ -205,6 +205,8 @@ nav { flex: 1; padding: 12px 10px; }
 
 .loading { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
 .empty   { padding: 32px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.access-denied { max-width: 480px; margin: 60px auto; padding: 32px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; background: var(--bg-card); border: 1px solid rgba(247,82,82,.25); border-radius: var(--radius-lg); }
+.access-denied__title { font-size: 16px; font-weight: 600; color: var(--danger); margin-bottom: 8px; }
 
 .comment-bubble {
   background: var(--bg-hover); border: 1px solid var(--border);

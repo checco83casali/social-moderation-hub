@@ -123,8 +123,13 @@ class ModerationController
             return $this->json($response, ['error' => 'Pro license required', 'feature' => 'reportable_queue'], 403);
         }
 
-        $total = $this->modifiedQuery($area)->count();
-        $items = $this->modifiedQuery($area)
+        $staff = $this->isStaff($request->getAttribute('auth_user'));
+        if ($area === 'reportable' && !$staff) {
+            return $this->json($response, ['error' => self::REPORT_DENIED], 403);
+        }
+
+        $total = $this->modifiedQuery($area, $staff)->count();
+        $items = $this->modifiedQuery($area, $staff)
             ->join('social_users as su', 'su.id', '=', 'c.social_user_id')
             ->join('connected_pages as cp', 'cp.id', '=', 'c.page_id')
             ->leftJoin('moderation_log as ml', function ($join) {
@@ -150,12 +155,77 @@ class ModerationController
         return $this->json($response, ['total' => $total, 'items' => $items]);
     }
 
+    // ── Segnalazioni: riservate a supervisor e admin ────────────────
+    private const REPORT_DENIED = 'Le segnalazioni sono riservate a supervisor e admin.';
+
+    private function isStaff(?object $auth): bool
+    {
+        return in_array($auth->role ?? '', ['admin', 'supervisor'], true);
+    }
+
+    /**
+     * Segnalazione per stato, o commento nascosto/in ricorso che resta protetto come tale.
+     *
+     * @param \stdClass|null $comment
+     */
+    private function isReport(?object $comment): bool
+    {
+        if ($comment === null) return false;
+        return in_array($comment->status, RetentionService::REPORTABLE_STATUSES, true)
+            || (($comment->reportable_at ?? null) !== null && in_array($comment->status, ['hidden', 'appeal_pending'], true));
+    }
+
+    /**
+     * Toglie il link di ricorso dagli avvisi mostrati ai moderatori: con quello si potrebbe
+     * presentare un ricorso a nome dell'autore e poi accettarlo.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function hideAppealLinks(ServerRequestInterface $request, array $rows): array
+    {
+        if ($this->isStaff($request->getAttribute('auth_user'))) return $rows;
+        foreach ($rows as &$row) {
+            if (!empty($row['removal_reply_text'])) {
+                $row['removal_reply_text'] = preg_replace('~\S*appeal\S*token=\S+~i', '[link di ricorso]', (string) $row['removal_reply_text']);
+            }
+        }
+        return $rows;
+    }
+
+    /** Toglie le segnalazioni da una query su `comments` (stessa regola di isReport). */
+    private function withoutReports(\Illuminate\Database\Query\Builder $query, string $alias = 'comments'): \Illuminate\Database\Query\Builder
+    {
+        $query->whereNotIn("{$alias}.status", RetentionService::REPORTABLE_STATUSES);
+        if (DB::schema()->hasColumn('comments', 'reportable_at')) {
+            $query->where(fn($q) => $q->whereNull("{$alias}.reportable_at")
+                ->orWhereNotIn("{$alias}.status", ['hidden', 'appeal_pending']));
+        }
+        return $query;
+    }
+
+    /** Ricorsi aperti visibili al ruolo: quelli sulle segnalazioni solo a supervisor e admin. */
+    private function pendingAppeals(bool $staff): \Illuminate\Database\Query\Builder
+    {
+        $query = DB::table('appeal_records as ar')->where('ar.status', 'pending');
+        if ($staff) return $query;
+        if (DB::schema()->hasColumn('comments', 'reportable_at')) {
+            $query->whereNotExists(fn($q) => $q->selectRaw('1')->from('comments as rc')
+                ->whereColumn('rc.id', 'ar.comment_id')->whereNotNull('rc.reportable_at'));
+        }
+        if (DB::schema()->hasColumn('appeal_records', 'previous_status')) {
+            $query->where(fn($q) => $q->whereNull('ar.previous_status')
+                ->orWhereNotIn('ar.previous_status', RetentionService::REPORTABLE_STATUSES));
+        }
+        return $query;
+    }
+
     /**
      * Le segnalazioni stanno nella schermata Segnalazioni; senza la licenza di quella schermata
      * tutto resta in coda di revisione. Ricorsi aperti e segnalazioni ancora da decidere si
      * vedono nelle rispettive liste.
      */
-    private function modifiedQuery(string $area): \Illuminate\Database\Query\Builder
+    private function modifiedQuery(string $area, bool $staff): \Illuminate\Database\Query\Builder
     {
         $query = DB::table('comments as c')
             ->whereNotNull('c.modified_at')
@@ -163,7 +233,7 @@ class ModerationController
         if ($area === 'reportable') {
             return $query->where(fn($q) => $q->where('c.status', 'hidden_reportable')->orWhereNotNull('c.reportable_at'));
         }
-        if ($this->license->hasFeature('reportable_queue')) {
+        if (!$staff || $this->license->hasFeature('reportable_queue')) {
             $query->where('c.status', 'hidden')->whereNull('c.reportable_at');
         }
         return $query;
@@ -188,6 +258,9 @@ class ModerationController
         }
 
         $commentId = (int) $args['id'];
+        if (!$this->isStaff($auth) && $this->isReport(DB::table('comments')->find($commentId))) {
+            return $this->json($response, ['error' => self::REPORT_DENIED], 403);
+        }
         $userId    = (int) DB::table('comments')->where('id', $commentId)->value('social_user_id');
         try {
             $result = $this->moderation->decideModified(
@@ -212,6 +285,9 @@ class ModerationController
     /** Dangerous/potentially illegal comments hidden by AI, awaiting human decision on reporting. */
     public function reportableQueue(ServerRequestInterface $request, Response $response): ResponseInterface
     {
+        if (!$this->isStaff($request->getAttribute('auth_user'))) {
+            return $this->json($response, ['error' => self::REPORT_DENIED], 403);
+        }
         // Pro gate: il dashboard di revisione contenuti illegali è una feature Pro.
         // L'AI continua comunque a nascondere automaticamente i contenuti pericolosi
         // anche su Free — qui blocchiamo solo l'UI di revisione/escalation.
@@ -265,6 +341,9 @@ class ModerationController
     /** Historical reports already escalated to the legal team (reported_legal). */
     public function reportableArchive(ServerRequestInterface $request, Response $response): ResponseInterface
     {
+        if (!$this->isStaff($request->getAttribute('auth_user'))) {
+            return $this->json($response, ['error' => self::REPORT_DENIED], 403);
+        }
         if (!$this->license->hasFeature('reportable_queue')) {
             return $this->json($response, ['error' => 'Pro license required', 'feature' => 'reportable_queue'], 403);
         }
@@ -467,7 +546,15 @@ class ModerationController
         if (!$c) {
             return $this->json($response, ['error' => 'Commento non trovato.'], 404);
         }
-        $postId = (string) $c->platform_post_id;
+        $staff = $this->isStaff($request->getAttribute('auth_user'));
+        if (!$staff && $this->isReport($c)) {
+            return $this->json($response, ['error' => self::REPORT_DENIED], 403);
+        }
+        $postId   = (string) $c->platform_post_id;
+        $comments = function () use ($staff): \Illuminate\Database\Query\Builder {
+            $query = DB::table('comments');
+            return $staff ? $query : $this->withoutReports($query);
+        };
 
         $parentId = $c->parent_platform_id ?? null;
         if ($parentId === null || $parentId === '') {
@@ -482,16 +569,16 @@ class ModerationController
         $cols = ['id', 'platform_comment_id', 'social_user_id', 'content', 'status', 'received_at', 'is_dev'];
         $parent = null;
         if ($parentId && $parentId !== $postId) {
-            $p = DB::table('comments')->where('platform_comment_id', $parentId)->first($cols);
+            $p = $comments()->where('platform_comment_id', $parentId)->first($cols);
             $parent = $p ? $this->contextItem($p, $c) : ['text' => null, 'unavailable' => true];
         }
-        $before = DB::table('comments')->where('platform_post_id', $postId)->where('id', '<', $id)
+        $before = $comments()->where('platform_post_id', $postId)->where('id', '<', $id)
             ->orderByDesc('id')->limit(3)->get($cols)->reverse()->values()
             ->map(fn($r) => $this->contextItem($r, $c))->all();
-        $after = DB::table('comments')->where('platform_post_id', $postId)->where('id', '>', $id)
+        $after = $comments()->where('platform_post_id', $postId)->where('id', '>', $id)
             ->orderBy('id')->limit(3)->get($cols)
             ->map(fn($r) => $this->contextItem($r, $c))->all();
-        $replies = DB::table('comments')->where('parent_platform_id', (string) $c->platform_comment_id)
+        $replies = $comments()->where('parent_platform_id', (string) $c->platform_comment_id)
             ->orderBy('id')->limit(3)->get($cols)
             ->map(fn($r) => $this->contextItem($r, $c))->all();
 
@@ -747,9 +834,10 @@ class ModerationController
         $limit  = min((int) ($params['limit'] ?? 25), 100);
         $page   = max(1, (int) ($params['page'] ?? 1));
 
-        $total = DB::table('appeal_records')->where('status', 'pending')->count();
+        $staff = $this->isStaff($request->getAttribute('auth_user'));
+        $total = $this->pendingAppeals($staff)->count();
 
-        $items = DB::table('appeal_records as ar')
+        $items = $this->pendingAppeals($staff)
             ->join('comments as c', 'c.id', '=', 'ar.comment_id')
             ->join('social_users as su', 'su.id', '=', 'ar.social_user_id')
             ->join('connected_pages as cp', 'cp.id', '=', 'c.page_id')
@@ -757,7 +845,6 @@ class ModerationController
                 $join->on('ml.comment_id', '=', 'c.id')
                      ->whereRaw("ml.id = (SELECT MAX(id) FROM moderation_log WHERE comment_id = c.id AND COALESCE(final_action, '') <> 'comment_edited')");
             })
-            ->where('ar.status', 'pending')
             ->select([
                 'ar.id as appeal_id', 'ar.appeal_text', 'ar.submitted_at',
                 'c.id as comment_id', 'c.content', 'c.status as comment_status',
@@ -778,6 +865,7 @@ class ModerationController
                 return $arr;
             })
             ->toArray();
+        $items = $this->hideAppealLinks($request, $items);
 
         $items = $this->maskUserNames($request, $items);
         return $this->json($response, [
@@ -813,6 +901,15 @@ class ModerationController
         }
 
         $edited = DB::table('comments')->find((int) $appeal->comment_id);
+        // Un ricorso vale solo per il nascondimento che contesta.
+        if ($edited !== null && $edited->status !== 'appeal_pending') {
+            DB::table('appeal_records')->where('id', $appeal->id)->update(['status' => 'rejected', 'reviewed_at' => date('Y-m-d H:i:s'), 'reviewer_note' => 'Ricorso superato da un\'altra decisione']);
+            return $this->json($response, ['error' => 'Ricorso superato: il commento è già stato deciso in altro modo. L\'ho chiuso.'], 409);
+        }
+        if (!$this->isStaff($auth) && ($this->isReport($edited)
+            || in_array($appeal->previous_status ?? '', RetentionService::REPORTABLE_STATUSES, true))) {
+            return $this->json($response, ['error' => self::REPORT_DENIED], 403);
+        }
         if ($edited !== null && ($edited->modified_at ?? null) !== null
             && !hash_equals((string) $edited->content_hash, (string) ($body['content_hash'] ?? ''))) {
             return $this->json($response, ['error' => 'L\'autore ha modificato il commento: aggiorna e rileggi prima di decidere.'], 409);
@@ -1002,6 +1099,9 @@ class ModerationController
             // - 'hidden' / 'hidden_reportable': flusso completato
             // - 'escalated_reportable':         in attesa di valutazione legale (auto-hide AI)
             ->whereIn('c.status', ['hidden', 'hidden_reportable', 'escalated_reportable']);
+        if (!$this->isStaff($request->getAttribute('auth_user'))) {
+            $this->withoutReports($query, 'c');
+        }
 
         if ($signal === 'fact_check') {
             $query->where('ml.ai_fact_check_suggested', 1);
@@ -1060,6 +1160,7 @@ class ModerationController
                 return $arr;
             })
             ->toArray();
+        $items = $this->hideAppealLinks($request, $items);
 
         $items = $this->maskUserNames($request, $this->stripModeratorNames($request, $items));
         return $this->json($response, compact('total', 'page', 'items') + ['per_page' => $limit]);
@@ -1081,8 +1182,12 @@ class ModerationController
             return $this->json($response, ['error' => 'Invalid decision.'], 422);
         }
 
-        $isSupervisor  = in_array($auth->role ?? '', ['admin', 'supervisor'], true);
-        $commentStatus = (string) DB::table('comments')->where('id', (int) $args['id'])->value('status');
+        $isSupervisor  = $this->isStaff($auth);
+        $target        = DB::table('comments')->find((int) $args['id']);
+        $commentStatus = (string) ($target->status ?? '');
+        if (!$isSupervisor && $this->isReport($target)) {
+            return $this->json($response, ['error' => self::REPORT_DENIED], 403);
+        }
 
         // Contesto per il registro di audit (prima che la decisione cambi qualcosa).
         $requested   = $decision;
@@ -1100,6 +1205,28 @@ class ModerationController
                 return $this->json($response, ['error' => 'Solo i commenti nascosti possono essere ripristinati da qui (segnalazioni e ricorsi hanno un flusso dedicato).'], 409);
             }
             $decision = 'unhide';
+        }
+
+        if ($decision === 'keep_hidden' && !in_array($commentStatus, ['escalated_reportable', 'hidden_reportable'], true)) {
+            if (!$isSupervisor) {
+                return $this->json($response, ['error' => self::REPORT_DENIED], 403);
+            }
+            return $this->json($response, ['error' => '"Mantieni nascosto" vale solo per le segnalazioni.'], 409);
+        }
+        if ($commentStatus === 'appeal_pending') {
+            return $this->json($response, ['error' => 'C\'è un ricorso aperto: decidi dalla sezione Ricorsi.'], $isSupervisor ? 409 : 403);
+        }
+
+        // Rendere visibile un commento nascosto senza ricorso: solo supervisor e admin.
+        // I moderatori ripristinano accettando il ricorso (/appeals).
+        if (in_array($decision, ['allow', 'unhide'], true)) {
+            if (!$isSupervisor && in_array($commentStatus, ['hidden', 'hidden_reportable', 'reported_legal', 'removed', 'appeal_pending'], true)) {
+                return $this->json($response, ['error' => 'Solo supervisor e admin possono ripristinare un commento nascosto senza ricorso.'], 403);
+            }
+            // Su un commento nascosto "approva" è un ripristino: va reso visibile e scalata la violazione.
+            if (in_array($commentStatus, ['hidden', 'hidden_reportable', 'escalated_reportable', 'reported_legal'], true)) {
+                $decision = 'unhide';
+            }
         }
 
         // Nascondere un commento GIÀ APPROVATO: solo supervisor e admin, e solo con avviso.
@@ -1295,6 +1422,10 @@ class ModerationController
      */
     public function hideReplyPreview(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
+        if (!$this->isStaff($request->getAttribute('auth_user'))
+            && $this->isReport(DB::table('comments')->find((int) $args['id']))) {
+            return $this->json($response, ['error' => self::REPORT_DENIED], 403);
+        }
         $preview = $this->moderation->hideReplyPreview((int) $args['id']);
         return $this->json($response, $preview, isset($preview['error']) ? 404 : 200);
     }
@@ -1314,6 +1445,11 @@ class ModerationController
                 'action'   => 'dev_reply_skipped',
                 'note'     => 'Dev mode active — reply not sent.',
             ]);
+        }
+
+        if (!$this->isStaff($request->getAttribute('auth_user'))
+            && $this->isReport(DB::table('comments')->find((int) $args['id']))) {
+            return $this->json($response, ['error' => self::REPORT_DENIED], 403);
         }
 
         $body = (array) $request->getParsedBody();
@@ -1384,11 +1520,15 @@ class ModerationController
             ->map(fn($r) => (array) $r)
             ->toArray();
 
-        $recentComments = DB::table('comments')
-            ->where('social_user_id', $user->id)
+        $recent = DB::table('comments')->where('social_user_id', $user->id);
+        if (!$this->isStaff($request->getAttribute('auth_user'))) {
+            $this->withoutReports($recent);
+        }
+        // Colonne esplicite: la riga contiene il token di ricorso e le copie protette dei testi.
+        $recentComments = $recent
             ->orderByDesc('received_at')
             ->limit(10)
-            ->get()
+            ->get(['id', 'page_id', 'social_user_id', 'platform_comment_id', 'platform_post_id', 'content', 'status', 'is_dev', 'received_at', 'processed_at'])
             ->map(fn($r) => (array) $r)
             ->toArray();
 
@@ -1482,13 +1622,15 @@ class ModerationController
         // commenti sono effettivamente nascosti su Facebook e ora appaiono nella
         // schermata "Commenti nascosti" insieme agli altri.
         $hiddenStatuses = ['hidden', 'hidden_reportable', 'escalated_reportable'];
+        $staff = $this->isStaff($request->getAttribute('auth_user'));
         $data = [
             'queue_pending'      => DB::table('comments')->where('status', 'escalated_human')->count(),
-            'queue_reportable'   => DB::table('comments')->where('status', 'escalated_reportable')->count(),
-            'hidden_total'       => DB::table('comments')->whereIn('status', $hiddenStatuses)->count(),
-            'appeals_pending'    => DB::table('appeal_records')->where('status', 'pending')->count(),
-            'queue_modified'     => $this->modifiedQuery('queue')->count(),
-            'reportable_modified' => $this->license->hasFeature('reportable_queue') ? $this->modifiedQuery('reportable')->count() : 0,
+            'queue_reportable'   => $staff ? DB::table('comments')->where('status', 'escalated_reportable')->count() : 0,
+            'hidden_total'       => ($staff ? DB::table('comments') : $this->withoutReports(DB::table('comments')))
+                ->whereIn('status', $hiddenStatuses)->count(),
+            'appeals_pending'    => $this->pendingAppeals($staff)->count(),
+            'queue_modified'     => $this->modifiedQuery('queue', $staff)->count(),
+            'reportable_modified' => $staff && $this->license->hasFeature('reportable_queue') ? $this->modifiedQuery('reportable', $staff)->count() : 0,
             'active_bans'        => DB::table('ban_records')
                 ->where('ban_scope', 'user')
                 ->where('is_active', 1)
@@ -1627,6 +1769,7 @@ class ModerationController
                 'cp.page_id as facebook_page_id',
                 'au.name as banned_by_name',
                 'c.content as trigger_comment',
+                'b.trigger_comment_id',
                 DB::raw("{$levelSql} AS ban_level"),
             ])
             ->orderByDesc('su.violation_count')
@@ -1642,6 +1785,14 @@ class ModerationController
             })
             ->toArray();
 
+        if (!$this->isStaff($request->getAttribute('auth_user'))) {
+            $triggers = array_filter(array_column($items, 'trigger_comment_id'));
+            $visible  = $this->withoutReports(DB::table('comments')->whereIn('id', $triggers))->pluck('id')->all();
+            foreach ($items as &$item) {
+                if (!in_array($item['trigger_comment_id'], $visible, false)) $item['trigger_comment'] = null;
+            }
+            unset($item);
+        }
         $items = $this->maskUserNames($request, $items);
         return $this->json($response, [
             'total'    => $total,
@@ -1711,6 +1862,9 @@ class ModerationController
             })
             ->leftJoin('admin_users as au', 'au.id', '=', 'ml.human_user_id')
             ->where('c.status', 'removed');
+        if (!$this->isStaff($request->getAttribute('auth_user'))) {
+            $this->withoutReports($query, 'c');
+        }
 
         if ($decidedBy === 'ai') {
             $query->whereIn('ml.stage', ['haiku', 'sonnet']);
@@ -1852,7 +2006,11 @@ class ModerationController
             return $this->json($response, ['error' => 'User not found'], 404);
         }
 
-        $comments = DB::table('comments as c')
+        $base = DB::table('comments as c');
+        if (!$this->isStaff($request->getAttribute('auth_user'))) {
+            $this->withoutReports($base, 'c');
+        }
+        $comments = $base
             ->join('connected_pages as cp', 'cp.id', '=', 'c.page_id')
             ->leftJoin('moderation_log as ml', function ($join) {
                 $join->on('ml.comment_id', '=', 'c.id')

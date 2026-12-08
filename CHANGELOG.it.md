@@ -8,6 +8,31 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.3.0] — 2026-12-08
+
+Regole più chiare su chi può ripristinare, segnalazioni riservate, contatore violazioni corretto. **Dopo l'aggiornamento:** la migrazione 019 parte con il deploy via webhook (altrimenti `php bin/migrate.php`).
+
+### Cambiato
+- **Ripristino** — senza ricorso rende visibile un commento nascosto solo un supervisor o un admin.
+- **Segnalazioni riservate** — ai moderatori la schermata mostra "Accesso non consentito"; schermata, API, decisioni, risposte, modificati e ricorsi sulle segnalazioni sono solo per supervisor e admin; ai moderatori non compaiono nemmeno in elenchi, storico utente e contesto.
+- **Attesa della rianalisi** — parte dalla prima modifica; nessuna attesa per chi ha violazioni o ban pregressi.
+- **Segnalazioni** — quelle nascoste dall'AI ora contano come violazione e possono far scattare il ban. Quelle precedenti non vengono contate a posteriori.
+- **Commenti approvati e poi modificati** — il testo nuovo è trattato come un commento nuovo, anche se sul precedente aveva deciso una persona. Se diventa potenzialmente illecito va nelle Segnalazioni.
+- **Commenti nascosti e poi modificati** — con `edit_recheck` attivo, se l'AI è sicura che il testo nuovo va bene il commento torna visibile e violazione e ban collegato vengono tolti. Succede una sola volta per commento (poi decide una persona) e solo se è attivo il controllo dei commenti approvati. Informativa privacy 1.5.
+- Un commento già nascosto una volta viene rianalizzato senza attesa.
+- Anche le segnalazioni ancora da valutare accettano il ricorso dell'autore.
+
+### Corretto
+- Un moderatore poteva ricavare il link di ricorso di un commento e presentarlo a nome dell'autore.
+- "Mantieni nascosto" accettava qualsiasi commento, e si poteva decidere un commento con ricorso aperto o accettare un ricorso superato.
+- Un commento in coda modificato in contenuto illecito restava pubblico; un testo non più leggibile veniva rianalizzato all'infinito.
+- Una modifica arrivata mentre l'AI analizzava il commento non veniva più rivista.
+- Un moderatore poteva rendere visibile un commento nascosto chiamando direttamente l'API.
+- Il ripristino toglie la violazione solo se quel commento era stato contato.
+- Dopo un ricorso accolto, se il commento viene nascosto di nuovo si può presentare un nuovo ricorso.
+
+---
+
 ## [2.2.0] — 2026-12-07
 
 I commenti nascosti modificati dall'autore ora aspettano una persona. **Dopo l'aggiornamento:** la migrazione 018 parte con il deploy via webhook (altrimenti `php bin/migrate.php`).

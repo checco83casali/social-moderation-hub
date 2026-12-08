@@ -8,6 +8,31 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.3.0] — 2026-12-08
+
+Clearer rules on who can restore, restricted reports, fixed violation counter. **After updating:** migration 019 runs with the webhook deploy (otherwise `php bin/migrate.php`).
+
+### Changed
+- **Restoring** — without an appeal only a supervisor or admin can make a hidden comment visible.
+- **Reports restricted** — moderators see "Access not allowed" on the screen; the screen, API, decisions, replies, modified texts and appeals on reports are for supervisors and admins only; moderators do not see them in lists, user history or context either.
+- **Re-analysis delay** — counted from the first edit; no delay for authors with previous violations or bans.
+- **Reports** — those hidden by the AI now count as a violation and can trigger a ban. Earlier ones are not counted retroactively.
+- **Approved comments edited later** — the new text is treated as a new comment, even if a person had decided on the previous one. If it becomes potentially unlawful it goes to the reports.
+- **Hidden comments edited later** — with `edit_recheck` active, when the AI is confident the new text is fine the comment becomes visible again and the violation and related ban are removed. It happens once per comment (then a person decides) and only if approved comments are being watched. Privacy notice 1.5.
+- A comment hidden once before is re-analysed with no delay.
+- Reports still to be assessed now accept the author's appeal.
+
+### Fixed
+- A moderator could obtain a comment's appeal link and file it in the author's name.
+- "Keep hidden" accepted any comment, a comment with an open appeal could be decided elsewhere, and a stale appeal could be accepted.
+- A queued comment edited into unlawful content stayed public; an unreadable text was re-analysed forever.
+- An edit arriving while the AI was analysing the comment was never reviewed.
+- A moderator could make a hidden comment visible by calling the API directly.
+- Restoring removes a violation only if that comment had been counted.
+- After an accepted appeal, a comment hidden again can be appealed again.
+
+---
+
 ## [2.2.0] — 2026-12-07
 
 Hidden comments edited by their author now wait for a human. **After updating:** migration 018 runs with the webhook deploy (otherwise `php bin/migrate.php`).

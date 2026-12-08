@@ -37,7 +37,7 @@ document.querySelectorAll('.nav-item[data-screen]').forEach(item => {
     };
     document.getElementById('topbar-title').textContent = titles[sc] || sc;
     if (sc === 'queue')             { loadQueue(); loadStats(); }
-    if (sc === 'reportable')        { loadReportableQueue(); loadReportableArchive(); loadStats(); }
+    if (sc === 'reportable' && canSeeReports()) { loadReportableQueue(); loadReportableArchive(); loadStats(); }
     if (sc === 'stats')             loadStatsScreen();
     if (sc === 'pages')             loadPages();
     if (sc === 'policy')            { loadPolicies(); loadActivePolicyPrompt(); loadPolicyStats(); }
@@ -52,6 +52,26 @@ document.querySelectorAll('.nav-item[data-screen]').forEach(item => {
     if (sc === 'audit')             loadAudit();
   });
 });
+
+// ── Segnalazioni: riservate a supervisor e admin (il server risponde 403 agli altri) ──
+function canSeeReports() {
+  return ['admin', 'supervisor'].includes(currentUserRole);
+}
+
+function applyReportAccess() {
+  const allowed = canSeeReports();
+  document.getElementById('reportable-denied').hidden = allowed;
+  document.getElementById('sc-reportable').hidden = !allowed;
+  if (allowed) {
+    // Aperta da una notifica prima di conoscere il ruolo: le liste vanno caricate ora.
+    if (document.getElementById('screen-reportable').classList.contains('active')) {
+      loadReportableQueue(); loadReportableArchive();
+    }
+    return;
+  }
+  document.getElementById('reportable-upgrade-wall').style.display = 'none';
+  document.getElementById('reportable-content').style.display = 'none';
+}
 
 // ── Init ──────────────────────────────────────────────────────────
 async function initApp() {
@@ -129,6 +149,7 @@ async function initApp() {
       if (sbBadge) sbBadge.style.display = hasSandbox ? 'none' : 'inline-block';
       setSandboxLicensed(hasSandbox);
     } catch(e) {}
+    applyReportAccess();   // dopo il blocco licenza, che altrimenti riaprirebbe la schermata
 
   } catch (e) {}
 

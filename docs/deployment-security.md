@@ -201,8 +201,9 @@ These are enforced in code and require no configuration:
 - **Authentication**: API requires a valid JWT (`HS256`, explicit algorithm — no
   `alg=none`/algorithm-confusion). Tokens expire after `SESSION_LIFETIME`.
 - **Authorization**: admin-only operations (user management, settings, policies,
-  page connect/disconnect, license, legal reporting) check `role === 'admin'`
-  server-side, not just in the UI.
+  page connect/disconnect, license) check `role === 'admin'` server-side, not
+  just in the UI. Reports of potentially unlawful content (queue, decisions, their
+  appeals, legal dossier) require `supervisor` or `admin`.
 - **CORS**: `Access-Control-Allow-Origin` is locked to `APP_URL` — never `*` —
   so a third-party site cannot drive authenticated calls from a victim browser.
 - **Output encoding**: all dynamic values in the dashboard and public pages are
