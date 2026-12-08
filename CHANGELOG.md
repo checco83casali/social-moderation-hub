@@ -8,6 +8,18 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.3.1] — 2026-12-08
+
+**After updating:** migration 020 (runs with the webhook deploy).
+
+### Changed
+- **Re-analysis delay** — each edit restarts it, so the final text is evaluated; it still runs within three times the delay from the first edit. Still immediate for authors with a record.
+
+### Fixed
+- The `bin/recheck-edits.php` cron no longer overlaps a run still in progress.
+
+---
+
 ## [2.3.0] — 2026-12-08
 
 Clearer rules on who can restore, restricted reports, fixed violation counter. **After updating:** migration 019 runs with the webhook deploy (otherwise `php bin/migrate.php`).

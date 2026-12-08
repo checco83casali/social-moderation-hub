@@ -210,6 +210,9 @@ class ModerationService
 
     private const EDIT_RECHECK_DELAY = 300;
 
+    /** La rianalisi non slitta oltre questo multiplo dell'attesa, contato dalla prima modifica. */
+    private const EDIT_RECHECK_MAX_FACTOR = 3;
+
     private const AUTO_RESTORE_NOTE = 'Testo modificato accettato dalla rianalisi automatica';
 
     /** La colonna `parent_platform_id` esiste solo dopo la migrazione 013: senza, si salva come prima. */
@@ -1505,11 +1508,17 @@ class ModerationService
         $watched = ($existing->status === 'approved' && $cfg['approved'])
                 || ($existing->status === 'escalated_human' && $cfg['queue']);
         if ($cfg['enabled'] && $watched) {
-            // L'attesa parte dalla prima modifica: le successive non la spostano in avanti, così
-            // ritoccando di continuo non si evita la rianalisi. Nessuna attesa per chi ha precedenti.
+            // Ogni modifica fa ripartire l'attesa, ma entro un massimo dalla prima: ritoccando di
+            // continuo non si evita la rianalisi. Nessuna attesa per chi ha precedenti.
             // Il testo di riferimento è quello già valutato (fissato alla prima modifica).
-            $due = $this->recheckDueAt((int) $existing->id, (int) $existing->social_user_id, $cfg['delay']);
-            $update['edit_recheck_at'] = empty($existing->edit_recheck_at) ? $due : min((string) $existing->edit_recheck_at, $due);
+            $first = time();
+            if (DB::schema()->hasColumn('comments', 'edit_first_at')) {
+                if (!empty($existing->edit_recheck_at) && !empty($existing->edit_first_at)) {
+                    $first = (int) strtotime((string) $existing->edit_first_at);
+                }
+                $update['edit_first_at'] = date('Y-m-d H:i:s', $first);
+            }
+            $update['edit_recheck_at'] = $this->recheckDueAt((int) $existing->id, (int) $existing->social_user_id, $cfg['delay'], $first);
             if (empty($existing->edit_recheck_at)) {
                 $update['edit_baseline_hash'] = $existing->content_hash;
                 $update['edit_baseline_norm'] = $this->normalizedHash((string) $existing->content);
@@ -1522,12 +1531,16 @@ class ModerationService
     }
 
     /** Quando rianalizzare un commento modificato: subito se l'autore o il commento hanno precedenti. */
-    private function recheckDueAt(int $commentId, int $socialUserId, int $delayMinutes): string
+    private function recheckDueAt(int $commentId, int $socialUserId, int $delayMinutes, ?int $firstEdit = null): string
     {
         $record = (int) (DB::table('social_users')->where('id', $socialUserId)->value('violation_count') ?? 0) > 0
             || $this->ban->countUserBans($socialUserId) > 0
             || DB::table('moderation_log')->where('comment_id', $commentId)->where('final_action', 'hidden')->exists();
-        return date('Y-m-d H:i:s', time() + ($record ? 0 : $delayMinutes * 60));
+        if ($record) {
+            return date('Y-m-d H:i:s');
+        }
+        $latest = ($firstEdit ?? time()) + $delayMinutes * 60 * self::EDIT_RECHECK_MAX_FACTOR;
+        return date('Y-m-d H:i:s', min(time() + $delayMinutes * 60, $latest));
     }
 
     /**
@@ -1583,9 +1596,7 @@ class ModerationService
             // La data resta quella della prima modifica: ritoccare non fa scivolare in fondo alla coda.
             $update['modified_at']      = $existing->modified_at ?? date('Y-m-d H:i:s');
             $update['previous_content'] = $original;
-            $update['modified_ai_at']   = $cfg['enabled']
-                ? ($existing->modified_ai_at ?? date('Y-m-d H:i:s', time() + $cfg['delay'] * 60))
-                : null;
+            $update['modified_ai_at']   = $cfg['enabled'] ? date('Y-m-d H:i:s', time() + $cfg['delay'] * 60) : null;
         }
         $written = DB::table('comments')->where('id', $existing->id)
             ->whereIn('status', self::HIDDEN_EDIT_STATUSES)->update($update);

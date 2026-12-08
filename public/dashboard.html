@@ -606,7 +606,7 @@
               </label>
               <p class="whd-help">
                 Dopo una modifica l'AI rivaluta il testo nuovo, ma solo se le parole sono cambiate: maiuscole, punteggiatura, spazi e accenti non contano.
-                L'attesa parte dalla prima modifica e le successive non la spostano. Chi ha violazioni o ban pregressi non ha attesa: la rianalisi parte al primo giro del cron.
+                Ogni nuova modifica fa ripartire l'attesa, ma la rianalisi parte comunque entro tre volte l'attesa dalla prima modifica. Chi ha violazioni o ban pregressi non ha attesa: la rianalisi parte al primo giro del cron.
                 Un commento già nascosto e poi modificato torna visibile, senza violazione, se la funzione è attiva e l'AI è sicura che il testo nuovo va bene; altrimenti resta nascosto in attesa di un moderatore. Le segnalazioni e i ricorsi aperti aspettano sempre una persona. Richiede il cron <code>bin/recheck-edits.php</code> ogni minuto.
               </p>
               <div class="form-group" style="margin-top:12px">

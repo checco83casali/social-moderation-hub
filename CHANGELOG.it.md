@@ -8,6 +8,18 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.3.1] — 2026-12-08
+
+**Dopo l'aggiornamento:** migrazione 020 (parte con il deploy via webhook).
+
+### Cambiato
+- **Attesa della rianalisi** — ogni modifica la fa ripartire, così si valuta il testo definitivo; parte comunque entro tre volte l'attesa dalla prima modifica. Resta immediata per chi ha precedenti.
+
+### Corretto
+- Il cron `bin/recheck-edits.php` non si sovrappone più a un giro ancora in corso.
+
+---
+
 ## [2.3.0] — 2026-12-08
 
 Regole più chiare su chi può ripristinare, segnalazioni riservate, contatore violazioni corretto. **Dopo l'aggiornamento:** la migrazione 019 parte con il deploy via webhook (altrimenti `php bin/migrate.php`).
