@@ -38,7 +38,7 @@ try {
 
 // ── Dati dal DB ───────────────────────────────────────────────────
 $policy  = $DB::table('policies')->where('is_active', 1)->first();
-$appUrl  = rtrim($DB::table('app_settings')->where('key', 'app_url')->value('value') ?? '', '/');
+$appUrl  = \ModerationHub\Services\AppUrl::clean($DB::table('app_settings')->where('key', 'app_url')->value('value'));
 $orgName = $DB::table('app_settings')->where('key', 'privacy_org_name')->value('value') ?? '';
 
 // ── Statistiche di utilizzo ed efficacia (cache 15 minuti: la pagina è pubblica) ──

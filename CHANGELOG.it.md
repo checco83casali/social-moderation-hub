@@ -8,6 +8,23 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.3.2] — 2026-12-08
+
+Correzioni di sicurezza. **Dopo l'aggiornamento:** nessuna migrazione. Se `public/install.php` è ancora sul server, eliminarlo (un aggiornamento che lo modifica lo fa ricomparire).
+
+### Cambiato
+- **Export CSV** (log di moderazione e audit) — ora tutti i campi sono tra virgolette, intestazione compresa. Davanti a ciò che un foglio di calcolo potrebbe eseguire come formula viene aggiunto un `'`, anche dentro un testo dopo `;` o `,`, tabulazioni e a capo: i programmi che importano questi file possono trovarlo nei valori (es. commenti che iniziano con `@` o `-`).
+- **Installer web** — non reinstalla più sopra un database che ha già utenti.
+
+### Corretto
+- L'installer web poteva partire su un'installazione senza il file `.installed` (es. fatta con `php install.php`): ora è bloccato anche se `.env` o database sono già configurati, non pre-compila mai segreti, e l'installer da riga di comando crea il lock.
+- Iniezione di formule nell'export CSV del log di moderazione.
+- L'URL dell'installazione accetta solo indirizzi `http`/`https` validi, ricontrollati anche sui valori già salvati.
+- Il debug webhook non va più in errore con corpi malformati.
+- La risposta di verifica del webhook è inviata come `text/plain`; i testi delle fonti del fact-check non vengono più troncati a metà di un carattere.
+
+---
+
 ## [2.3.1] — 2026-12-08
 
 **Dopo l'aggiornamento:** migrazione 020 (parte con il deploy via webhook).

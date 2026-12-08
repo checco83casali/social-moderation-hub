@@ -6,6 +6,7 @@ namespace ModerationHub\Controllers;
 
 use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\Query\Builder;
+use ModerationHub\Services\Csv;
 use ModerationHub\Services\LicenseService;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -108,12 +109,12 @@ class AuditController
 
         $fh = fopen('php://temp', 'r+') ?: throw new \RuntimeException('Impossibile creare il file temporaneo.');
         fwrite($fh, "\xEF\xBB\xBF");   // BOM: Excel legge correttamente l'UTF-8
-        fputcsv($fh, ['id', 'data', 'chi', 'ruolo', 'azione', 'commento', 'estratto_commento', 'utente_sociale', 'nota', 'dettagli'], ';', '"', '');
+        fwrite($fh, Csv::line(['id', 'data', 'chi', 'ruolo', 'azione', 'commento', 'estratto_commento', 'utente_sociale', 'nota', 'dettagli'], ';'));
         foreach ($rows as $r) {
-            fputcsv($fh, array_map([$this, 'csvSafe'], [
+            fwrite($fh, Csv::line([
                 $r->id, $r->created_at, $r->actor_name, $r->actor_role, $r->action,
                 $r->comment_id, $r->comment_excerpt, $r->social_user_id, $r->note, $r->details,
-            ]), ';', '"', '');
+            ], ';'));
         }
         rewind($fh);
         $csv = (string) stream_get_contents($fh);
@@ -123,13 +124,6 @@ class AuditController
         return $response
             ->withHeader('Content-Type', 'text/csv; charset=utf-8')
             ->withHeader('Content-Disposition', 'attachment; filename="audit-' . date('Y-m-d') . '.csv"');
-    }
-
-    /** Evita l'iniezione di formule in Excel (celle che iniziano con = + - @). */
-    private function csvSafe(mixed $v): string
-    {
-        $s = $v === null ? '' : (string) $v;
-        return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? "'" . $s : $s;
     }
 
     private function json(Response $response, mixed $data, int $status = 200): ResponseInterface

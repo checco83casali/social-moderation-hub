@@ -6,11 +6,14 @@
  * migrates the database, generates secrets. Composer (`composer install`) must
  * still be run from the CLI — this installer only checks that vendor/ exists.
  *
- * SECURITY: this file writes .env and runs SQL. It refuses to run once a lock
- * file (.installed) is present, and it must be DELETED after setup. Keep it on
- * an internal-only path (see docs/deployment-security.md).
+ * SECURITY: this file writes .env and runs SQL. It refuses to run once the app is
+ * installed (lock file .installed, secrets already set in .env or users already in
+ * the database, see src/Install/InstallGuard.php), and it must be DELETED after
+ * setup. Keep it on an internal-only path (see docs/deployment-security.md).
  */
 declare(strict_types=1);
+
+use ModerationHub\Install\InstallGuard;
 
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
 
@@ -23,6 +26,8 @@ $MIGRATION = $ROOT . '/database/migrations/001_initial_schema.sql';
 if (is_file($ROOT . '/vendor/autoload.php')) {
     require $ROOT . '/vendor/autoload.php';   // per ModerationHub\Install\FirstAdmin
 }
+require_once $ROOT . '/src/Install/FirstAdmin.php';
+require_once $ROOT . '/src/Install/InstallGuard.php';   // il blocco vale anche senza vendor/
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 function h(?string $s): string { return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
@@ -54,22 +59,18 @@ function buildEnv(string $examplePath, array $values): string {
     return $content;
 }
 
-/** @return array<string,string> */
-function readExistingEnv(string $path): array {
-    if (!is_file($path)) return [];
-    $vals = @parse_ini_file($path, false, INI_SCANNER_RAW);
-    return is_array($vals) ? $vals : [];
-}
-
 // ── State ─────────────────────────────────────────────────────────────────
-$alreadyInstalled = is_file($LOCK_PATH);
+$blocked = InstallGuard::blockReason($ROOT);
+if ($blocked !== null) {
+    http_response_code(403);
+}
 
 // Pre-flight environment checks
 $exts    = ['pdo', 'pdo_mysql', 'mbstring', 'json', 'openssl', 'curl'];
 $missing = array_values(array_filter($exts, fn($e) => !extension_loaded($e)));
 $phpOk      = PHP_VERSION_ID >= 80300;
 $vendorOk   = is_file($ROOT . '/vendor/autoload.php');
-$envWritable = is_writable($ROOT) || (is_file($ENV_PATH) && is_writable($ENV_PATH));
+$envWritable = is_file($ENV_PATH) ? is_writable($ENV_PATH) : is_writable($ROOT);
 $migrationOk = is_file($MIGRATION);
 $preflightOk = $phpOk && $missing === [] && $vendorOk && $envWritable && $migrationOk;
 
@@ -77,14 +78,14 @@ $errors  = [];
 $success = false;
 $verifyToken = '';
 $appUrl      = '';
-$adminSkipped = false;
 $adminEmail   = '';
 
-$existing = readExistingEnv($ENV_PATH);
+// Dal .env si ripropongono solo valori non segreti, e mai di un'installazione esistente
+$existing = $blocked === null ? InstallGuard::prefill($ENV_PATH) : [];
 $old = fn(string $k, string $d = '') => h($_POST[$k] ?? $existing[$k] ?? $d);
 
 // ── Handle submit ───────────────────────────────────────────────────────────
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $preflightOk) {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $blocked === null && $preflightOk) {
     $f = fn(string $k, string $d = '') => trim((string) ($_POST[$k] ?? $d));
 
     $cfg = [
@@ -121,8 +122,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
     foreach ($required as $k => $label) {
         if ($cfg[$k] === '') $errors[] = "Campo obbligatorio mancante: {$label}.";
     }
-    if (!preg_match('/^https?:\/\//', $cfg['APP_URL'])) {
-        $errors[] = "L'URL applicazione deve iniziare con http:// o https://.";
+    if (\ModerationHub\Services\AppUrl::clean($cfg['APP_URL']) === '') {
+        $errors[] = "L'URL applicazione deve essere un indirizzo http:// o https:// valido.";
     }
     if ($cfg['DB_DATABASE'] !== '' && !preg_match('/^[A-Za-z0-9_]+$/', $cfg['DB_DATABASE'])) {
         $errors[] = 'Il nome database può contenere solo lettere, numeri e underscore.';
@@ -155,6 +156,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
             // Con ERRMODE_EXCEPTION query() lancia in caso di errore: il controllo su false è solo per i tipi
             $check     = $pdo->query("SHOW TABLES LIKE 'admin_users'");
             $hasTables = $check !== false && $check->fetchAll();
+            // Database già in uso: non si tocca nulla e il .env non viene scritto
+            if ($hasTables && InstallGuard::databaseHasUsers($pdo)) {
+                throw new \RuntimeException('Il database indicato contiene già degli utenti: è un\'installazione esistente. '
+                    . 'Usa un database vuoto, oppure configura il .env a mano (per recuperare l\'accesso: php bin/create-admin.php).');
+            }
             if (!$hasTables) {
                 $sql = file_get_contents($MIGRATION);
                 if ($sql === false) {
@@ -166,12 +172,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
                 }
             }
 
-            // Primo amministratore (solo se il database non ha ancora utenti)
-            if (\ModerationHub\Install\FirstAdmin::hasUsers($pdo)) {
-                $adminSkipped = true;
-            } else {
-                \ModerationHub\Install\FirstAdmin::create($pdo, $admin['name'], $admin['email'], $admin['password']);
-            }
+            \ModerationHub\Install\FirstAdmin::create($pdo, $admin['name'], $admin['email'], $admin['password']);
         } catch (PDOException $e) {
             $errors[] = 'Errore database: ' . $e->getMessage();
         } catch (\RuntimeException $e) {
@@ -259,14 +260,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
   </div>
   <div class="sub">Installazione guidata</div>
 
-<?php if ($alreadyInstalled): ?>
+<?php if ($blocked !== null): ?>
 
   <div class="card">
-    <div class="alert warn"><b>Installazione già completata.</b><br>
-      L'installer è bloccato dal file di lock <code>.installed</code>.</div>
-    <p class="muted">Per motivi di sicurezza, <b>elimina ora</b> <code>public/install.php</code>.
-    Per rieseguire l'installazione (azzerando la configurazione) rimuovi sia
-    <code>install.php</code> sia il file <code>.installed</code> nella root del progetto.</p>
+    <div class="alert warn"><b>Installazione bloccata.</b><br>
+    <?php if ($blocked === 'lock'): ?>
+      È presente il file di lock <code>.installed</code>: l'installazione è già stata completata.
+    <?php elseif ($blocked === 'env'): ?>
+      Il file <code>.env</code> (o l'ambiente del server) contiene già credenziali o segreti veri.
+    <?php elseif ($blocked === 'database'): ?>
+      Il database indicato nel <code>.env</code> contiene già degli utenti.
+    <?php else: ?>
+      Il file <code>.env</code> esiste ma non è leggibile: non si può escludere un'installazione esistente.
+    <?php endif; ?>
+    </div>
+    <p class="muted">Se l'applicazione è già in uso, <b>elimina</b> <code>public/install.php</code> dal server.
+    Se hai compilato il <code>.env</code> a mano per una prima installazione, completa da riga di comando con
+    <code>php install.php</code>.</p>
+    <p class="muted" style="margin-top:10px">Per usare comunque questa procedura serve l'accesso ai file del server:
+    fai una copia di <code>.env</code>, poi elimina <code>.installed</code> e <code>.env</code> nella root del progetto
+    (o riporta il <code>.env</code> ai valori di <code>.env.example</code>) e indica un database senza utenti.
+    La reinstallazione genera un nuovo <code>APP_SECRET</code>: sessioni e link di ricorso già inviati non saranno più validi.</p>
   </div>
 
 <?php elseif ($success): ?>
@@ -281,12 +295,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$alreadyInstalled && $p
     <h2 style="margin-top:20px">Prossimi passi</h2>
     <ol>
       <li>Configura il webhook Meta su <code><?= h($appUrl) ?>/webhook/meta</code> con il token qui sopra.</li>
-      <?php if ($adminSkipped): ?>
-      <li>Il database aveva già degli utenti: nessun nuovo amministratore creato. Accedi con un account esistente
-        (o creane uno con <code>php bin/create-admin.php</code>).</li>
-      <?php else: ?>
       <li>Accedi su <code><?= h($appUrl) ?></code> con <b><?= h($adminEmail) ?></b> e la password scelta.</li>
-      <?php endif; ?>
       <li>Facoltativo: aggiungi l'accesso con Google, Meta o Microsoft nel <code>.env</code>; valgono solo per gli account già creati da un admin, collegati tramite la stessa email.</li>
       <li>Collega una pagina Facebook dal dashboard.</li>
       <li>Applica l'hardening di rete (vedi <code>docs/deployment-security.md</code>).</li>

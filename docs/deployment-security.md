@@ -187,8 +187,11 @@ removed — it leaked token hashes and could fill the disk).
 - [ ] File permissions: `logs/` writable by PHP, everything else read-only to
       the web user.
 - [ ] **Delete `public/install.php`** after setup (the web installer). It writes
-      `.env` and runs SQL, so it must not stay reachable. It self-locks via the
-      `.installed` file, but deleting it is the safe default.
+      `.env` and runs SQL, so it must not stay reachable. It refuses to run when the
+      `.installed` file exists (created by both installers), when `.env` already
+      holds real credentials or secrets, or when the configured database already has
+      users — but deleting it is the safe default. A `git pull` that changes the file
+      brings it back, so check again after updating.
 
 ---
 

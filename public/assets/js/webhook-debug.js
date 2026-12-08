@@ -19,17 +19,23 @@
   function parse(raw) { try { return JSON.parse(raw); } catch (_) { return null; } }
   function pretty(raw) { const j = parse(raw); return j ? JSON.stringify(j, null, 2) : String(raw || ''); }
 
+  // Il corpo arriva dall'esterno: nessun campo ha per forza il tipo atteso.
+  const obj = x => (x && typeof x === 'object' ? x : {});
+  const list = x => (Array.isArray(x) ? x : []);
+  const str = x => (typeof x === 'string' || typeof x === 'number' ? String(x) : '');
+
   // Una riga leggibile per ogni modifica contenuta nell'evento.
   function changesOf(e) {
     const p = parse(e.payload);
     const out = [];
-    if (!p || !Array.isArray(p.entry)) return out;
-    p.entry.forEach(en => (en.changes || []).forEach(c => {
-      const v = c.value || {};
-      const item = v.item || c.field || 'evento';
+    list(obj(p).entry).forEach(en => list(obj(en).changes).forEach(c => {
+      if (!c || typeof c !== 'object') return;
+      const v = obj(c.value);
+      const from = obj(v.from);
+      const item = str(v.item) || str(c.field) || 'evento';
       const kind = c.field === 'mention' ? 'mention' : item === 'comment' ? 'comment' : item === 'reaction' ? 'reaction' : 'other';
-      const who = (v.from && v.from.name) || v.sender_name || (v.from && v.from.id) || v.sender_id || 'Qualcuno';
-      out.push({ kind, item, verb: v.verb || '', who, v, page: en.id });
+      const who = str(from.name) || str(v.sender_name) || str(from.id) || str(v.sender_id) || 'Qualcuno';
+      out.push({ kind, item, verb: str(v.verb), who, v, page: str(obj(en).id) });
     }));
     return out;
   }
@@ -51,15 +57,15 @@
   const VERBS = { add: 'ha commentato', edited: 'ha modificato un commento', remove: 'ha eliminato', hide: 'ha nascosto', unhide: 'ha mostrato' };
   function describe(c) {
     if (c.kind === 'comment') {
-      const msg = c.v.message ? ` <span class="whd-msgtxt">“${esc(String(c.v.message).slice(0, 160))}”</span>` : '';
+      const msg = str(c.v.message) ? ` <span class="whd-msgtxt">“${esc(str(c.v.message).slice(0, 160))}”</span>` : '';
       return `<b>${esc(c.who)}</b> ${esc(VERBS[c.verb] || c.verb || 'commento')}${msg}`;
     }
     if (c.kind === 'mention') {
-      const msg = c.v.message ? ` <span class="whd-msgtxt">“${esc(String(c.v.message).slice(0, 160))}”</span>` : '';
+      const msg = str(c.v.message) ? ` <span class="whd-msgtxt">“${esc(str(c.v.message).slice(0, 160))}”</span>` : '';
       return `<b>${esc(c.who)}</b> ha menzionato la pagina${msg} <span class="whd-msgtxt">· post di un'altra pagina, non moderabile</span>`;
     }
     if (c.kind === 'reaction') {
-      const t = c.v.reaction_type || '';
+      const t = str(c.v.reaction_type);
       const what = c.v.parent_id || c.v.comment_id ? 'un commento' : 'un post';
       return `<b>${esc(c.who)}</b> ${c.verb === 'remove' ? 'ha tolto la reaction' : 'ha messo'} ${REACTIONS[t] || ''} ${esc(t)} su ${what}`;
     }

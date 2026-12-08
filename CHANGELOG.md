@@ -8,6 +8,23 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.3.2] — 2026-12-08
+
+Security fixes. **After updating:** no migration. If `public/install.php` is still on the server, delete it (an update that changes it brings it back).
+
+### Changed
+- **CSV exports** (moderation log and audit) — every field is now quoted, header included. A `'` is added before anything a spreadsheet could run as a formula, also inside a text after `;` or `,`, tabs and line breaks: programs that import these files may find it in the values (e.g. comments starting with `@` or `-`).
+- **Web installer** — it no longer reinstalls over a database that already has users.
+
+### Fixed
+- The web installer could run on an installation set up without the `.installed` file (e.g. with `php install.php`): it is now also blocked when `.env` or the database are already configured, never pre-fills secrets, and the CLI installer creates the lock.
+- Formula injection in the moderation log CSV export.
+- The installation URL accepts only valid `http`/`https` addresses, also checked on previously saved values.
+- Webhook debug no longer breaks on malformed bodies.
+- The webhook verification reply is sent as `text/plain`; fact-check source texts are no longer cut in the middle of a character.
+
+---
+
 ## [2.3.1] — 2026-12-08
 
 **After updating:** migration 020 (runs with the webhook deploy).

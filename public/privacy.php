@@ -73,7 +73,10 @@ $orgEmail    = privacySetting('privacy_org_email',            'privacy@example.c
 $orgCountry  = privacySetting('privacy_org_country',          '[Country / Jurisdiction]');
 $policyDate  = privacySetting('privacy_policy_date',          '');
 $supervisory = privacySetting('privacy_supervisory_authority', '[Supervisory authority]');
-$appUrl      = rtrim(privacySetting('app_url', 'https://yourdomain.com'), '/');
+// privacySetting() restituisce il valore già in HTML: si valida l'originale e si rifà l'escape
+$appUrl      = htmlspecialchars(\ModerationHub\Services\AppUrl::clean(
+    htmlspecialchars_decode(privacySetting('app_url', 'https://yourdomain.com'), ENT_QUOTES)
+), ENT_QUOTES, 'UTF-8');
 $appHost     = parse_url($appUrl, PHP_URL_HOST) ?: $appUrl;
 $publicPolicyUrl = $appUrl . '/public/policy';
 

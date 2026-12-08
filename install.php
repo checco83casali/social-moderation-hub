@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-define('MH_VERSION', '2.3.1');
+define('MH_VERSION', '2.3.2');
 
 echo <<<BANNER
 
 ╔═══════════════════════════════════════════════╗
-║     Moderation Hub  v2.3.1  — Installer       ║
+║     Moderation Hub  v2.3.2  — Installer       ║
 ║     MIT License                               ║
 ╚═══════════════════════════════════════════════╝
 
@@ -207,6 +207,11 @@ if (\ModerationHub\Install\FirstAdmin::hasUsers($pdo)) {
         }
         foreach ($errors as $e) warn($e);
     }
+}
+
+// Lock: l'installer web (public/install.php) non deve più partire
+if (@file_put_contents(__DIR__ . '/.installed', date('c') . " installed via CLI installer\n") === false) {
+    warn('Cannot create .installed — delete public/install.php from the server');
 }
 
 // ── Done ──────────────────────────────────────────────────────────

@@ -120,14 +120,15 @@ cd social-moderation-hub
 # 2. Install dependencies
 composer install --no-dev --optimize-autoloader
 
-# 3. Configure
+# 3. Configure (for the command-line installer)
 cp .env.example .env
 # Edit .env: DB credentials, ANTHROPIC_API_KEY, META_APP_ID/SECRET, OAuth providers
 
 # 4. Run the installer (creates DB, runs migrations, validates config)
-#    CLI:  php install.php
-#    or WEB: point the document root to public/ and open /install.php in a browser
 php install.php
+#    WEB alternative: skip step 3 (leave .env missing or identical to .env.example),
+#    point the document root to public/ and open /install.php in a browser.
+#    The web installer refuses to run once .env holds real credentials.
 
 # 5. Point the web server document root to public/
 
@@ -159,6 +160,10 @@ docker-compose --profile dev up -d
 ```
 
 App: `http://localhost:8080` · phpMyAdmin: `http://localhost:8081`
+
+To finish the setup open `/install.php` (database host `db`, same credentials as in `.env`). If you
+changed the credentials or secrets in `.env`, the web installer is blocked: run
+`docker-compose exec app php install.php` instead.
 
 ---
 

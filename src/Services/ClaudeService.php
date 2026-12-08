@@ -748,9 +748,9 @@ FCSOURCES;
                 $url = trim((string) ($s['url'] ?? ''));
                 if (!str_starts_with($url, 'https://')) return null;
                 return [
-                    'title'   => substr(trim((string) ($s['title']   ?? '')), 0, 255),
+                    'title'   => mb_substr(trim((string) ($s['title']   ?? '')), 0, 255),
                     'url'     => substr($url, 0, 512),
-                    'summary' => substr(trim((string) ($s['summary'] ?? '')), 0, 512),
+                    'summary' => mb_substr(trim((string) ($s['summary'] ?? '')), 0, 512),
                 ];
             }, $raw),
             fn($s) => $s !== null,

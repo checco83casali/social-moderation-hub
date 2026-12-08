@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace ModerationHub\Controllers;
 
 use ModerationHub\Services\AiTrainingService;
+use ModerationHub\Services\AppUrl;
+use ModerationHub\Services\Csv;
 use ModerationHub\Services\ModerationService;
 use ModerationHub\Services\BanService;
 use ModerationHub\Services\MetaGraphService;
@@ -2146,6 +2148,8 @@ class ModerationController
         $merged['edit_recheck_queue']       = (bool)(int)($merged['edit_recheck_queue'] ?? 1);
         $merged['edit_recheck_action']      = ($merged['edit_recheck_action'] ?? 'hide') === 'queue' ? 'queue' : 'hide';
 
+        $merged['app_url'] = AppUrl::clean($merged['app_url'] ?? '');
+
         // Moderators only receive the fields the dashboard strictly needs to function.
         if (!$isAdmin) {
             return $this->json($response, [
@@ -2209,7 +2213,7 @@ class ModerationController
             'ai_effort_deep'               => fn($v) => in_array($v, \ModerationHub\Services\ClaudeService::EFFORT_LEVELS, true) ? $v : 'medium',
             'ai_prompt_cache'              => fn($v) => $v ? '1' : '0',
             'ai_prompt_cache_ttl'          => fn($v) => in_array($v, \ModerationHub\Services\ClaudeService::CACHE_TTLS, true) ? $v : '5m',
-            'removal_reply_template'       => fn($v) => substr(trim((string) $v), 0, 512),
+            'removal_reply_template'       => fn($v) => mb_substr(trim((string) $v), 0, 512),
             // Ban escalation
             'ban_level_1_hours'            => fn($v) => (string) max(1, (int) $v),
             'ban_level_2_days'             => fn($v) => (string) max(1, (int) $v),
@@ -2220,26 +2224,26 @@ class ModerationController
                 return in_array($tz, \DateTimeZone::listIdentifiers(), true) ? $tz : 'Europe/Rome';
             },
             // Privacy policy
-            'app_url'                      => fn($v) => rtrim((string) filter_var(trim((string) $v), FILTER_SANITIZE_URL), '/'),
-            'privacy_org_name'             => fn($v) => substr(trim((string) $v), 0, 255),
-            'privacy_org_address'          => fn($v) => substr(trim((string) $v), 0, 512),
+            'app_url'                      => fn($v) => AppUrl::clean($v),
+            'privacy_org_name'             => fn($v) => mb_substr(trim((string) $v), 0, 255),
+            'privacy_org_address'          => fn($v) => mb_substr(trim((string) $v), 0, 512),
             'privacy_org_email'            => function ($v) {
                 $email = trim((string) $v);
                 return filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : '';
             },
-            'privacy_org_country'          => fn($v) => substr(trim((string) $v), 0, 255),
-            'privacy_policy_date'          => fn($v) => substr(trim((string) $v), 0, 100),
-            'privacy_supervisory_authority'=> fn($v) => substr(trim((string) $v), 0, 512),
+            'privacy_org_country'          => fn($v) => mb_substr(trim((string) $v), 0, 255),
+            'privacy_policy_date'          => fn($v) => mb_substr(trim((string) $v), 0, 100),
+            'privacy_supervisory_authority'=> fn($v) => mb_substr(trim((string) $v), 0, 512),
         ];
 
         // ── PRO-only fields — gated behind license ───────────────────
         $proFields = [
             // feature: templates
-            'hide_reply_template'                => fn($v) => substr(trim((string) $v), 0, 1024),
-            'hide_reportable_reply_template'     => fn($v) => substr(trim((string) $v), 0, 1024),
-            'ban_warning_template'               => fn($v) => substr(trim((string) $v), 0, 1024),
-            'ban_notification_template'          => fn($v) => substr(trim((string) $v), 0, 1024),
-            'banned_user_hide_template'          => fn($v) => substr(trim((string) $v), 0, 1024),
+            'hide_reply_template'                => fn($v) => mb_substr(trim((string) $v), 0, 1024),
+            'hide_reportable_reply_template'     => fn($v) => mb_substr(trim((string) $v), 0, 1024),
+            'ban_warning_template'               => fn($v) => mb_substr(trim((string) $v), 0, 1024),
+            'ban_notification_template'          => fn($v) => mb_substr(trim((string) $v), 0, 1024),
+            'banned_user_hide_template'          => fn($v) => mb_substr(trim((string) $v), 0, 1024),
             // feature: data_retention
             'data_retention_days'                => fn($v) => (string) max(0, (int) $v),
             'violation_retention_days'           => fn($v) => (string) max(0, (int) $v),
@@ -2269,6 +2273,15 @@ class ModerationController
         // Merge Pro fields into allowed list when licensed
         if ($isPro) {
             $allowed = array_merge($allowed, $proFields);
+        }
+
+        // URL non valido: si rifiuta tutto prima di salvare qualunque campo (vuoto = nessun URL)
+        $rawUrl = $body['app_url'] ?? '';
+        if (AppUrl::clean($rawUrl) === '' && (!is_string($rawUrl) || trim($rawUrl) !== '')) {
+            return $this->json($response, [
+                'error' => 'URL installazione non valido: serve un indirizzo http:// o https://.',
+                'code'  => 'invalid_app_url',
+            ], 422);
         }
 
         $saved = [];
@@ -2501,16 +2514,13 @@ class ModerationController
         }
 
         // CSV output
-        ob_start();
-        $out = fopen('php://output', 'w') ?: throw new \RuntimeException('Impossibile aprire l\'output.');
+        $csv = '';
         if (!empty($rows)) {
-            fputcsv($out, array_keys($rows[0]), ',', '"', '');
+            $csv = Csv::line(array_keys($rows[0]), ',');
             foreach ($rows as $row) {
-                fputcsv($out, array_values($row), ',', '"', '');
+                $csv .= Csv::line($row, ',');
             }
         }
-        fclose($out);
-        $csv = (string) ob_get_clean();
 
         $response->getBody()->write($csv);
         return $response
@@ -2537,7 +2547,7 @@ class ModerationController
         $orgName    = $settings['privacy_org_name']    ?? '[Titolare non configurato]';
         $orgAddress = $settings['privacy_org_address'] ?? '[Indirizzo non configurato]';
         $orgEmail   = $settings['privacy_org_email']   ?? '[Email non configurata]';
-        $appUrl     = rtrim($settings['app_url']       ?? '', '/');
+        $appUrl     = AppUrl::clean($settings['app_url'] ?? '');
         $today      = date('d/m/Y');
         $retentionDays = (int) ($settings['data_retention_days'] ?? 0);
         $violationRetentionDaysRaw = (int) ($settings['violation_retention_days'] ?? 0);
@@ -2592,7 +2602,7 @@ class ModerationController
         $orgEmail   = $settings['privacy_org_email']   ?? '[Email non configurata]';
         $orgCountry = $settings['privacy_org_country'] ?? '[Paese non configurato]';
         $supervisory = $settings['privacy_supervisory_authority'] ?? '[Autorità non configurata]';
-        $appUrl     = rtrim($settings['app_url'] ?? '', '/');
+        $appUrl     = AppUrl::clean($settings['app_url'] ?? '');
         $retentionDays = (int)($settings['data_retention_days'] ?? 0);
         $violationRetentionDaysRaw = (int)($settings['violation_retention_days'] ?? 0);
         $violationRetentionDays = $violationRetentionDaysRaw > 0 ? $violationRetentionDaysRaw : $retentionDays;
@@ -2642,7 +2652,7 @@ class ModerationController
         $orgAddress = $settings['privacy_org_address'] ?? '[Indirizzo non configurato]';
         $orgEmail   = $settings['privacy_org_email']   ?? '[Email non configurata]';
         $orgCountry = $settings['privacy_org_country'] ?? '[Paese non configurato]';
-        $appUrl     = rtrim($settings['app_url'] ?? '', '/');
+        $appUrl     = AppUrl::clean($settings['app_url'] ?? '');
         $appVersion = \ModerationHub\Version::CURRENT;
         $today      = date('d/m/Y');
 

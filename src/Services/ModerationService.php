@@ -1271,12 +1271,8 @@ class ModerationService
             }
         } catch (\Throwable) {}
 
-        $baseUrl   = rtrim(
-            DB::table('app_settings')->where('key', 'app_url')->value('value')
-            ?? $_ENV['APP_URL']
-            ?? '',
-            '/'
-        );
+        $baseUrl   = AppUrl::clean(DB::table('app_settings')->where('key', 'app_url')->value('value'))
+            ?: AppUrl::clean($_ENV['APP_URL'] ?? '');
         $appealUrl = "{$baseUrl}/appeal?token={$appealToken}";
         $reason    = rtrim($publicReason ?: 'non rispetta le linee guida della nostra community', '.');
         // Testo del moderatore: il link di ricorso viene sempre accodato in fondo.

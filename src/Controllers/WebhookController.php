@@ -40,8 +40,9 @@ class WebhookController
             return $response->withStatus(403);
         }
 
+        // Testo semplice: il challenge arriva dalla query string e non va mai interpretato come HTML
         $response->getBody()->write($challenge);
-        return $response->withStatus(200);
+        return $response->withHeader('Content-Type', 'text/plain; charset=utf-8')->withStatus(200);
     }
 
     // ── POST /webhook/meta  (incoming events) ──────────────────────
@@ -195,7 +196,7 @@ class WebhookController
             DB::table('webhook_events')->insert([
                 'page_id'     => null,
                 'event_type'  => $type,
-                'payload'     => substr($rawBody, 0, WebhookDebug::MAX_PAYLOAD),
+                'payload'     => mb_strcut($rawBody, 0, WebhookDebug::MAX_PAYLOAD, 'UTF-8'),
                 'processed'   => 0,
                 'debug'       => $this->debugJson($request, $extra),
                 'received_at' => date('Y-m-d H:i:s'),

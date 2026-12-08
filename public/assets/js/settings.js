@@ -60,7 +60,7 @@ async function loadSettings() {
     setVal('set-privacy-supervisory',  d.privacy_supervisory_authority ?? '');
 
     // Update preview links with actual app_url if available, else use relative path
-    const appUrlForLinks = (d.app_url ?? '').replace(/\/$/, '');
+    const appUrlForLinks = /^https?:\/\//i.test(d.app_url ?? '') ? d.app_url.replace(/\/$/, '') : '';
     const privLink   = document.getElementById('privacy-preview-link');
     const policyLink = document.getElementById('public-policy-link');
     if (privLink)   privLink.href   = appUrlForLinks ? appUrlForLinks + '/privacy'        : '/privacy';
@@ -543,7 +543,7 @@ async function saveSettings() {
 
     applyDevModeBadge(devMode);
     toast('Impostazioni salvate', 'ok');
-  } catch (e) { toast('Errore nel salvataggio', 'err'); }
+  } catch (e) { toast(e.code === 'invalid_app_url' ? e.message : 'Errore nel salvataggio', 'err'); }
 }
 
 // ── Export log moderazione (PRO) ─────────────────────────────────
