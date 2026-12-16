@@ -530,6 +530,9 @@ class PagesController
             'fact_check_enabled'          => $ps ? (bool)  $ps->fact_check_enabled          : true,
             'whataboutism_enabled'        => ($ps && isset($ps->whataboutism_enabled))
                                                 ? (bool) $ps->whataboutism_enabled : true,
+            // Colonna aggiunta dalla migrazione 021: se manca ancora, vale "acceso".
+            'editorial_review_enabled'    => ($ps && isset($ps->editorial_review_enabled))
+                                                ? (bool) $ps->editorial_review_enabled : true,
             // Whether each Pro feature is active (controls UI visibility)
             'fact_check_available'        => $this->license->hasFeature('fact_check'),
             'whataboutism_available'      => $this->license->hasFeature('whataboutism'),
@@ -546,7 +549,7 @@ class PagesController
      * Update per-page AI threshold settings (PRO feature).
      * Send null for a threshold to revert to global setting.
      * Body: { haiku_confidence_threshold, sonnet_confidence_threshold,
-     *         fact_check_enabled, whataboutism_enabled }
+     *         fact_check_enabled, whataboutism_enabled, editorial_review_enabled }
      *
      * @param array<string,string> $args
      */
@@ -590,6 +593,10 @@ class PagesController
             ? (bool) $body['whataboutism_enabled']
             : null;
 
+        $editorial = array_key_exists('editorial_review_enabled', $body)
+            ? (bool) $body['editorial_review_enabled']
+            : null;
+
         // Validate that haiku > sonnet when both are set
         $haikuVal  = $haiku  !== false ? $haiku  : null;
         $sonnetVal = $sonnet !== false ? $sonnet : null;
@@ -606,6 +613,11 @@ class PagesController
         if ($factCheck !== null)     $data['fact_check_enabled']          = $factCheck    ? 1 : 0;
         if ($whataboutism !== null)  $data['whataboutism_enabled']        = $whataboutism ? 1 : 0;
 
+        // La colonna editorial_review_enabled arriva con la migrazione 021: se non c'è ancora,
+        // il resto si salva comunque e l'interruttore viene ignorato (nessun errore).
+        $editorialCol = $editorial !== null && $this->hasEditorialColumn();
+        if ($editorialCol) $data['editorial_review_enabled'] = $editorial ? 1 : 0;
+
         if ($existing) {
             DB::table('page_settings')->where('page_id', $page->id)->update($data);
         } else {
@@ -616,6 +628,15 @@ class PagesController
     }
 
     // ─────────────────────────────────────────────────────────────────
+
+    private function hasEditorialColumn(): bool
+    {
+        try {
+            return DB::schema()->hasColumn('page_settings', 'editorial_review_enabled');
+        } catch (\Throwable) {
+            return false;
+        }
+    }
 
     /** Collegare pagine e gestirne i token è riservato agli admin. */
     private function requireAdmin(ServerRequestInterface $request, Response $response): ?ResponseInterface

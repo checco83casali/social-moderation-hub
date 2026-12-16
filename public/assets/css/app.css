@@ -978,10 +978,16 @@ span.sb-clamp.sb-open { display: inline; }
 /* Impostazioni AI: pannello cache del prompt */
 .ai-panel          { max-width: 900px; margin-top: 20px; }
 .ai-panel--hidden  { display: none; }
+#stab-ai > .ai-panel:first-child { margin-top: 0; }
+#ai-cost-panel     { margin-bottom: 20px; }
 .nav-tag--inline   { display: inline-block; margin-left: 6px; }
 .ai-cache-gap      { margin-top: 14px; }
 .ai-cache-select   { width: 100%; max-width: 260px; box-sizing: border-box; }
 .ai-cache-locked   { display: none; color: var(--warn); }
+.ai-feature-locked { display: none; color: var(--warn); }
+.ai-feature-locked.is-on { display: inline; }
+p.ai-feature-locked.is-on { display: block; }
+.ai-dim            { opacity: .55; }
 
 /* Commenti nascosti poi modificati (edit-review.js) */
 .er-panel { margin-bottom: 20px; }

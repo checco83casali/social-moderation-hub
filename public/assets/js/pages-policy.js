@@ -121,7 +121,12 @@ async function openPageSettings(id) {
         <input type="checkbox" id="ps-whataboutism" ${d.whataboutism_enabled ? 'checked' : ''}>
         <span class="whd-track" aria-hidden="true"></span>
         <span>Whataboutism AI attivo su questa pagina</span>
-      </label>` : ''}`;
+      </label>` : ''}
+      <label class="whd-switch ok" style="margin-top:12px">
+        <input type="checkbox" id="ps-editorial" ${d.editorial_review_enabled ? 'checked' : ''}>
+        <span class="whd-track" aria-hidden="true"></span>
+        <span>Revisione critica editoriale attiva su questa pagina</span>
+      </label>`;
   } catch (e) {
     if ((e.message || '').toLowerCase().includes('pro license')) {
       saveBtn.style.display = 'none';
@@ -145,6 +150,7 @@ async function savePageSettings() {
   const sonnetEl = document.getElementById('ps-sonnet');
   const fcEl     = document.getElementById('ps-factcheck');
   const wbEl     = document.getElementById('ps-whataboutism');
+  const edEl     = document.getElementById('ps-editorial');
   if (!haikuEl || !sonnetEl) return;
 
   const haiku  = haikuEl.value.trim();
@@ -166,6 +172,7 @@ async function savePageSettings() {
   // altrimenti non tocchiamo il valore salvato.
   if (fcEl) payload.fact_check_enabled   = fcEl.checked;
   if (wbEl) payload.whataboutism_enabled = wbEl.checked;
+  if (edEl) payload.editorial_review_enabled = edEl.checked;
 
   const btn = document.getElementById('page-settings-save-btn');
   btn.disabled = true;

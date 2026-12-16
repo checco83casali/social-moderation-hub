@@ -8,6 +8,26 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.4.0] — 2026-12-16
+
+**Dopo l'aggiornamento:** migrazioni 021 e 022 (partono col deploy).
+
+### Aggiunto
+- **Interruttori per tre funzioni dell'AI** — fact-check, whataboutism e critica editoriale (commenti che criticano giornalisti o testata, sempre mandati a una persona) ora si possono spegnere. Interruttori globali nelle Impostazioni (il fact-check nel pannello "Fact-check — Pubblicazione automatica", gli altri in "Funzioni dell'AI") e, per pagina, nelle impostazioni AI della pagina (nuovo interruttore "Revisione critica editoriale attiva su questa pagina", migrazione 021). Una funzione agisce solo se sono accesi la licenza (dove serve), l'interruttore globale e quello della pagina; di default è tutto acceso.
+- Con una funzione spenta l'AI si comporta come se non esistesse: nessuna segnalazione, bozza, fonte, ricerca web o chiamata dedicata, nessuna pubblicazione, e nessun commento va in revisione umana solo per quel motivo. I commenti già classificati e le statistiche non cambiano.
+
+### Modificato
+- Il pannello della soglia di pubblicazione automatica del fact-check appare attenuato (valore conservato) quando il fact-check è spento.
+- Impostazioni: i pannelli sono ordinati per livello di licenza — prima quelli gratuiti, poi Pro, poi Enterprise.
+
+### Corretto
+- Lo spegnimento del fact-check era incompleto: il primo passaggio dell'AI chiedeva comunque la segnalazione e poteva classificare un'affermazione dubbia come "incerto", quindi il commento finiva lo stesso a una persona. Ora non succede più.
+
+### Rimosso
+- L'impostazione inutilizzata `whataboutism_auto_publish_threshold` (migrazione 022): il whataboutism non si pubblica mai da solo.
+
+---
+
 ## [2.3.2] — 2026-12-08
 
 Correzioni di sicurezza. **Dopo l'aggiornamento:** nessuna migrazione. Se `public/install.php` è ancora sul server, eliminarlo (un aggiornamento che lo modifica lo fa ricomparire).

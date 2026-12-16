@@ -2103,6 +2103,10 @@ class ModerationController
             'violation_retention_days'     => '0',
             // Segnalazioni: più lunga, mai sotto quella delle violazioni
             'reportable_retention_days'    => (string) RetentionService::DEFAULT_REPORTABLE_DAYS,
+            // Funzioni AI accese/spente (interruttori globali, accese di default)
+            'fact_check_enabled'           => '1',
+            'whataboutism_enabled'         => '1',
+            'editorial_review_enabled'     => '1',
             // Contesto del post per l'AI (PRO post_context — attivo di default)
             'post_context_enabled'         => '1',
             // Rianalisi commenti modificati (PRO edit_recheck)
@@ -2133,6 +2137,11 @@ class ModerationController
         $merged['removal_reply_enabled'] = (bool)(int)($merged['removal_reply_enabled'] ?? 1);
         $merged['public_cost_enabled']   = (bool)(int)($merged['public_cost_enabled'] ?? 0);
         $merged['ai_prompt_cache']       = (bool)(int)($merged['ai_prompt_cache'] ?? 0);
+        foreach (['fact_check_enabled', 'whataboutism_enabled', 'editorial_review_enabled'] as $sw) {
+            $merged[$sw] = (bool)(int)($merged[$sw] ?? 1);
+        }
+        $merged['fact_check_available']   = $this->license->hasFeature('fact_check');
+        $merged['whataboutism_available'] = $this->license->hasFeature('whataboutism');
         $merged['ai_prompt_cache_ttl']   = in_array($merged['ai_prompt_cache_ttl'] ?? '', \ModerationHub\Services\ClaudeService::CACHE_TTLS, true) ? $merged['ai_prompt_cache_ttl'] : '5m';
         $merged['prompt_cache_available'] = $this->license->canUsePromptCache();
         // Valori in uso quando il campo è vuoto (per mostrarli in dashboard)
@@ -2212,6 +2221,10 @@ class ModerationController
             'ai_effort_fast'               => fn($v) => in_array($v, \ModerationHub\Services\ClaudeService::EFFORT_LEVELS, true) ? $v : 'medium',
             'ai_effort_deep'               => fn($v) => in_array($v, \ModerationHub\Services\ClaudeService::EFFORT_LEVELS, true) ? $v : 'medium',
             'ai_prompt_cache'              => fn($v) => $v ? '1' : '0',
+            // Funzioni AI: spegnerle vale per tutte le licenze
+            'fact_check_enabled'           => fn($v) => $v ? '1' : '0',
+            'whataboutism_enabled'         => fn($v) => $v ? '1' : '0',
+            'editorial_review_enabled'     => fn($v) => $v ? '1' : '0',
             'ai_prompt_cache_ttl'          => fn($v) => in_array($v, \ModerationHub\Services\ClaudeService::CACHE_TTLS, true) ? $v : '5m',
             'removal_reply_template'       => fn($v) => mb_substr(trim((string) $v), 0, 512),
             // Ban escalation

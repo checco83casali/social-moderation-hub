@@ -155,6 +155,14 @@ LANGUAGE & LENGTH RULES — RUNTIME (DO NOT OVERRIDE)
 ════════════════════════════════════════
 TECH;
 
+    /**
+     * Override della parte VARIABILE del prompt (dopo il blocco stabile, per non invalidare la cache)
+     * quando una funzione è spenta. Non devono mai finire nel blocco stabile.
+     */
+    public const FACT_CHECK_OVERRIDE = 'FACT-CHECK OVERRIDE: fact-check is switched OFF. Set fact_check_suggested = false, fact_check_sources = [], fact_check_draft = null. Do NOT choose decision = "uncertain" merely because a comment contains a doubtful or inaccurate factual claim: decide using the other rules only, and treat a mistaken factual statement as an ordinary allowed comment unless it breaks another rule.';
+    public const WHATABOUTISM_OVERRIDE = 'WHATABOUTISM OVERRIDE: whataboutism detection is switched OFF. Set whataboutism_suggested = false regardless of content. Do NOT choose decision = "uncertain" merely because a comment deflects the topic with a counter-accusation: decide using the other rules only.';
+    public const EDITORIAL_OVERRIDE = 'EDITORIAL CRITICISM OVERRIDE: the editorial review rule is switched OFF. Set editorial_category = null always. Do NOT send a comment to human review (decision = "uncertain") merely because it criticises journalists or the outlet: substantive criticism is not a violation, so decide using the other rules only. Insults, harassment, spam and unlawful content must still be assessed normally by the other rules.';
+
     /** Regola sul blocco "POST CONTEXT" per le chiamate dedicate (fact-check, whataboutism). */
     private const POST_CONTEXT_RULE = <<<'PCR'
 
@@ -261,6 +269,7 @@ INST;
         ?float $sonnetThreshold     = null,
         ?bool  $factCheckEnabled    = null,
         ?bool  $whataboutismEnabled = null,
+        ?bool  $editorialEnabled    = null,
     ): ModerationResult {
         $systemPrompt = $this->composeSystemPrompt($moderationPrompt, $reasonMaxWords);
 
@@ -279,12 +288,17 @@ INST;
         // Stage 1: Haiku — fact_check_suggested abilitato (solo flag booleano),
         // draft e fonti disabilitati (qualità insufficiente su Haiku).
         // whataboutism_suggested è solo classificazione testuale, abilitato anche su Haiku.
+        // Con il fact-check spento (licenza, interruttore globale o di pagina) il flag è false
+        // anche per Haiku: niente segnalazione e niente "uncertain" solo per un'affermazione dubbia.
+        $editorial = $editorialEnabled ?? true;
+
         $haiku = $this->callClaude(
             $this->modelFast, $systemPrompt, $commentText,
             null,
-            factCheckFlag: true, factCheckFull: false,
+            factCheckFlag: $factCheckLicensed, factCheckFull: false,
             whataboutismFlag: $whataboutismLicensed,
             fast: true,
+            editorialFlag: $editorial,
         );
 
         if ($haiku->decision === 'reportable') {
@@ -318,6 +332,7 @@ INST;
             $haiku,
             factCheckFlag: $factCheckLicensed, factCheckFull: $factCheckLicensed,
             whataboutismFlag: $whataboutismLicensed,
+            editorialFlag: $editorial,
         );
 
         if ($sonnet->decision === 'reportable') {
@@ -433,6 +448,7 @@ INST;
         bool              $factCheckFull   = true,  // abilita draft + fonti (solo Sonnet)
         bool              $whataboutismFlag = true, // abilita whataboutism_suggested (solo flag)
         bool              $fast            = false, // primo passaggio (veloce) o approfondito
+        bool              $editorialFlag   = true,  // abilita editorial_category e la revisione umana per critica editoriale
     ): ModerationResult {
         $userContent = $previousResult
             ? $this->buildEscalationPrompt($commentText, $previousResult)
@@ -444,17 +460,21 @@ INST;
         // del prompt di moderazione non si invalida a ogni combinazione di opzioni.
         $effectiveSystem = '';
 
-        if (!$factCheckFull) {
+        if ($factCheckFlag && !$factCheckFull) {
             // Haiku: può segnalare fact_check_suggested ma NON produrre draft/fonti
             $effectiveSystem .= "\n\nFACT-CHECK PARTIAL MODE: You MAY set fact_check_suggested = true if the comment contains a verifiable factual claim that appears inaccurate. However, set fact_check_sources = [] and fact_check_draft = null — a separate specialised model will handle those.";
         }
 
         if (!$factCheckFlag) {
-            $effectiveSystem .= "\n\nFACT-CHECK OVERRIDE: Set fact_check_suggested = false, fact_check_sources = [], fact_check_draft = null.";
+            $effectiveSystem .= "\n\n" . self::FACT_CHECK_OVERRIDE;
         }
 
         if (!$whataboutismFlag) {
-            $effectiveSystem .= "\n\nWHATABOUTISM OVERRIDE: Set whataboutism_suggested = false regardless of content.";
+            $effectiveSystem .= "\n\n" . self::WHATABOUTISM_OVERRIDE;
+        }
+
+        if (!$editorialFlag) {
+            $effectiveSystem .= "\n\n" . self::EDITORIAL_OVERRIDE;
         }
 
         $start = hrtime(true);
@@ -481,7 +501,7 @@ INST;
             $this->usage?->record($fast ? 'moderation_fast' : 'moderation_deep', $model, $body);
             $raw       = $this->extractText($body, $model) ?: '{}';
 
-            return $this->parseResponse($raw, $model, $latencyMs, $factCheckFlag, $factCheckFull, $whataboutismFlag);
+            return $this->parseResponse($raw, $model, $latencyMs, $factCheckFlag, $factCheckFull, $whataboutismFlag, $editorialFlag);
 
         } catch (GuzzleException $e) {
             $this->logger?->error("Claude API error [{$model}]: " . $e->getMessage());
@@ -1051,7 +1071,23 @@ TRAIN;
         return $out;
     }
 
-    private function parseResponse(string $raw, string $model, int $latencyMs, bool $factCheckFlag = true, bool $factCheckFull = true, bool $whataboutismFlag = true): ModerationResult
+    /**
+     * Critica editoriale spenta: toglie dalle categorie le due etichette editoriali,
+     * così non restano nel registro nemmeno se il modello le scrive.
+     *
+     * @param  list<string> $categories
+     * @return list<string>
+     */
+    private function withoutEditorialLabels(array $categories, bool $editorialEnabled): array
+    {
+        if ($editorialEnabled) return $categories;
+        return array_values(array_filter(
+            $categories,
+            static fn(string $c): bool => !in_array($c, ['journalist_criticism', 'outlet_criticism'], true),
+        ));
+    }
+
+    private function parseResponse(string $raw, string $model, int $latencyMs, bool $factCheckFlag = true, bool $factCheckFull = true, bool $whataboutismFlag = true, bool $editorialFlag = true): ModerationResult
     {
         $clean = self::stripJsonFence($raw);
         $data  = json_decode($clean, true);
@@ -1078,7 +1114,7 @@ TRAIN;
             confidence:          min(1.0, max(0.0, (float) ($data['confidence'] ?? 0))),
             reason:              $data['reason'] ?? '',
             publicReason:        $decision === 'allow' ? null : ($data['public_reason'] ?? null),
-            categories:          $this->sanitizeCategories($data['categories'] ?? []),
+            categories:          $this->withoutEditorialLabels($this->sanitizeCategories($data['categories'] ?? []), $editorialFlag),
             severity:            $data['severity'] ?? null,
             factCheckSuggested:    $factCheckFlag && (bool) ($data['fact_check_suggested'] ?? false),
             factCheckDraft:        $factCheckFull ? ($data['fact_check_draft']   ?? null) : null,
@@ -1086,7 +1122,8 @@ TRAIN;
             factCheckConfidence:   0.0, // popolato da callClaudeFactCheck se chiamato
             whataboutismSuggested: $whataboutismFlag && (bool) ($data['whataboutism_suggested'] ?? false),
             // whataboutismDraft / whataboutismConfidence / whataboutismLatencyMs popolati da callClaudeWhataboutism()
-            editorialCategory:     $data['editorial_category'] ?? null,
+            // Critica editoriale spenta: nessuna categoria, qualunque cosa risponda il modello.
+            editorialCategory:     $editorialFlag ? ($data['editorial_category'] ?? null) : null,
             model:               $model,
             latencyMs:           $latencyMs,
         );

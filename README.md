@@ -74,6 +74,7 @@ offline-mode setting for fully air-gapped installs).
 
 - **Per-page AI thresholds** — custom Haiku / Sonnet confidence per page
 - **AI fact-check** — when a comment contains a verifiable claim, Sonnet drafts a public reply; a web search decides, and the reply is auto-published with verified sources only if they show the claim is false
+- **AI function switches** — fact-check, whataboutism and editorial criticism (comments criticising journalists or the outlet, always sent to a human) can each be turned off in Settings and, per page, in the page AI settings (editorial switch needs migration 021). A function runs only if licence (where required), global switch and page switch are all on; off means the AI behaves as if it did not exist (no flags, drafts, searches or human review for that reason). Everything is on by default
 - **Custom reply templates** — editable hide / reportable / ban reply templates
 - **Configurable data retention** — custom GDPR anonymisation window via nightly cron
 - **Moderation log export** — CSV / JSON export with date and decision filters

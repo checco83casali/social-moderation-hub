@@ -8,6 +8,26 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.4.0] — 2026-12-16
+
+**After updating:** migrations 021 and 022 (they run with the deploy).
+
+### Added
+- **On/off switches for three AI functions** — fact-check, whataboutism and editorial criticism (comments that criticise journalists or the outlet, always sent to a human) can now be turned off. Global switches in Settings (fact-check in its "Fact-check — Automatic publishing" panel, the others in "AI functions") and, per page, in the page AI settings (new switch "Editorial review active on this page", migration 021). A function runs only if the licence (where required), the global switch and the page switch are all on; everything stays on by default.
+- With a function off the AI behaves as if it did not exist: no flags, drafts, sources, web searches or dedicated calls, no publishing, and no comment goes to human review for that reason alone. Comments already classified and the statistics are unchanged.
+
+### Changed
+- The fact-check automatic publishing threshold panel is dimmed (value kept) while the fact-check is off.
+- Settings: panels are ordered by license level — free first, then Pro, then Enterprise.
+
+### Fixed
+- Turning fact-check off was incomplete: the first AI stage still asked for the flag and could mark a doubtful claim as "uncertain", so the comment still reached human review. It no longer does.
+
+### Removed
+- The unused setting `whataboutism_auto_publish_threshold` (migration 022): whataboutism is never auto-published.
+
+---
+
 ## [2.3.2] — 2026-12-08
 
 Security fixes. **After updating:** no migration. If `public/install.php` is still on the server, delete it (an update that changes it brings it back).

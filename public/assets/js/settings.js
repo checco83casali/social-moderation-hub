@@ -81,6 +81,8 @@ async function loadSettings() {
     if (replyPanel) replyPanel.style.display = isAdmin ? 'block' : 'none';
     if (gdprPanel)  gdprPanel.style.display  = isAdmin ? 'block' : 'none';
     if (gdprPanel && isAdmin) loadGdprAuditLog();
+    const featPanel = document.getElementById('ai-features-panel');
+    if (featPanel) featPanel.classList.toggle('ai-panel--hidden', !isAdmin);
     const modelPanel = document.getElementById('ai-model-panel');
     if (modelPanel) modelPanel.style.display = isAdmin ? 'block' : 'none';
     const costPanel = document.getElementById('ai-cost-panel');
@@ -127,6 +129,20 @@ async function loadSettings() {
       const repRetEl = document.getElementById('set-reportable-retention-days');
       if (repRetEl) repRetEl.value = parseInt(d.reportable_retention_days ?? 180, 10);
       loadRetentionStatus();
+
+      // Funzioni AI accese/spente. Fact-check e whataboutism senza licenza: interruttore
+      // bloccato con la nota, e il valore salvato non viene toccato.
+      const fcOn = document.getElementById('set-fact-check-enabled');
+      if (fcOn) fcOn.onchange = () => applyFactCheckPublishState(fcOn.checked && !fcOn.disabled);
+      const wbOn = document.getElementById('set-whataboutism-enabled');
+      const edOn = document.getElementById('set-editorial-enabled');
+      if (fcOn) { fcOn.checked = !!d.fact_check_enabled;   fcOn.disabled = !d.fact_check_available; }
+      if (wbOn) { wbOn.checked = !!d.whataboutism_enabled; wbOn.disabled = !d.whataboutism_available; }
+      if (edOn) edOn.checked = !!d.editorial_review_enabled;
+      document.getElementById('whataboutism-locked')?.classList.toggle('is-on', !d.whataboutism_available);
+
+      // Soglia di pubblicazione automatica: vale solo con il fact-check acceso
+      applyFactCheckPublishState(!!d.fact_check_enabled && !!d.fact_check_available);
 
       // Modelli e ragionamento AI
       const mf = document.getElementById('set-model-fast'), md = document.getElementById('set-model-deep');
@@ -249,6 +265,24 @@ function applyLicensePanel(lic) {
 }
 
 // ── Pro field lock overlay ────────────────────────────────────────
+// Interruttori delle funzioni AI: un interruttore bloccato (senza licenza) non si invia mai.
+function aiFeaturePayload() {
+  const out = {};
+  [['set-fact-check-enabled', 'fact_check_enabled'],
+   ['set-whataboutism-enabled', 'whataboutism_enabled'],
+   ['set-editorial-enabled', 'editorial_review_enabled']].forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (el && !el.disabled) out[key] = el.checked;
+  });
+  return out;
+}
+
+// Soglia di pubblicazione automatica: attenuata e con nota se il fact-check è spento, valore intatto.
+function applyFactCheckPublishState(factCheckOn) {
+  document.getElementById('fact-check-threshold-box')?.classList.toggle('ai-dim', !factCheckOn);
+  document.getElementById('fact-check-publish-disabled-note')?.classList.toggle('is-on', !factCheckOn);
+}
+
 function applyProFieldLocks(lic) {
   const isPro = lic.is_pro ?? false;
   const proSections = document.querySelectorAll('[data-pro-feature]');
@@ -465,6 +499,7 @@ async function saveSettings() {
         ai_prompt_cache:             document.getElementById('set-prompt-cache')?.checked ?? false,
         ai_prompt_cache_ttl:         document.getElementById('set-prompt-cache-ttl')?.value ?? '5m',
       }),
+      ...aiFeaturePayload(),
       ban_level_1_hours:             banL1Hours,
       ban_level_2_days:              banL2Days,
       ban_level_3_days:              banL3Days,

@@ -519,6 +519,100 @@
       <!-- ══ TAB: AI avanzata ══════════════════════════════════════════ -->
       <div id="stab-ai" style="display:none">
 
+        <!-- ── Funzioni AI accese/spente (solo admin) ───────────────────── -->
+        <div id="ai-features-panel" class="ai-panel ai-panel--hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">🎛️ Funzioni dell'AI</div>
+            </div>
+            <div class="policy-form">
+              <p class="whd-help">
+                Il <strong>fact-check</strong> si accende e si spegne nel pannello “Fact-check — Pubblicazione automatica”, più sotto.
+              </p>
+              <label class="whd-switch ok">
+                <input type="checkbox" id="set-whataboutism-enabled">
+                <span class="whd-track" aria-hidden="true"></span>
+                <span>Whataboutism</span>
+              </label>
+              <p class="whd-help">
+                Riconosce i commenti che deviano il discorso con un'accusa a qualcun altro e propone una risposta che riporta al tema (la decide sempre una persona). Spento: nessuna segnalazione e nessuna bozza.
+                <span class="ai-feature-locked" id="whataboutism-locked">Richiede licenza Pro.</span>
+              </p>
+              <label class="whd-switch ok">
+                <input type="checkbox" id="set-editorial-enabled">
+                <span class="whd-track" aria-hidden="true"></span>
+                <span>Critica editoriale</span>
+              </label>
+              <p class="whd-help" style="margin-bottom:0">
+                I commenti che criticano giornalisti o testata vanno sempre a una persona della redazione. Spento: una critica non è più motivo di revisione umana; insulti, molestie, spam e contenuti illeciti restano valutati come sempre.
+              </p>
+              <p class="whd-help">
+                Ogni funzione agisce solo se è accesa qui, sulla singola pagina (Pagine › Soglie AI) e, dove indicato, se la licenza la include. I commenti già classificati e le statistiche non cambiano. Premi “Salva” per applicare.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Modelli e ragionamento AI (solo admin) ───────────────────── -->
+        <div id="ai-model-panel" style="display:none;max-width:900px;margin-top:20px">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">🧠 Modelli e ragionamento</div>
+            </div>
+            <div class="policy-form">
+              <div class="form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
+                <div>
+                  <label class="form-label" for="set-model-fast">Modello veloce (primo passaggio)</label>
+                  <input type="text" class="form-input" style="width:100%;box-sizing:border-box" id="set-model-fast" list="ai-model-list" placeholder="predefinito" autocomplete="off" spellcheck="false">
+                  <label class="form-label" for="set-effort-fast" style="margin-top:14px">Ragionamento</label>
+                  <select class="form-input" id="set-effort-fast" style="width:100%;box-sizing:border-box"><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option></select>
+                </div>
+                <div>
+                  <label class="form-label" for="set-model-deep">Modello approfondito (dubbi, fact-check)</label>
+                  <input type="text" class="form-input" style="width:100%;box-sizing:border-box" id="set-model-deep" list="ai-model-list" placeholder="predefinito" autocomplete="off" spellcheck="false">
+                  <label class="form-label" for="set-effort-deep" style="margin-top:14px">Ragionamento</label>
+                  <select class="form-input" id="set-effort-deep" style="width:100%;box-sizing:border-box"><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option></select>
+                </div>
+              </div>
+              <datalist id="ai-model-list">
+                <option value="claude-haiku-4-5-20251001"></option><option value="claude-sonnet-4-6"></option>
+                <option value="claude-haiku-5-5"></option><option value="claude-sonnet-5-5"></option>
+              </datalist>
+              <p class="whd-help" id="ai-model-hint" style="margin-bottom:0">
+                Campo vuoto = modello predefinito. Il livello di ragionamento vale solo per i modelli 5.x (Haiku 5.5, Sonnet 5.5…): i modelli precedenti ignorano l'impostazione.
+                “Medio” è il valore consigliato: “Basso” è più veloce ed economico ma in prova ha lasciato passare qualche insulto personale che i modelli precedenti nascondevano;
+                “Alto” è più lento e tende a mandare più casi alla coda umana. Dopo un cambio di modello ricontrolla le soglie di confidenza: i modelli nuovi dichiarano confidenze un po' più basse.
+                Le impostazioni valgono per tutte le licenze. Premi “Salva” per applicarle.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Costi AI stimati (solo admin) ────────────────────────────── -->
+        <div id="ai-cost-panel" style="display:none;max-width:900px;margin-top:20px">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">💶 Costi AI (stima)</div>
+            </div>
+            <div class="policy-form">
+              <label class="whd-switch ok">
+                <input type="checkbox" id="set-public-cost-enabled">
+                <span class="whd-track" aria-hidden="true"></span>
+                <span>Mostra il costo medio per commento sulla pagina pubblica del prompt</span>
+              </label>
+              <p class="whd-help">
+                Sulla pagina pubblica compare solo il costo medio stimato della moderazione per commento valutato, degli ultimi 30 giorni.
+                Totali e dettaglio per funzione restano visibili agli amministratori. Premi “Salva” per applicare la scelta.
+              </p>
+              <div id="ai-cost-body" style="font-size:12.5px;line-height:1.6;overflow-x:auto"></div>
+              <p class="whd-help" style="margin-bottom:0">
+                Stima dai token restituiti da Anthropic e dal listino salvato nell'applicazione, in dollari USA: sconti, crediti e imposte
+                non sono considerati e le chiamate andate in errore non sono contate. Per l'importo effettivo fa fede la Console di Anthropic.
+              </p>
+            </div>
+          </div>
+        </div>
+
         <!-- ── PRO: Training AI ─────────────────────────────────────────── -->
         <div data-pro-feature="ai_training" style="max-width:900px;position:relative;margin-bottom:20px">
           <div class="panel" style="border-color:rgba(99,102,241,.2)">
@@ -650,6 +744,18 @@
               <div style="font-size:12px;font-weight:500;color:var(--muted)">Funzionalità Pro</div>
             </div>
             <div class="policy-form">
+              <label class="whd-switch ok" style="margin-bottom:6px">
+                <input type="checkbox" id="set-fact-check-enabled">
+                <span class="whd-track" aria-hidden="true"></span>
+                <span>Fact-check attivo</span>
+              </label>
+              <p class="whd-help">
+                Controlla le affermazioni verificabili e prepara una bozza di risposta per la redazione. Spento: è come se non esistesse. Nessuna segnalazione, bozza, fonte o ricerca web, nessuna pubblicazione, e un'affermazione dubbia non manda più il commento in revisione umana. Vale se è acceso anche sulla singola pagina. Richiede la licenza Pro.
+              </p>
+              <p class="whd-help ai-feature-locked" id="fact-check-publish-disabled-note">
+                Il fact-check è spento: la soglia qui sotto resta salvata ma non ha effetto finché non lo riaccendi.
+              </p>
+              <div id="fact-check-threshold-box">
               <p style="font-size:12.5px;color:var(--muted);margin-bottom:18px;line-height:1.6">
                 Quando Haiku approva un commento ma segnala un'affermazione verificabile, Sonnet produce una risposta editoriale.<br>
                 Se la <strong>confidenza del fact-check</strong> supera questa soglia, la risposta viene pubblicata automaticamente su Facebook senza intervento umano.
@@ -677,41 +783,7 @@
                 <span style="color:var(--success)">≥ soglia → pubblica automaticamente</span> /
                 <span style="color:var(--warn)">&#60; soglia → coda umana con draft</span>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ── Modelli e ragionamento AI (solo admin) ───────────────────── -->
-        <div id="ai-model-panel" style="display:none;max-width:900px;margin-top:20px">
-          <div class="panel">
-            <div class="panel-head">
-              <div class="panel-title">🧠 Modelli e ragionamento</div>
-            </div>
-            <div class="policy-form">
-              <div class="form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
-                <div>
-                  <label class="form-label" for="set-model-fast">Modello veloce (primo passaggio)</label>
-                  <input type="text" class="form-input" style="width:100%;box-sizing:border-box" id="set-model-fast" list="ai-model-list" placeholder="predefinito" autocomplete="off" spellcheck="false">
-                  <label class="form-label" for="set-effort-fast" style="margin-top:14px">Ragionamento</label>
-                  <select class="form-input" id="set-effort-fast" style="width:100%;box-sizing:border-box"><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option></select>
-                </div>
-                <div>
-                  <label class="form-label" for="set-model-deep">Modello approfondito (dubbi, fact-check)</label>
-                  <input type="text" class="form-input" style="width:100%;box-sizing:border-box" id="set-model-deep" list="ai-model-list" placeholder="predefinito" autocomplete="off" spellcheck="false">
-                  <label class="form-label" for="set-effort-deep" style="margin-top:14px">Ragionamento</label>
-                  <select class="form-input" id="set-effort-deep" style="width:100%;box-sizing:border-box"><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option></select>
-                </div>
               </div>
-              <datalist id="ai-model-list">
-                <option value="claude-haiku-4-5-20251001"></option><option value="claude-sonnet-4-6"></option>
-                <option value="claude-haiku-5-5"></option><option value="claude-sonnet-5-5"></option>
-              </datalist>
-              <p class="whd-help" id="ai-model-hint" style="margin-bottom:0">
-                Campo vuoto = modello predefinito. Il livello di ragionamento vale solo per i modelli 5.x (Haiku 5.5, Sonnet 5.5…): i modelli precedenti ignorano l'impostazione.
-                “Medio” è il valore consigliato: “Basso” è più veloce ed economico ma in prova ha lasciato passare qualche insulto personale che i modelli precedenti nascondevano;
-                “Alto” è più lento e tende a mandare più casi alla coda umana. Dopo un cambio di modello ricontrolla le soglie di confidenza: i modelli nuovi dichiarano confidenze un po' più basse.
-                Le impostazioni valgono per tutte le licenze. Premi “Salva” per applicarle.
-              </p>
             </div>
           </div>
         </div>
@@ -741,31 +813,6 @@
                 Con pochissimi commenti la cache scade prima di essere riusata e costa un po' di più. Cambiare il prompt, il modello o la lunghezza dei motivi la azzera una volta. I consumi si vedono nei “Costi AI”. Premi “Salva” per applicare.
               </p>
               <p class="whd-help ai-cache-locked" id="prompt-cache-locked">Funzione Enterprise: serve una licenza Enterprise.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- ── Costi AI stimati (solo admin) ────────────────────────────── -->
-        <div id="ai-cost-panel" style="display:none;max-width:900px;margin-top:20px">
-          <div class="panel">
-            <div class="panel-head">
-              <div class="panel-title">💶 Costi AI (stima)</div>
-            </div>
-            <div class="policy-form">
-              <label class="whd-switch ok">
-                <input type="checkbox" id="set-public-cost-enabled">
-                <span class="whd-track" aria-hidden="true"></span>
-                <span>Mostra il costo medio per commento sulla pagina pubblica del prompt</span>
-              </label>
-              <p class="whd-help">
-                Sulla pagina pubblica compare solo il costo medio stimato della moderazione per commento valutato, degli ultimi 30 giorni.
-                Totali e dettaglio per funzione restano visibili agli amministratori. Premi “Salva” per applicare la scelta.
-              </p>
-              <div id="ai-cost-body" style="font-size:12.5px;line-height:1.6;overflow-x:auto"></div>
-              <p class="whd-help" style="margin-bottom:0">
-                Stima dai token restituiti da Anthropic e dal listino salvato nell'applicazione, in dollari USA: sconti, crediti e imposte
-                non sono considerati e le chiamate andate in errore non sono contate. Per l'importo effettivo fa fede la Console di Anthropic.
-              </p>
             </div>
           </div>
         </div>

@@ -444,8 +444,9 @@ class ModerationService
         // Operator-editable moderation rules (the technical block is appended in ClaudeService).
         $moderationPrompt = $policy->moderation_prompt;
 
-        // Per-page AI threshold / fact-check / whataboutism overrides (Pro). null = use global.
-        [$pgHaiku, $pgSonnet, $pgFactCheck, $pgWhatabout] = $this->pageThresholdOverrides((int) ($page['id'] ?? 0));
+        // Per-page AI threshold overrides (Pro). null = use global.
+        [$pgHaiku, $pgSonnet] = $this->pageThresholdOverrides((int) ($page['id'] ?? 0));
+        $aiFeatures = $this->effectiveAiFeatures((int) ($page['id'] ?? 0));
 
         $result = $this->claude->moderate(
             commentText:         $commentContext,
@@ -453,8 +454,9 @@ class ModerationService
             reasonMaxWords:      $reasonMaxWords,
             haikuThreshold:      $pgHaiku,
             sonnetThreshold:     $pgSonnet,
-            factCheckEnabled:    $pgFactCheck,
-            whataboutismEnabled: $pgWhatabout,
+            factCheckEnabled:    $aiFeatures['fact_check'],
+            whataboutismEnabled: $aiFeatures['whataboutism'],
+            editorialEnabled:    $aiFeatures['editorial'],
         );
 
         // 10. Persist moderation log
@@ -798,25 +800,60 @@ class ModerationService
 
     /**
      * Per-page AI threshold overrides (Pro feature `per_page_thresholds`).
-     * Returns [haiku, sonnet, factCheckEnabled, whataboutismEnabled]; each value is
-     * null when not set for the page, so ClaudeService falls back to the global settings.
+     * Returns [haiku, sonnet, factCheckEnabled, whataboutismEnabled, editorialEnabled]; each value is
+     * null when not set for the page, so the global settings apply.
      *
-     * @return array{0: ?float, 1: ?float, 2: ?bool, 3: ?bool}
+     * @return array{0: ?float, 1: ?float, 2: ?bool, 3: ?bool, 4: ?bool}
      */
-    private function pageThresholdOverrides(int $pageId): array
+    public function pageThresholdOverrides(int $pageId): array
     {
         try {
             $ps = DB::table('page_settings')->where('page_id', $pageId)->first();
         } catch (\Throwable) {
-            return [null, null, null, null]; // table not migrated yet
+            return [null, null, null, null, null]; // table not migrated yet
         }
-        if (!$ps) return [null, null, null, null];
+        if (!$ps) return [null, null, null, null, null];
 
+        // isset(): una colonna non ancora migrata (es. 021) semplicemente non c'è → null.
         return [
             $ps->haiku_confidence_threshold  !== null ? (float) $ps->haiku_confidence_threshold  : null,
             $ps->sonnet_confidence_threshold !== null ? (float) $ps->sonnet_confidence_threshold : null,
-            isset($ps->fact_check_enabled)   ? (bool) $ps->fact_check_enabled   : null,
-            isset($ps->whataboutism_enabled) ? (bool) $ps->whataboutism_enabled : null,
+            isset($ps->fact_check_enabled)       ? (bool) $ps->fact_check_enabled       : null,
+            isset($ps->whataboutism_enabled)     ? (bool) $ps->whataboutism_enabled     : null,
+            isset($ps->editorial_review_enabled) ? (bool) $ps->editorial_review_enabled : null,
+        ];
+    }
+
+    /**
+     * Interruttore globale (app_settings) di una funzione AI: acceso se manca o non è leggibile.
+     */
+    private function globalSwitch(string $key): bool
+    {
+        try {
+            $v = DB::table('app_settings')->where('key', $key)->value('value');
+        } catch (\Throwable) {
+            return true;
+        }
+        return $v === null ? true : (bool) (int) $v;
+    }
+
+    /**
+     * UNICO punto in cui si decide quali funzioni AI sono attive per una pagina.
+     * Una funzione è attiva solo se lo sono: licenza (dove prevista), interruttore globale
+     * e interruttore della pagina. La critica editoriale non ha licenza dedicata.
+     *
+     * @return array{fact_check: bool, whataboutism: bool, editorial: bool}
+     */
+    public function effectiveAiFeatures(int $pageId): array
+    {
+        [, , $pgFactCheck, $pgWhatabout, $pgEditorial] = $this->pageThresholdOverrides($pageId);
+
+        return [
+            'fact_check'   => $this->license->hasFeature('fact_check')
+                && $this->globalSwitch('fact_check_enabled')   && ($pgFactCheck ?? true),
+            'whataboutism' => $this->license->hasFeature('whataboutism')
+                && $this->globalSwitch('whataboutism_enabled') && ($pgWhatabout ?? true),
+            'editorial'    => $this->globalSwitch('editorial_review_enabled') && ($pgEditorial ?? true),
         ];
     }
 
@@ -2046,15 +2083,17 @@ class ModerationService
             if ($rmw !== null) $reasonMaxWords = max(10, (int) $rmw);
         } catch (\Throwable) {}
 
-        [$pgHaiku, $pgSonnet, $pgFactCheck, $pgWhatabout] = $this->pageThresholdOverrides((int) $comment->page_id);
+        [$pgHaiku, $pgSonnet] = $this->pageThresholdOverrides((int) $comment->page_id);
+        $aiFeatures = $this->effectiveAiFeatures((int) $comment->page_id);
         $result = $this->claude->moderate(
             commentText:         $context,
             moderationPrompt:    $policy->moderation_prompt ?? '',
             reasonMaxWords:      $reasonMaxWords,
             haikuThreshold:      $pgHaiku,
             sonnetThreshold:     $pgSonnet,
-            factCheckEnabled:    $pgFactCheck,
-            whataboutismEnabled: $pgWhatabout,
+            factCheckEnabled:    $aiFeatures['fact_check'],
+            whataboutismEnabled: $aiFeatures['whataboutism'],
+            editorialEnabled:    $aiFeatures['editorial'],
         );
 
         return [$result, $policy, $socialUser, $pageArr];
