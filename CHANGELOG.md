@@ -8,6 +8,19 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.5.0] — 2026-12-16
+
+**After updating:** migration 023 (it runs with the deploy).
+
+### Added
+- **Start of the post in the review queue** — each comment waiting for a human (queue, reports for supervisors and admins, hidden-then-edited comments, appeals) now shows the first words of the post it was written on, so the moderator gets the context without opening Facebook. Free for every licence; independent of the AI post summary (Pro). The post text is read from Facebook once per post (a single Graph call, 400 characters kept, no HTML, no tokens) and stored in the new `post_excerpts` table (migration 023). Comments already in the queue are filled lazily: at most 5 missing posts per load and 4 seconds in total (the rest on the next load); on a new comment at most one post is read per webhook request, with a 2-second timeout. Concurrent requests never read the same post twice. Never blocking: if Facebook does not answer, moderation goes on as before. No calls in dev mode.
+- New setting **Start of the post in the review queue (words)** in Settings → Moderation (default 25, 0–100; 0 = hidden and no Facebook calls for this).
+
+### Changed
+- Data retention also deletes the stored post starts (general window) when no comment of that post is still waiting for review.
+
+---
+
 ## [2.4.0] — 2026-12-16
 
 **After updating:** migrations 021 and 022 (they run with the deploy).

@@ -376,6 +376,11 @@
                 <input class="form-input" type="number" id="set-reason-max-words" min="10" max="200" step="5" style="width:120px;text-align:center">
                 <div style="font-size:11px;color:var(--muted);margin-top:5px">Limite parole per il campo motivazione interna dell'AI. La motivazione pubblica all'utente è sempre concisa e generata separatamente.</div>
               </div>
+              <div class="form-group set-excerpt-group">
+                <label class="form-label" for="set-queue-post-excerpt-words">Inizio del post nella coda di revisione (parole)</label>
+                <input class="form-input set-number-narrow" type="number" id="set-queue-post-excerpt-words" min="0" max="100" step="1">
+                <div class="set-hint">Mostra le prime parole del post su cui è stato scritto ogni commento in attesa, così capisci subito il contesto. 0 = non mostrare (e non leggere i post da Facebook). Predefinito 25.</div>
+              </div>
             </div>
           </div>
         </div>
@@ -1839,6 +1844,7 @@
       <span class="bc-page" data-f="page"></span><span data-f="dev"></span>
       <span class="bc-time" data-f="time"></span>
     </div>
+    <div class="post-line" data-f="post" hidden></div>
     <div data-f="diff"></div>
     <div class="bc-note er-why" data-f="why"></div>
     <div class="bc-footer">

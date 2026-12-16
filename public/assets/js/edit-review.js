@@ -49,6 +49,9 @@ function erCard(c) {
   erField(el, 'page').textContent = c.page_name || '';
   erField(el, 'time').textContent = relTime(c.modified_at);
   erField(el, 'dev').innerHTML = devChip(c);
+  const post = erField(el, 'post');
+  post.textContent = c.post_excerpt ? `📝 Post: ${c.post_excerpt}` : '';
+  post.hidden = !c.post_excerpt;
   erField(el, 'diff').appendChild(erDiffElement(c));
   const why = erField(el, 'why');
   why.textContent = c.ai_reason ? `Motivo del nascondimento: ${c.ai_reason}` : '';

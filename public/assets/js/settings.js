@@ -28,6 +28,8 @@ async function loadSettings() {
     const rmw = parseInt(d.reason_max_words ?? 40, 10);
     const rmwEl = document.getElementById('set-reason-max-words');
     if (rmwEl) rmwEl.value = rmw;
+    const pxEl = document.getElementById('set-queue-post-excerpt-words');
+    if (pxEl) pxEl.value = parseInt(d.queue_post_excerpt_words ?? 25, 10);
 
     // Ban escalation
     const bl1 = document.getElementById('set-ban-l1-hours'); if (bl1) bl1.value = parseInt(d.ban_level_1_hours ?? 1, 10);
@@ -459,6 +461,7 @@ async function saveSettings() {
     return;
   }
   const reasonMaxWords   = parseInt(document.getElementById('set-reason-max-words')?.value ?? 40, 10);
+  const excerptWords     = parseInt(document.getElementById('set-queue-post-excerpt-words')?.value, 10);
   const replyEnabled     = document.getElementById('set-reply-enabled')?.checked ?? true;
 
   // Ban escalation
@@ -489,6 +492,7 @@ async function saveSettings() {
       recidivism_comment_ban_limit:  recid,
       dev_mode:                      devMode,
       reason_max_words:              reasonMaxWords,
+      ...(Number.isInteger(excerptWords) ? { queue_post_excerpt_words: excerptWords } : {}),
       removal_reply_enabled:         replyEnabled,
       public_cost_enabled:           document.getElementById('set-public-cost-enabled')?.checked ?? false,
       ai_model_fast:                 document.getElementById('set-model-fast')?.value.trim() ?? '',

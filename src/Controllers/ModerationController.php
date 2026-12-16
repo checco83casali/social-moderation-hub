@@ -8,6 +8,7 @@ use ModerationHub\Services\AiTrainingService;
 use ModerationHub\Services\AppUrl;
 use ModerationHub\Services\Csv;
 use ModerationHub\Services\ModerationService;
+use ModerationHub\Services\PostExcerptService;
 use ModerationHub\Services\BanService;
 use ModerationHub\Services\MetaGraphService;
 use ModerationHub\Services\LicenseService;
@@ -33,6 +34,7 @@ class ModerationController
         private readonly MetaGraphService  $meta,
         private readonly LicenseService    $license,
         private readonly AiTrainingService $training,
+        private readonly PostExcerptService $postExcerpt,
     ) {}
 
     // ── GET /api/queue  ─────────────────────────────────────────────
@@ -81,6 +83,7 @@ class ModerationController
             ->toArray();
 
         $items = $this->withPostContext($items);
+        $items = $this->postExcerpt->attach($items, fill: true);
 
         return $this->json($response, [
             'total'    => $total,
@@ -142,7 +145,7 @@ class ModerationController
                 'c.id', 'c.content', 'c.content_hash', 'c.previous_content', 'c.modified_at',
                 'c.modified_ai', 'c.modified_ai_at', 'c.status', 'c.is_dev',
                 'su.id as social_user_id', 'su.violation_count', 'cp.page_name',
-                'ml.ai_reason', 'ml.ai_categories',
+                'ml.ai_reason', 'ml.ai_categories', 'c.platform_post_id',
             ])
             ->orderBy('c.modified_at')
             ->limit(50)
@@ -153,6 +156,8 @@ class ModerationController
                 return $arr;
             })
             ->toArray();
+
+        $items = $this->postExcerpt->attach($items);
 
         return $this->json($response, ['total' => $total, 'items' => $items]);
     }
@@ -330,6 +335,9 @@ class ModerationController
                 return $arr;
             })
             ->toArray();
+
+        // Solo staff e licenza Pro arrivano fin qui (controlli all'inizio del metodo)
+        $items = $this->postExcerpt->attach($items, fill: true);
 
         return $this->json($response, [
             'total'    => $total,
@@ -868,6 +876,7 @@ class ModerationController
             })
             ->toArray();
         $items = $this->hideAppealLinks($request, $items);
+        $items = $this->postExcerpt->attach($items);
 
         $items = $this->maskUserNames($request, $items);
         return $this->json($response, [
@@ -2109,6 +2118,8 @@ class ModerationController
             'editorial_review_enabled'     => '1',
             // Contesto del post per l'AI (PRO post_context — attivo di default)
             'post_context_enabled'         => '1',
+            // Inizio del post accanto ai commenti in coda (parole, 0 = non mostrare)
+            'queue_post_excerpt_words'     => (string) PostExcerptService::DEFAULT_WORDS,
             // Rianalisi commenti modificati (PRO edit_recheck)
             'edit_recheck_enabled'         => '1',
             'edit_recheck_delay_min'       => '5',
@@ -2151,6 +2162,7 @@ class ModerationController
         $merged['violation_retention_days'] = (int)($merged['violation_retention_days'] ?? 0);
         $merged['reportable_retention_days'] = (int)($merged['reportable_retention_days'] ?? RetentionService::DEFAULT_REPORTABLE_DAYS);
         $merged['post_context_enabled']     = (bool)(int)($merged['post_context_enabled'] ?? 1);
+        $merged['queue_post_excerpt_words'] = PostExcerptService::normalizeWords($merged['queue_post_excerpt_words'] ?? null);
         $merged['edit_recheck_enabled']     = (bool)(int)($merged['edit_recheck_enabled'] ?? 1);
         $merged['edit_recheck_delay_min']   = max(1, min(60, (int)($merged['edit_recheck_delay_min'] ?? 5)));
         $merged['edit_recheck_approved']    = (bool)(int)($merged['edit_recheck_approved'] ?? 1);
@@ -2213,6 +2225,7 @@ class ModerationController
             'recidivism_comment_ban_limit' => fn($v) => max(1, (int) $v),
             'dev_mode'                     => fn($v) => $v ? '1' : '0',
             'reason_max_words'             => fn($v) => (string) max(10, min(200, (int) $v)),
+            'queue_post_excerpt_words'     => fn($v) => (string) max(0, min(PostExcerptService::MAX_WORDS, (int) $v)),
             'removal_reply_enabled'        => fn($v) => $v ? '1' : '0',
             'public_cost_enabled'          => fn($v) => $v ? '1' : '0',
             // Modelli e ragionamento AI — liberi per tutte le licenze

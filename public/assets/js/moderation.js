@@ -226,6 +226,13 @@ async function loadStatsScreen() {
 }
 
 // ── Riga della coda: chip valutazione AI (le azioni sono nel dettaglio) ──
+// Inizio del post su cui è stato scritto il commento (testo di Facebook: NON fidato, sempre esc()).
+function postLine(item) {
+  return item && item.post_excerpt
+    ? `<div class="post-line" title="Inizio del post commentato"><span aria-hidden="true">📝</span> <span class="post-line-label">Post:</span> <span class="post-line-text">${esc(item.post_excerpt)}</span></div>`
+    : '';
+}
+
 function queueUserChips(item) {
   const n = item.violation_count || 0;
   const statusMap = {
@@ -344,6 +351,7 @@ async function loadQueue() {
             ${REEVALUATE ? rowMenuButton(`openQueueMenu(event, ${item.id})`) : ''}
           </div>
           <div class="q-text">${esc(item.content)}</div>
+          ${postLine(item)}
           <div class="q-footer">
             <div class="q-ai">${queueAiChips(item)}</div>
           </div>
@@ -401,6 +409,7 @@ async function loadReportableQueue() {
             <span class="bc-time">${relTime(item.received_at)}</span>
             ${rowMenuButton(`openLinkMenu(event, ${item.id})`)}
           </div>
+          ${postLine(item)}
           ${editedBlock(item) || `<div class="bc-content">${esc(item.content)}</div>`}
           ${commentNotes(item)}
           <div class="bc-footer">
@@ -606,6 +615,7 @@ function renderDetail(c) {
     <div class="detail-section">
       <div class="detail-section-title">Commento</div>
       <div class="comment-bubble">${esc(c.content)}</div>
+      ${postLine(c)}
     </div>
 
     ${(c.post_context || CONTEXT_ON) ? `
@@ -1562,6 +1572,7 @@ async function loadAppeals() {
             <span class="bc-page">${esc(a.page_name)}</span>
             <span class="bc-time">${relTime(a.submitted_at)}</span>
           </div>
+          ${postLine(a)}
           <div style="font-size:12px;color:var(--muted);margin:6px 0 4px">Commento nascosto:</div>
           ${editedBlock(a) || `<div class="bc-content" style="background:var(--surface2,#f8fafc)">${esc(a.content)}</div>`}
           ${a.ai_public_reason ? `<div style="font-size:11.5px;color:var(--muted);margin:6px 0 2px">Motivazione notificata: <em>${esc(a.ai_public_reason)}</em></div>` : ''}

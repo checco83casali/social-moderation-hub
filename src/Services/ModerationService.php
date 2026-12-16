@@ -16,6 +16,9 @@ class ModerationService
     /** Stati in cui un commento è nascosto al pubblico: una modifica richiede revisione umana. */
     private const HIDDEN_EDIT_STATUSES = ['hidden', 'hidden_reportable', 'escalated_reportable', 'reported_legal', 'appeal_pending'];
 
+    /** Letture dell'estratto del post già tentate da questa istanza (= richiesta HTTP del webhook). */
+    private int $excerptPrefetches = 0;
+
     public function __construct(
         private readonly ClaudeService    $claude,
         private readonly BanService       $ban,
@@ -23,6 +26,7 @@ class ModerationService
         private readonly PostContextService $postContext,
         private readonly LicenseService   $license,
         private ?Logger                   $logger = null,
+        private readonly ?PostExcerptService $postExcerpt = null,
     ) {}
 
     // ──────────────────────────────────────────────────────────────────
@@ -260,6 +264,42 @@ class ModerationService
      * @return array<string,mixed>
      */
     public function processWebhookComment(array $webhookComment, array $page): array
+    {
+        $result = $this->processWebhookCommentCore($webhookComment, $page);
+        $this->prefetchPostExcerpt($webhookComment, $page, $result);
+        return $result;
+    }
+
+    /**
+     * Inizio del testo del post per la coda di revisione: best effort, DOPO la moderazione
+     * (che non aspetta Facebook per questo), solo per i commenti che finiscono davanti a un
+     * moderatore. Mai eccezioni, mai chiamate in dev mode (le fa il servizio).
+     *
+     * @param array<string,mixed> $webhookComment
+     * @param array<string,mixed> $page
+     * @param array<string,mixed> $result
+     */
+    private function prefetchPostExcerpt(array $webhookComment, array $page, array $result): void
+    {
+        if ($this->postExcerpt === null || ($webhookComment['verb'] ?? 'add') === 'edited') return;
+        // Al massimo una lettura per richiesta HTTP del webhook (la risposta 200 è sincrona):
+        // gli altri commenti dello stesso lotto li recupera il riempimento pigro della coda.
+        if ($this->excerptPrefetches >= 1) return;
+        if (!in_array($result['action'] ?? '', ['escalated_human', 'escalated_reportable', 'fact_check_queued_human', 'whataboutism_queued_human'], true)) return;
+        $this->excerptPrefetches++;
+        try {
+            $this->postExcerpt->forPost($page, (string) ($webhookComment['post_id'] ?? ''));
+        } catch (\Throwable) {
+            // la moderazione è già conclusa
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $page
+     * @param array<string,mixed> $webhookComment
+     * @return array<string,mixed>
+     */
+    private function processWebhookCommentCore(array $webhookComment, array $page): array
     {
         $verb = $webhookComment['verb'] ?? 'add';
 

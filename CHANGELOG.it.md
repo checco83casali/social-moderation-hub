@@ -8,6 +8,19 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.5.0] — 2026-12-16
+
+**Dopo l'aggiornamento:** migrazione 023 (parte col deploy).
+
+### Aggiunto
+- **Inizio del post nella coda di revisione** — ogni commento in attesa di un umano (coda, segnalazioni per supervisor e admin, nascosti e poi modificati, ricorsi) mostra ora le prime parole del post su cui è stato scritto, così il moderatore capisce il contesto senza aprire Facebook. Gratuito per ogni licenza; indipendente dal riassunto AI del post (Pro). Il testo del post si legge da Facebook una sola volta per post (una chiamata Graph, 400 caratteri conservati, senza HTML né token) e si salva nella nuova tabella `post_excerpts` (migrazione 023). I commenti già in coda si riempiono in modo pigro: al massimo 5 post mancanti per caricamento e 4 secondi in tutto (il resto al caricamento dopo); su un commento nuovo si legge al massimo un post per richiesta del webhook, con timeout di 2 secondi. Richieste simultanee non leggono mai due volte lo stesso post. Mai bloccante: se Facebook non risponde la moderazione prosegue come prima. Nessuna chiamata in dev mode.
+- Nuova impostazione **Inizio del post nella coda di revisione (parole)** in Impostazioni → Moderazione (predefinito 25, 0–100; 0 = non mostrare e nessuna chiamata a Facebook per questo scopo).
+
+### Modificato
+- La conservazione dei dati elimina anche gli inizi di post salvati (finestra generale) quando nessun commento di quel post è ancora in attesa di revisione.
+
+---
+
 ## [2.4.0] — 2026-12-16
 
 **Dopo l'aggiornamento:** migrazioni 021 e 022 (partono col deploy).

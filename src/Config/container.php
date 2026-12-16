@@ -106,7 +106,9 @@ return function (ContainerBuilder $builder) {
         },
 
         BanService::class => DI\autowire(BanService::class),
-        ModerationService::class => DI\autowire(ModerationService::class),
+        // Il parametro opzionale postExcerpt non viene autowired da solo (ha un default): si indica a mano.
+        ModerationService::class => DI\autowire(ModerationService::class)
+            ->constructorParameter('postExcerpt', DI\get(\ModerationHub\Services\PostExcerptService::class)),
         LicenseService::class => DI\autowire(LicenseService::class),
 
         OAuthService::class => function () {

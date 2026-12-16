@@ -1003,3 +1003,13 @@ p.ai-feature-locked.is-on { display: block; }
 .er-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 .er-actions .btn { padding: 5px 12px; font-size: 12px; }
 .er-diff [hidden], .er-panel[hidden], .er-actions [hidden], .er-why[hidden] { display: none !important; }
+
+/* Inizio del post accanto ai commenti in revisione (testo di Facebook, una o due righe) */
+.post-line { font-size: 11.5px; line-height: 1.45; color: var(--muted); margin: 3px 0 2px; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.post-line[hidden] { display: none; }
+.post-line-label { font-weight: 600; }
+.post-line-text { font-style: italic; }
+.set-excerpt-group { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+.set-number-narrow { width: 120px; text-align: center; }
+.set-hint { font-size: 11px; color: var(--muted); margin-top: 5px; }

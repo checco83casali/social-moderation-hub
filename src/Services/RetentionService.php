@@ -105,6 +105,8 @@ class RetentionService
             'audit_log'       => $violationCutoff !== null ? $this->purgeAuditLog($violationCutoff) : 0,
             // Riassunti dei post (contesto per l'AI): eliminati con la finestra generale.
             'post_contexts'   => $cutoff !== null ? $this->purgePostContexts($cutoff) : 0,
+            // Inizio dei post mostrato in coda: eliminato con la finestra generale, se nessun commento del post è ancora in revisione.
+            'post_excerpts'   => $cutoff !== null ? $this->purgePostExcerpts($cutoff) : 0,
             // Note di addestramento AI e relative sessioni: eliminate con la finestra generale.
             'ai_training'     => $cutoff !== null ? $this->purgeAiTraining($cutoff) : 0,
             // Menzioni su post di altre pagine: eliminate con la finestra generale.
@@ -481,6 +483,21 @@ class RetentionService
     {
         try {
             return (int) DB::table('post_contexts')->where('updated_at', '<', $cutoff)->delete();
+        } catch (\Throwable) {
+            return 0;   // tabella non ancora migrata
+        }
+    }
+
+    /** Elimina gli estratti dei post non aggiornati entro la finestra e senza commenti ancora in revisione. */
+    private function purgePostExcerpts(string $cutoff): int
+    {
+        try {
+            return (int) DB::table('post_excerpts')
+                ->where('updated_at', '<', $cutoff)
+                ->whereNotIn('platform_post_id', DB::table('comments')
+                    ->whereIn('status', ['escalated_human', 'escalated_reportable', 'appeal_pending'])
+                    ->select('platform_post_id'))
+                ->delete();
         } catch (\Throwable) {
             return 0;   // tabella non ancora migrata
         }

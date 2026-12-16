@@ -432,13 +432,15 @@ class MetaGraphService
     /**
      * Contenuto di un post della pagina (testo, link condiviso, immagine) per il
      * contesto dei commenti. Never throws — null on any failure.
+     * $timeout (secondi) accorcia l'attesa massima per le chiamate best effort.
      *
      * @return array<string,mixed>|null
      */
-    public function getPost(string $postId, string $pageToken): ?array
+    public function getPost(string $postId, string $pageToken, ?float $timeout = null): ?array
     {
         try {
             $response = $this->http->get($postId, [
+                ...($timeout !== null ? ['timeout' => $timeout, 'connect_timeout' => min($timeout, 3.0)] : []),
                 'query' => [
                     'access_token' => $pageToken,
                     'fields'       => 'id,message,story,created_time,updated_time,permalink_url,full_picture,'
