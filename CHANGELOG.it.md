@@ -8,6 +8,11 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.6.1] — 2026-12-17
+
+### Modificato
+- L'interruttore "Filtri prima dell'AI" ora copre anche i commenti vuoti: un testo vuoto o fatto solo di spazi e caratteri invisibili (ad esempio una foto o uno sticker senza testo) viene approvato senza chiamare l'AI. Nel registro compare la nota «Commento senza testo» con modello `rule:empty`. Nessuna migrazione.
+
 ## [2.6.0] — 2026-12-17
 
 **Dopo l'aggiornamento:** nessuna migrazione.

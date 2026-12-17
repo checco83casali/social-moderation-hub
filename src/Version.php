@@ -10,5 +10,5 @@ namespace ModerationHub;
  */
 final class Version
 {
-    public const CURRENT = '2.6.0';
+    public const CURRENT = '2.6.1';
 }

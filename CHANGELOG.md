@@ -8,6 +8,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.6.1] — 2026-12-17
+
+### Changed
+- The "Filters before the AI" switch now also covers empty comments: text that is empty or made only of spaces and invisible characters (e.g. a photo or sticker with no text) is approved without calling the AI. The log row carries the note "Commento senza testo" with model `rule:empty`. No migrations.
+
 ## [2.6.0] — 2026-12-17
 
 **After updating:** no migrations.

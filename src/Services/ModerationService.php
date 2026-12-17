@@ -48,6 +48,16 @@ class ModerationService
     }
 
     /**
+     * True se il testo è vuoto o fatto solo di spazi e caratteri invisibili
+     * (spazi, a capo, NBSP, zero-width, BOM): nessun contenuto da valutare.
+     */
+    public static function isBlankText(string $text): bool
+    {
+        $t = preg_replace('/[\s\p{Z}\p{Cc}\p{Cf}]+/u', '', $text);
+        return $t === '' || ($t === null && trim($text) === '');
+    }
+
+    /**
      * True se il testo è fatto soltanto di emoji innocue (con eventuali spazi e punteggiatura):
      * niente lettere né cifre e nessuna emoji dell'elenco FLAGGED_EMOJI. Non serve l'AI.
      */
@@ -508,8 +518,11 @@ class ModerationService
             );
         }
 
-        // 5c. Solo emoji innocue: si approva senza chiamare l'AI (nessun costo, nessuna coda).
-        if ($this->emojiFilterEnabled() && self::isHarmlessEmojiOnly((string) ($webhookComment['message'] ?? ''))) {
+        // 5c. Testo vuoto (o solo spazi) e solo emoji innocue: si approva senza chiamare l'AI
+        //     (nessun costo, nessuna coda). Stesso interruttore "Filtri prima dell'AI".
+        $rawMessage = (string) ($webhookComment['message'] ?? '');
+        $blank      = $this->emojiFilterEnabled() && self::isBlankText($rawMessage);
+        if ($this->emojiFilterEnabled() && ($blank || self::isHarmlessEmojiOnly($rawMessage))) {
             $now = date('Y-m-d H:i:s');
             DB::table('comments')->where('id', $commentId)->update(['status' => 'approved', 'processed_at' => $now]);
             DB::table('moderation_log')->insert([
@@ -517,12 +530,13 @@ class ModerationService
                 'stage'        => 'system',
                 'policy_id'    => DB::table('policies')->where('is_active', 1)->value('id') ?? 1,
                 'ai_decision'  => 'allow',
-                'ai_model'     => 'rule:emoji-only',
-                'human_note'   => 'Solo emoji: approvato senza valutazione AI',
+                'ai_model'     => $blank ? 'rule:empty' : 'rule:emoji-only',
+                'human_note'   => $blank ? 'Commento senza testo: approvato senza valutazione AI'
+                                         : 'Solo emoji: approvato senza valutazione AI',
                 'final_action' => 'approved',
                 'created_at'   => $now,
             ]);
-            return ['action' => 'emoji_only_approved', 'comment_id' => $commentId];
+            return ['action' => $blank ? 'empty_approved' : 'emoji_only_approved', 'comment_id' => $commentId];
         }
 
         // 6. Load active policy
