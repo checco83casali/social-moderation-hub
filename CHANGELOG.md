@@ -8,6 +8,18 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.6.0] — 2026-12-17
+
+**After updating:** no migrations.
+
+### Added
+- **Emoji-only filter** — a new comment made only of emoji (and spaces or punctuation), such as ❤️ or 👏👏, is approved at once without calling the AI and without going to the queue. A row is left in the log (stage `system`, model `rule:emoji-only`, note "Solo emoji"). Comments with even one word, one digit or an emoji from the built-in list of possibly offensive ones (🖕 💩 🐷 🤡 🔫 🔪 💀 and similar) still go to the AI. Edited comments and manual re-evaluations are not affected. New switch **Approve emoji-only comments without the AI** in Settings → Moderation → "Filters before the AI" (free, on by default), which also shows the list of emoji that always go to the AI.
+
+### Changed
+- **Hidden-then-edited comments are now in the review queue list**, together with the others and sorted by date, with an "✏️ modificato" badge and the AI opinion if already available; clicking opens the before/after text with "Accept the new text" and "Leave hidden" in the review panel. The separate panel above the queue is gone from the queue (the Reports screen keeps its own). The "In queue" counter is unchanged.
+
+---
+
 ## [2.5.0] — 2026-12-16
 
 **After updating:** migration 023 (it runs with the deploy).

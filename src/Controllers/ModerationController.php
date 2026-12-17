@@ -2116,6 +2116,8 @@ class ModerationController
             'fact_check_enabled'           => '1',
             'whataboutism_enabled'         => '1',
             'editorial_review_enabled'     => '1',
+            // Filtri prima dell'AI: commenti di sole emoji innocue approvati senza AI (acceso di default)
+            'emoji_filter_enabled'         => '1',
             // Contesto del post per l'AI (PRO post_context — attivo di default)
             'post_context_enabled'         => '1',
             // Inizio del post accanto ai commenti in coda (parole, 0 = non mostrare)
@@ -2162,6 +2164,8 @@ class ModerationController
         $merged['violation_retention_days'] = (int)($merged['violation_retention_days'] ?? 0);
         $merged['reportable_retention_days'] = (int)($merged['reportable_retention_days'] ?? RetentionService::DEFAULT_REPORTABLE_DAYS);
         $merged['post_context_enabled']     = (bool)(int)($merged['post_context_enabled'] ?? 1);
+        $merged['emoji_filter_enabled']     = (bool)(int)($merged['emoji_filter_enabled'] ?? 1);
+        $merged['emoji_filter_blacklist']   = \ModerationHub\Services\ModerationService::flaggedEmoji();
         $merged['queue_post_excerpt_words'] = PostExcerptService::normalizeWords($merged['queue_post_excerpt_words'] ?? null);
         $merged['edit_recheck_enabled']     = (bool)(int)($merged['edit_recheck_enabled'] ?? 1);
         $merged['edit_recheck_delay_min']   = max(1, min(60, (int)($merged['edit_recheck_delay_min'] ?? 5)));
@@ -2238,6 +2242,8 @@ class ModerationController
             'fact_check_enabled'           => fn($v) => $v ? '1' : '0',
             'whataboutism_enabled'         => fn($v) => $v ? '1' : '0',
             'editorial_review_enabled'     => fn($v) => $v ? '1' : '0',
+            // Filtri prima dell'AI
+            'emoji_filter_enabled'         => fn($v) => $v ? '1' : '0',
             'ai_prompt_cache_ttl'          => fn($v) => in_array($v, \ModerationHub\Services\ClaudeService::CACHE_TTLS, true) ? $v : '5m',
             'removal_reply_template'       => fn($v) => mb_substr(trim((string) $v), 0, 512),
             // Ban escalation

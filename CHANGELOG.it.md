@@ -8,6 +8,18 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.6.0] — 2026-12-17
+
+**Dopo l'aggiornamento:** nessuna migrazione.
+
+### Aggiunto
+- **Filtro emoji** — un commento nuovo fatto solo di emoji (con eventuali spazi o punteggiatura), come ❤️ o 👏👏, viene approvato subito senza chiamare l'AI e senza passare dalla coda. Nel registro resta una riga (stadio `system`, modello `rule:emoji-only`, nota «Solo emoji»). I commenti con anche una sola parola, una cifra o un'emoji dell'elenco integrato di quelle possibilmente offensive (🖕 💩 🐷 🤡 🔫 🔪 💀 e simili) vanno comunque all'AI. I commenti modificati e le rivalutazioni manuali non sono toccati. Nuovo interruttore **Approva senza AI i commenti fatti solo di emoji** in Impostazioni → Moderazione → «Filtri prima dell'AI» (gratuito, acceso di default), che mostra anche l'elenco delle emoji che vanno sempre all'AI.
+
+### Modificato
+- **I commenti nascosti e poi modificati stanno ora nella lista della coda di revisione**, insieme agli altri e in ordine di data, con il badge «✏️ modificato» e il parere dell'AI se già arrivato; il clic apre il testo prima e dopo con «Accetta il testo nuovo» e «Lascia nascosto» nel pannello di revisione. Il pannello separato sopra la coda non c'è più (le Segnalazioni mantengono il loro). Il contatore «In coda» non cambia.
+
+---
+
 ## [2.5.0] — 2026-12-16
 
 **Dopo l'aggiornamento:** migrazione 023 (parte col deploy).

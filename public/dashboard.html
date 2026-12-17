@@ -159,10 +159,6 @@
         <div class="stat-card"><div class="stat-label">Approvati (30gg)</div><div class="stat-value success" id="s-approved">—</div><div class="stat-sub">passati automaticamente</div></div>
         <div class="stat-card"><div class="stat-label">Utenti bannati</div><div class="stat-value accent" id="s-bans">—</div><div class="stat-sub">ban attivi</div></div>
       </div>
-      <div class="panel er-panel" id="er-panel-queue" hidden>
-        <div class="panel-head"><div class="panel-title">✏️ Nascosti e poi modificati (<span data-f="count">0</span>)</div></div>
-        <div data-f="list"></div>
-      </div>
       <div class="panels">
         <div class="panel">
           <div class="panel-head"><div class="panel-title">Commenti in attesa</div><button class="panel-action" onclick="loadQueue()">↺ Aggiorna</button></div>
@@ -381,6 +377,25 @@
                 <input class="form-input set-number-narrow" type="number" id="set-queue-post-excerpt-words" min="0" max="100" step="1">
                 <div class="set-hint">Mostra le prime parole del post su cui è stato scritto ogni commento in attesa, così capisci subito il contesto. 0 = non mostrare (e non leggere i post da Facebook). Predefinito 25.</div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filtri prima dell'AI -->
+        <div class="set-filters-wrap">
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title">Filtri prima dell'AI</div></div>
+            <div class="policy-form">
+              <label class="whd-switch ok">
+                <input type="checkbox" id="set-emoji-filter-enabled">
+                <span class="whd-track" aria-hidden="true"></span>
+                <span>Approva senza AI i commenti fatti solo di emoji</span>
+              </label>
+              <p class="whd-help">
+                Un commento con sole emoji (ad esempio ❤️ o 👏) non ha nulla da valutare: viene approvato subito, senza chiamare l'AI e senza finire in coda. Resta una riga nel registro con la nota «Solo emoji». Se nel commento c'è anche una sola parola, una cifra o una delle emoji qui sotto, il commento passa dall'AI come sempre. Spento, tutti i commenti vanno all'AI.
+              </p>
+              <div class="form-label">Emoji che vanno sempre all'AI</div>
+              <div class="emoji-blacklist" id="emoji-filter-blacklist" aria-label="Emoji che vanno sempre all'AI"></div>
             </div>
           </div>
         </div>

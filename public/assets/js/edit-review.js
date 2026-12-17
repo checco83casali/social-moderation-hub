@@ -1,5 +1,7 @@
 // Commenti nascosti poi modificati dall'autore: restano nascosti finché un moderatore decide.
 // Il markup sta nei <template id="er-tpl-*"> di dashboard.html.
+// Nella coda di revisione stanno nella stessa lista degli altri, con il badge "modificato"
+// (loadQueue li unisce); nelle Segnalazioni hanno ancora un pannello a parte.
 
 const ER_VERDICT = { allow: 'accettabile', hide: 'da nascondere', remove: 'da nascondere', reportable: 'possibile reato', uncertain: 'incerto' };
 
@@ -78,6 +80,25 @@ async function loadModified(area) {
   }
 }
 
+// Commenti modificati per la coda di revisione, da unire alla lista. Mai bloccante: se la
+// chiamata fallisce la coda mostra solo i commenti normali.
+async function fetchQueueModified() {
+  try {
+    const d = await api('/queue/modified?area=queue');
+    return (d.items || []).map(c => Object.assign(c, { is_modified: true }));
+  } catch (_) {
+    return [];
+  }
+}
+
+// Dettaglio di un commento modificato (pannello "Revisione" accanto alla lista).
+function showModifiedDetail(c) {
+  document.getElementById('detail-empty').style.display = 'none';
+  const box = document.getElementById('detail-content');
+  box.style.display = 'block';
+  box.replaceChildren(erCard(c));
+}
+
 async function decideModified(c, decision) {
   const accept = decision === 'accept';
   const ok = await confirmDialog({
@@ -96,6 +117,9 @@ async function decideModified(c, decision) {
   } catch (e) {
     toast('Errore: ' + e.message, 'err');
   }
-  loadModified('queue');
+  currentComment = null;
+  document.getElementById('detail-content').style.display = 'none';
+  document.getElementById('detail-empty').style.display   = 'flex';
+  loadQueue();
   if (document.getElementById('screen-reportable').classList.contains('active')) loadModified('reportable');
 }

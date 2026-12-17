@@ -31,6 +31,12 @@ async function loadSettings() {
     const pxEl = document.getElementById('set-queue-post-excerpt-words');
     if (pxEl) pxEl.value = parseInt(d.queue_post_excerpt_words ?? 25, 10);
 
+    // Filtri prima dell'AI
+    const emojiOn = document.getElementById('set-emoji-filter-enabled');
+    if (emojiOn) emojiOn.checked = d.emoji_filter_enabled !== false;
+    const emojiList = document.getElementById('emoji-filter-blacklist');
+    if (emojiList) emojiList.textContent = (d.emoji_filter_blacklist || []).join(' ');
+
     // Ban escalation
     const bl1 = document.getElementById('set-ban-l1-hours'); if (bl1) bl1.value = parseInt(d.ban_level_1_hours ?? 1, 10);
     const bl2 = document.getElementById('set-ban-l2-days');  if (bl2) bl2.value = parseInt(d.ban_level_2_days  ?? 7, 10);
@@ -493,6 +499,7 @@ async function saveSettings() {
       dev_mode:                      devMode,
       reason_max_words:              reasonMaxWords,
       ...(Number.isInteger(excerptWords) ? { queue_post_excerpt_words: excerptWords } : {}),
+      emoji_filter_enabled:          document.getElementById('set-emoji-filter-enabled')?.checked ?? true,
       removal_reply_enabled:         replyEnabled,
       public_cost_enabled:           document.getElementById('set-public-cost-enabled')?.checked ?? false,
       ai_model_fast:                 document.getElementById('set-model-fast')?.value.trim() ?? '',

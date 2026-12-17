@@ -16,6 +16,62 @@ class ModerationService
     /** Stati in cui un commento è nascosto al pubblico: una modifica richiede revisione umana. */
     private const HIDDEN_EDIT_STATUSES = ['hidden', 'hidden_reportable', 'escalated_reportable', 'reported_legal', 'appeal_pending'];
 
+    /**
+     * Emoji che possono essere un insulto, una minaccia o un'allusione offensiva: un commento che le
+     * contiene va sempre all'AI, anche se è fatto di sole emoji.
+     */
+    private const FLAGGED_EMOJI = [
+        "\u{1F595}", "\u{1F4A9}", "\u{1F437}", "\u{1F416}", "\u{1F43D}", "\u{1F921}", "\u{1F52B}", "\u{1F52A}",
+        "\u{1F5E1}", "\u{1F4A3}", "\u{1F9E8}", "\u{1FA93}", "\u{2620}", "\u{1F480}", "\u{1F346}", "\u{1F351}",
+        "\u{1F4A6}", "\u{1F92E}", "\u{1F400}", "\u{1F40D}", "\u{1F98D}", "\u{1F412}", "\u{1F435}", "\u{1F648}",
+        "\u{1F649}", "\u{1F64A}", "\u{262D}", "\u{2721}",
+    ];
+
+    /**
+     * Emoji dell'elenco "sempre all'AI" (per mostrarlo nelle Impostazioni).
+     *
+     * @return list<string>
+     */
+    public static function flaggedEmoji(): array
+    {
+        return self::FLAGGED_EMOJI;
+    }
+
+    /** Filtro emoji acceso nelle Impostazioni (predefinito: sì). */
+    private function emojiFilterEnabled(): bool
+    {
+        try {
+            return DB::table('app_settings')->where('key', 'emoji_filter_enabled')->value('value') !== '0';
+        } catch (\Throwable) {
+            return true;
+        }
+    }
+
+    /**
+     * True se il testo è fatto soltanto di emoji innocue (con eventuali spazi e punteggiatura):
+     * niente lettere né cifre e nessuna emoji dell'elenco FLAGGED_EMOJI. Non serve l'AI.
+     */
+    public static function isHarmlessEmojiOnly(string $text): bool
+    {
+        // Spazi, selettori di variante, giuntori e tonalità della pelle non contano.
+        $t = preg_replace('/[\s\x{200B}-\x{200D}\x{2060}\x{FE0E}\x{FE0F}\x{1F3FB}-\x{1F3FF}]+/u', '', $text);
+        if (!is_string($t) || $t === '') {
+            return false;
+        }
+        $emoji = '\x{1F000}-\x{1FAFF}\x{2190}-\x{21FF}\x{2300}-\x{23FF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}'
+               . '\x{00A9}\x{00AE}\x{203C}\x{2049}\x{2122}\x{2139}\x{20E3}\x{3030}\x{303D}\x{3297}\x{3299}';
+        // Solo emoji e punteggiatura, con almeno un'emoji
+        if (preg_match('/^[' . $emoji . '\p{P}]+$/u', $t) !== 1 || preg_match('/[' . $emoji . ']/u', $t) !== 1) {
+            return false;
+        }
+        foreach (self::FLAGGED_EMOJI as $flagged) {
+            if (str_contains($t, $flagged)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Letture dell'estratto del post già tentate da questa istanza (= richiesta HTTP del webhook). */
     private int $excerptPrefetches = 0;
 
@@ -450,6 +506,23 @@ class ModerationService
                 $commentId, $socialUser, $page, $result, $logId,
                 decidedBy: 'ai', reportable: $reportable,
             );
+        }
+
+        // 5c. Solo emoji innocue: si approva senza chiamare l'AI (nessun costo, nessuna coda).
+        if ($this->emojiFilterEnabled() && self::isHarmlessEmojiOnly((string) ($webhookComment['message'] ?? ''))) {
+            $now = date('Y-m-d H:i:s');
+            DB::table('comments')->where('id', $commentId)->update(['status' => 'approved', 'processed_at' => $now]);
+            DB::table('moderation_log')->insert([
+                'comment_id'   => $commentId,
+                'stage'        => 'system',
+                'policy_id'    => DB::table('policies')->where('is_active', 1)->value('id') ?? 1,
+                'ai_decision'  => 'allow',
+                'ai_model'     => 'rule:emoji-only',
+                'human_note'   => 'Solo emoji: approvato senza valutazione AI',
+                'final_action' => 'approved',
+                'created_at'   => $now,
+            ]);
+            return ['action' => 'emoji_only_approved', 'comment_id' => $commentId];
         }
 
         // 6. Load active policy

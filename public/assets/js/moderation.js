@@ -325,20 +325,33 @@ function openQueueMenu(ev, id) {
   openRowMenu(ev.currentTarget, items);
 }
 
-async function loadQueue() {
-  loadModified('queue');
-  const list = document.getElementById('queue-list');
-  try {
-    const d = await api('/queue?limit=50');
-    if (!d.items || d.items.length === 0) {
-      list.innerHTML = '<div class="empty">Nessun commento in attesa ✓</div>';
-      if (currentComment) {
-        toast('Il commento che stavi revisionando è già stato gestito da un altro operatore.', 'warn');
-      }
-      return;
-    }
-    d.items.forEach(item => { queueMap[item.id] = item; });
-    list.innerHTML = d.items.map(item => `
+// Riga di un commento nascosto e poi modificato: sta nella stessa lista, con il badge "modificato".
+// Il verdetto dell'AI sul testo nuovo (se già arrivato) è solo un parere.
+function queueModifiedRow(item) {
+  let advice = null;
+  try { advice = JSON.parse(item.modified_ai || 'null'); } catch (_) {}
+  const adviceChip = advice ? aiVerdictChip({ ai_decision: advice.decision, ai_confidence: advice.confidence }, 'Parere AI') : '';
+  return `
+      <div class="q-item${currentComment && currentComment.id === item.id ? ' selected' : ''}" data-id="${item.id}" onclick="selectComment(${item.id})">
+        <div class="q-avatar">U</div>
+        <div class="q-body">
+          <div class="q-header">
+            <span class="q-name">Utente #${item.social_user_id}</span>${devChip(item)}
+            <span class="chip chip-warn" title="Nascosto e poi modificato dall'autore: serve una decisione sul testo nuovo">✏️ modificato</span>
+            ${queueUserChips(item)}
+            <span class="q-time">${relTime(item.modified_at)}</span>
+          </div>
+          <div class="q-text">${esc(item.content)}</div>
+          ${postLine(item)}
+          <div class="q-footer">
+            <div class="q-ai">${adviceChip}</div>
+          </div>
+        </div>
+      </div>`;
+}
+
+function queueRow(item) {
+  return `
       <div class="q-item${currentComment && currentComment.id === item.id ? ' selected' : ''}" data-id="${item.id}" onclick="selectComment(${item.id})">
         <div class="q-avatar">U</div>
         <div class="q-body">
@@ -356,11 +369,33 @@ async function loadQueue() {
             <div class="q-ai">${queueAiChips(item)}</div>
           </div>
         </div>
-      </div>`).join('');
+      </div>`;
+}
+
+// Un'unica lista, dal più recente: i commenti modificati si collocano per data di modifica.
+function queueSortKey(item) {
+  return item.is_modified ? (item.modified_at || '') : (item.received_at || '');
+}
+
+async function loadQueue() {
+  const list = document.getElementById('queue-list');
+  try {
+    const [d, modified] = await Promise.all([api('/queue?limit=50'), fetchQueueModified()]);
+    const items = [...(d.items || []), ...modified]
+      .sort((a, b) => queueSortKey(b).localeCompare(queueSortKey(a)));
+    if (items.length === 0) {
+      list.innerHTML = '<div class="empty">Nessun commento in attesa ✓</div>';
+      if (currentComment) {
+        toast('Il commento che stavi revisionando è già stato gestito da un altro operatore.', 'warn');
+      }
+      return;
+    }
+    items.forEach(item => { queueMap[item.id] = item; });
+    list.innerHTML = items.map(item => item.is_modified ? queueModifiedRow(item) : queueRow(item)).join('');
 
     // Se stai revisionando un commento che nel frattempo è uscito dalla coda
     // (gestito da un altro operatore), avvisa invece di lasciarti decidere a vuoto.
-    if (currentComment && !d.items.some(item => item.id === currentComment.id)) {
+    if (currentComment && !items.some(item => item.id === currentComment.id)) {
       toast('Il commento che stavi revisionando è già stato gestito da un altro operatore.', 'warn');
     }
   } catch (e) {
@@ -596,7 +631,8 @@ function selectComment(id) {
   document.querySelectorAll('.q-item').forEach(el => {
     el.classList.toggle('selected', parseInt(el.dataset.id) === id);
   });
-  renderDetail(currentComment);
+  if (currentComment.is_modified) showModifiedDetail(currentComment);
+  else renderDetail(currentComment);
 }
 
 function renderDetail(c) {

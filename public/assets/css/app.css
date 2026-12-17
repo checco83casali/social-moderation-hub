@@ -1012,4 +1012,6 @@ p.ai-feature-locked.is-on { display: block; }
 .post-line-text { font-style: italic; }
 .set-excerpt-group { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
 .set-number-narrow { width: 120px; text-align: center; }
+.set-filters-wrap { max-width: 900px; margin-top: 20px; }
+.emoji-blacklist { font-size: 22px; line-height: 1.6; letter-spacing: .12em; overflow-wrap: anywhere; }
 .set-hint { font-size: 11px; color: var(--muted); margin-top: 5px; }
