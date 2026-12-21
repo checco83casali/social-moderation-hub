@@ -8,6 +8,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.6.2] — 2026-12-21
+
+### Fixed
+- Review queue: when the thread context is opened from a comment that already shows "Post context", the "Estratto del post" block is no longer repeated. No migrations.
+
 ## [2.6.1] — 2026-12-17
 
 ### Changed

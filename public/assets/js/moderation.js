@@ -612,7 +612,7 @@ async function toggleCommentContext(id, btn) {
     const d = await api(`/comments/${id}/context`);
     const cur = (queueMap[id] || hiddenMap[id] || approvedMap[id] || bannedMap[id] || currentComment || {});
     box.innerHTML = `
-      ${d.summary ? `<div class="ctx-label">Estratto del post</div><div class="ctx-summary">${esc(d.summary)}</div>` : ''}
+      ${d.summary && !(btn && cur.post_context) ? `<div class="ctx-label">Estratto del post</div><div class="ctx-summary">${esc(d.summary)}</div>` : ''}
       ${d.parent ? ctxGroup('In risposta a', [d.parent]) : ''}
       ${ctxGroup('Commenti precedenti', d.before)}
       ${ctxItem({ state: ctxCurrentState(cur), text: cur.content, received_at: cur.received_at }, 'current')}

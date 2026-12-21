@@ -8,6 +8,11 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.6.2] — 2026-12-21
+
+### Corretto
+- Coda di revisione: aprendo il contesto della discussione da un commento che mostra già il "Contesto del post", il blocco "Estratto del post" non viene più ripetuto. Nessuna migrazione.
+
 ## [2.6.1] — 2026-12-17
 
 ### Modificato
