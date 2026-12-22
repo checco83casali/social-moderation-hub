@@ -8,6 +8,11 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.7.5] — 2026-12-22
+
+### Modificato
+- Statistiche, grafico dell'andamento giornaliero: aspetto molto più leggero. Linee curve (spline monotona, mai sotto lo zero), tratti e punti più sottili, griglia appena visibile, legenda e pulsanti senza bordi. Il grafico viene ora disegnato alla larghezza reale del pannello e ridisegnato quando la finestra cambia dimensione, così linee e testi restano sottili e piccoli anche a tutto schermo (prima si ingrandivano con la tela). Le date sull'asse seguono lo spazio disponibile. Nessuna migrazione.
+
 ## [2.7.4] — 2026-12-22
 
 ### Aggiunto

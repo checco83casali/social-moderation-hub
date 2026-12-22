@@ -8,6 +8,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.7.5] — 2026-12-22
+
+### Changed
+- Statistics, daily trend chart: much lighter look. Smooth curves (monotone spline, never below zero), thinner lines and dots, barely visible grid, legend and buttons without borders. The chart is now drawn at the real width of its panel and redrawn when the window is resized, so lines and text stay thin and small also in full screen (before they grew with the canvas). Date labels follow the available space. No migrations.
+
 ## [2.7.4] — 2026-12-22
 
 ### Added

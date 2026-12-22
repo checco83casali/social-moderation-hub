@@ -211,6 +211,33 @@ function renderBarChart(elId, data, colors, labels, sortDesc = false, normaliseT
   el.innerHTML = `<div class="chart-bar-wrap">${rows}</div>`;
 }
 
+// Curva liscia che passa per tutti i punti senza mai uscire dall'intervallo dei dati (niente valori
+// sotto lo zero tra due giorni a zero): spline cubica monotona (Fritsch–Carlson).
+function smoothLinePath(pts) {
+  const n = pts.length;
+  if (n < 2) return n ? `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}` : '';
+  const dx = [], sl = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = pts[i + 1][0] - pts[i][0];
+    sl[i] = (pts[i + 1][1] - pts[i][1]) / (dx[i] || 1);
+  }
+  const m = [sl[0]];
+  for (let i = 1; i < n - 1; i++) m[i] = sl[i - 1] * sl[i] <= 0 ? 0 : (sl[i - 1] + sl[i]) / 2;
+  m[n - 1] = sl[n - 2];
+  for (let i = 0; i < n - 1; i++) {
+    if (sl[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / sl[i], b = m[i + 1] / sl[i], h = Math.hypot(a, b);
+    if (h > 3) { m[i] = 3 * a / h * sl[i]; m[i + 1] = 3 * b / h * sl[i]; }
+  }
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const c1x = pts[i][0] + dx[i] / 3, c1y = pts[i][1] + m[i] * dx[i] / 3;
+    const c2x = pts[i + 1][0] - dx[i] / 3, c2y = pts[i + 1][1] - m[i + 1] * dx[i] / 3;
+    d += ` C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${pts[i + 1][0].toFixed(1)} ${pts[i + 1][1].toFixed(1)}`;
+  }
+  return d;
+}
+
 // ── Grafico a linee: andamento giornaliero ───────────────────────
 // model = { days:[{date:'YYYY-MM-DD', <chiave>:n, …}], series:[{key,label,color}], base:'received' }
 // Una scala sola (numeri oppure % dei commenti ricevuti), legenda che accende/spegne le linee,
@@ -227,7 +254,26 @@ function renderLineChart(elId, model) {
     return;
   }
   const st = root._lc || (root._lc = { mode: 'count', off: new Set(), table: false });
-  const W = 760, H = 280, L = 38, R = 18, T = 14, B = 26, PW = W - L - R, PH = H - T - B;
+  // Si disegna alla larghezza reale del contenitore (1 unità = 1 pixel): tratti, punti e testi restano
+  // sottili e piccoli anche a tutto schermo, invece di ingrandirsi con la tela.
+  const cs = getComputedStyle(root);
+  const avail = root.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
+  const W = Math.max(320, Math.round(avail > 0 ? avail : 760));
+  const H = Math.max(220, Math.min(400, Math.round(W * 0.28)));
+  const L = 38, R = 18, T = 14, B = 26, PW = W - L - R, PH = H - T - B;
+  root._lcModel = model; root._lcW = W;
+  if (!root._lcRO && typeof ResizeObserver !== 'undefined') {
+    let timer = null;
+    root._lcRO = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const c = getComputedStyle(root);
+        const w = root.clientWidth - parseFloat(c.paddingLeft || '0') - parseFloat(c.paddingRight || '0');
+        if (w > 0 && Math.abs(Math.round(w) - root._lcW) > 8 && root._lcModel) renderLineChart(elId, root._lcModel);
+      }, 120);
+    });
+    root._lcRO.observe(root);
+  }
   const n = days.length;
   const pct = st.mode === 'pct';
   const shown = model.series.filter(s => !(pct && s.key === model.base));
@@ -253,17 +299,19 @@ function renderLineChart(elId, model) {
     grid += `<line class="lc-grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`
           + `<text class="lc-tick" x="${L - 6}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${esc(fmt(v))}</text>`;
   }
+  // una data ogni ~70 px, su multipli comodi di giorni
+  const lblEvery = [1, 2, 5, 7, 10].find(k => (PW / n) * k >= 70) || 10;
   let xl = '';
   for (let i = 0; i < n; i++) {
-    if ((n - 1 - i) % (n <= 14 ? 2 : 5) === 0) xl += `<text class="lc-tick" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(dm(days[i]))}</text>`;
+    if ((n - 1 - i) % lblEvery === 0) xl += `<text class="lc-tick" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(dm(days[i]))}</text>`;
   }
   const lines = visible.map(s => {
-    const d = days.map((dd, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(val(dd, s.key)).toFixed(1)).join(' ');
+    const d = smoothLinePath(days.map((dd, i) => [x(i), y(val(dd, s.key))]));
     const last = n - 1;
     return `<path class="lc-line" d="${d}" style="stroke:${s.color}"/>`
          + `<circle class="lc-end" cx="${x(last).toFixed(1)}" cy="${y(val(days[last], s.key)).toFixed(1)}" r="4" style="fill:${s.color}"/>`;
   }).join('');
-  const hoverDots = visible.map(s => `<circle class="lc-dot" data-k="${esc(s.key)}" r="4" style="fill:${s.color}" visibility="hidden"/>`).join('');
+  const hoverDots = visible.map(s => `<circle class="lc-dot" data-k="${esc(s.key)}" r="3" style="fill:${s.color}" visibility="hidden"/>`).join('');
 
   const legend = shown.map(s => `<button type="button" class="lc-key" data-k="${esc(s.key)}" aria-pressed="${st.off.has(s.key) ? 'false' : 'true'}">`
     + `<span class="lc-sw" style="background:${s.color}"></span>${esc(s.label)}</button>`).join('');
