@@ -8,6 +8,15 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.7.3] — 2026-12-22
+
+### Fixed
+- Statistics of the human review: AI escalations ("uncertain") are no longer counted as human decisions. The "Per stage" chart now shows "Decisione umana" only for rows a person decided on, and "In attesa di un umano" for escalations still open. "Decisioni AI → Incerto" now counts the escalations too (before it showed 0, because they carry the `human` stage).
+- AI re-evaluations ("Rivalutazione richiesta da un admin") left the previous escalation row `pending_human` forever. When a person decides or a re-evaluation resolves the comment, the earlier open rows are now closed with the same outcome. Migration 025 closes the existing stale ones (only for comments already approved or hidden).
+
+### Added
+- Statistics: new "Revisione umana (30gg)" panel with the comments passed to a person, how many were approved or hidden by a human, and how many are waiting now.
+
 ## [2.7.2] — 2026-12-22
 
 ### Changed

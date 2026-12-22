@@ -1657,20 +1657,53 @@ class ModerationController
         // Se la feature manca, i campi sotto vengono omessi e la UI mostra
         // un overlay Pro sulla schermata Statistiche.
         if ($this->license->hasFeature('advanced_stats')) {
+            // Una riga di log con stage `human` è una ESCALATION (l'AI passa la mano), non una decisione
+            // umana. Qui «Umano» sono le sole righe su cui una persona ha deciso; «In attesa» le
+            // escalation ancora aperte; le escalation già sostituite da una rivalutazione non contano.
             $byStage = DB::table('moderation_log')
                 ->where('created_at', '>=', $since)
-                ->selectRaw('stage, COUNT(*) as count')
-                ->groupBy('stage')
-                ->pluck('count', 'stage')
+                ->selectRaw("CASE WHEN human_decision IS NOT NULL THEN 'human'
+                                  WHEN stage = 'human' AND final_action = 'pending_human' THEN 'pending'
+                                  WHEN stage = 'human' THEN NULL
+                                  ELSE stage END AS st, COUNT(*) as count")
+                ->groupBy('st')
+                ->pluck('count', 'st')
                 ->all();
+            unset($byStage['']);
 
             // Pad by_stage con tutti gli stage noti a 0 così Haiku/Sonnet/Umano/Sistema
             // appaiono sempre nel chart anche quando non hanno hit.
-            foreach (['haiku', 'sonnet', 'human', 'system'] as $st) {
+            foreach (['haiku', 'sonnet', 'human', 'system', 'pending'] as $st) {
                 if (!array_key_exists($st, $byStage)) {
                     $byStage[$st] = 0;
                 }
             }
+
+            // Revisione umana, per commento: quanti sono passati a una persona, e come hanno deciso
+            // (l'ultima decisione per commento, presa nel periodo). Gli «incerti» sfociano qui.
+            $escalated = (int) DB::table('moderation_log')
+                ->where('created_at', '>=', $since)
+                ->where(function ($q) {
+                    $q->where(fn($w) => $w->where('stage', 'human')->whereNotNull('ai_decision'))
+                      ->orWhere('final_action', 'pending_human')
+                      ->orWhere(fn($w) => $w->whereIn('human_decision', ['allow', 'hide'])
+                          ->where(fn($f) => $f->where('ai_fact_check_suggested', 1)->orWhere('ai_whataboutism_suggested', 1)));
+                })
+                ->distinct()->count('comment_id');
+            $humanByDecision = DB::table('moderation_log as l')
+                ->joinSub(
+                    DB::table('moderation_log')->whereNotNull('human_decision')->where('human_decided_at', '>=', $since)
+                        ->selectRaw('MAX(id) AS mid')->groupBy('comment_id'),
+                    'm', 'm.mid', '=', 'l.id'
+                )
+                ->selectRaw('l.human_decision AS d, COUNT(*) AS n')->groupBy('l.human_decision')
+                ->pluck('n', 'd')->all();
+            $humanReview = [
+                'escalated' => $escalated,
+                'allow'     => (int) (($humanByDecision['allow'] ?? 0) + ($humanByDecision['unhide'] ?? 0)),
+                'hide'      => (int) (($humanByDecision['hide'] ?? 0) + ($humanByDecision['keep_hidden'] ?? 0)),
+                'pending'   => (int) $data['queue_pending'],
+            ];
 
             $data += [
                 'total_comments_30d' => DB::table('comments')->where('received_at', '>=', $since)->count(),
@@ -1678,9 +1711,11 @@ class ModerationController
                 'hidden_30d'         => DB::table('comments')->whereIn('status', $hiddenStatuses)->where('processed_at', '>=', $since)->count(),
                 'approved_30d'       => DB::table('comments')->where('status', 'approved')->where('processed_at', '>=', $since)->count(),
                 'by_stage'           => array_map('intval', $byStage),
+                'human_review'       => $humanReview,
+                // Le escalation hanno stage `human` ma restano giudizi dell'AI («incerto»): vanno contate.
                 'by_ai_decision'     => array_map('intval', DB::table('moderation_log')
                     ->where('created_at', '>=', $since)
-                    ->whereIn('stage', ['haiku', 'sonnet'])
+                    ->where(fn($q) => $q->whereIn('stage', ['haiku', 'sonnet'])->orWhere('ai_decision', 'uncertain'))
                     ->selectRaw('ai_decision, COUNT(*) as count')
                     ->groupBy('ai_decision')
                     ->pluck('count', 'ai_decision')

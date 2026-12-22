@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-define('MH_VERSION', '2.7.2');
+define('MH_VERSION', '2.7.3');
 
 echo <<<BANNER
 
 ╔═══════════════════════════════════════════════╗
-║     Moderation Hub  v2.7.2  — Installer       ║
+║     Moderation Hub  v2.7.3  — Installer       ║
 ║     MIT License                               ║
 ╚═══════════════════════════════════════════════╝
 

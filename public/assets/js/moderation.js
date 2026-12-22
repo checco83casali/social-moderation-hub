@@ -172,11 +172,11 @@ async function loadStatsScreen() {
     document.getElementById('ss-bans').textContent     = d.active_bans        ?? '—';
     document.getElementById('ss-appeals').textContent  = d.appeals_pending    ?? '—';
 
-    const stageColors = { haiku:'#4f8ef7', sonnet:'#f7b244', human:'#f75252', system:'#9ca3af' };
+    const stageColors = { haiku:'#4f8ef7', sonnet:'#f7b244', human:'#f75252', system:'#9ca3af', pending:'#f7a244' };
     // keepZero=true: mostra tutti gli stage anche se il conteggio è 0,
     // così Sonnet/Sistema non spariscono quando non sono stati invocati.
     renderBarChart('stage-chart', d.by_stage || {}, stageColors,
-      { haiku:'Haiku', sonnet:'Sonnet', human:'Umano', system:'Sistema' }, true, false, true);
+      { haiku:'Haiku', sonnet:'Sonnet', human:'Decisione umana', system:'Sistema', pending:'In attesa di un umano' }, true, false, true);
 
     // Sonnet sub-calls (fact-check + whataboutism): chiamate API che non
     // appaiono in by_stage perché il log porta lo stage della moderazione.
@@ -200,6 +200,14 @@ async function loadStatsScreen() {
           </div>
         </div>`;
     }
+
+    // Revisione umana: quanti commenti sono passati a una persona e come ha deciso (gli «incerti» sfociano qui)
+    const hr = d.human_review || {};
+    renderBarChart('human-chart',
+      { escalated: hr.escalated || 0, allow: hr.allow || 0, hide: hr.hide || 0, pending: hr.pending || 0 },
+      { escalated:'#f7b244', allow:'#3ecf8e', hide:'#f75252', pending:'#9ca3af' },
+      { escalated:'Passati alla revisione', allow:'Approvati da umano', hide:'Nascosti da umano', pending:'In attesa ora' },
+      false, true, true);
 
     const decColors = { allow:'#3ecf8e', remove:'#f75252', uncertain:'#f7b244', hide:'#f7a244', reportable:'#e055a3' };
     renderBarChart('decision-chart', d.by_ai_decision || {}, decColors,

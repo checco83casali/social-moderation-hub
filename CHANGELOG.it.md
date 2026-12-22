@@ -8,6 +8,15 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.7.3] — 2026-12-22
+
+### Corretto
+- Statistiche della revisione umana: le escalation dell'AI («incerto») non sono più contate come decisioni umane. Il grafico «Per stadio» mostra «Decisione umana» solo per le righe su cui ha deciso una persona e «In attesa di un umano» per le escalation ancora aperte. «Decisioni AI → Incerto» conta ora anche le escalation (prima mostrava 0, perché hanno lo stage `human`).
+- Le rivalutazioni AI («Rivalutazione richiesta da un admin») lasciavano la riga di escalation precedente `pending_human` per sempre. Quando una persona decide o una rivalutazione risolve il commento, le righe aperte precedenti si chiudono con lo stesso esito. La migrazione 025 chiude quelle già rimaste (solo per commenti già approvati o nascosti).
+
+### Aggiunto
+- Statistiche: nuovo pannello «Revisione umana (30gg)» con i commenti passati a una persona, quanti sono stati approvati o nascosti da un umano e quanti sono in attesa ora.
+
 ## [2.7.2] — 2026-12-22
 
 ### Modificato

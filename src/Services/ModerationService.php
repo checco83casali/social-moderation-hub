@@ -285,6 +285,21 @@ class ModerationService
 
     private const AUTO_RESTORE_NOTE = 'Testo modificato accettato dalla rianalisi automatica';
 
+    /**
+     * Ogni rivalutazione aggiunge una riga di log: l'esito (decisione umana o rianalisi) finisce
+     * sull'ultima, e le righe di escalation precedenti restavano `pending_human` per sempre,
+     * falsando le statistiche della revisione umana. Qui si chiudono con lo stesso esito.
+     */
+    private function closeOpenEscalations(int $commentId, int $exceptLogId, string $finalAction): void
+    {
+        if (!in_array($finalAction, ['approved', 'hidden'], true)) return;
+        DB::table('moderation_log')
+            ->where('comment_id', $commentId)
+            ->where('id', '<>', $exceptLogId)
+            ->where('final_action', 'pending_human')
+            ->update(['final_action' => $finalAction]);
+    }
+
     /** La colonna `message_tags` esiste solo dopo la migrazione 024: senza, nessun tag viene salvato. */
     private function hasTagsColumn(): bool
     {
@@ -722,6 +737,8 @@ class ModerationService
                 default   => 'approved',
             },
         ]);
+
+        $this->closeOpenEscalations($commentId, (int) $log->id, in_array($decision, ['hide', 'keep_hidden'], true) ? 'hidden' : 'approved');
 
         // La protezione di una segnalazione la toglie solo un moderatore che dichiara il contenuto lecito.
         if (in_array($decision, ['allow', 'unhide'], true)) {
@@ -2330,6 +2347,8 @@ class ModerationService
             'final_action'              => $newReport ? 'hidden' : $action,
             'created_at'                => date('Y-m-d H:i:s'),
         ]);
+
+        $this->closeOpenEscalations((int) $comment->id, (int) $logId, $newReport ? 'hidden' : $action);
 
         // Applica l'esito, senza ripetere risposte automatiche già date
         if ($status === 'hidden') {
