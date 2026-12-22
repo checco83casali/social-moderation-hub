@@ -8,6 +8,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.7.4] — 2026-12-22
+
+### Added
+- Statistics: "Andamento giornaliero (30gg)" line chart with received comments, hidden, passed to human review, approved by a human and hidden by a human, one point per day. Units switch between numbers and % of received comments (to see the rates fall over time), the legend turns each line on or off, hovering (or the arrow keys) reads every line for a day, and a "Tabella" view lists all values. The axis starts at the first day with data. No migrations.
+
 ## [2.7.3] — 2026-12-22
 
 ### Fixed

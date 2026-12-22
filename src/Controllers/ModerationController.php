@@ -1712,6 +1712,7 @@ class ModerationController
                 'approved_30d'       => DB::table('comments')->where('status', 'approved')->where('processed_at', '>=', $since)->count(),
                 'by_stage'           => array_map('intval', $byStage),
                 'human_review'       => $humanReview,
+                'daily'              => $this->dailyTrend($hiddenStatuses),
                 // Le escalation hanno stage `human` ma restano giudizi dell'AI («incerto»): vanno contate.
                 'by_ai_decision'     => array_map('intval', DB::table('moderation_log')
                     ->where('created_at', '>=', $since)
@@ -1736,6 +1737,61 @@ class ModerationController
         }
 
         return $this->json($response, $data);
+    }
+
+    /**
+     * Andamento giornaliero degli ultimi 30 giorni (oggi compreso) per il grafico a linee:
+     * commenti ricevuti, nascosti (per giorno di arrivo, così il rapporto con i ricevuti è coerente),
+     * passati alla revisione umana e decisioni umane (per giorno della decisione).
+     * Ogni giorno è presente, anche a zero.
+     *
+     * @param list<string> $hiddenStatuses
+     * @return list<array{date:string,received:int,hidden:int,escalated:int,human_allow:int,human_hide:int}>
+     */
+    private function dailyTrend(array $hiddenStatuses): array
+    {
+        $start = date('Y-m-d', strtotime('-29 days'));
+        $from  = $start . ' 00:00:00';
+
+        $received = DB::table('comments')->where('received_at', '>=', $from)
+            ->selectRaw('DATE(received_at) AS d, COUNT(*) AS n')->groupBy('d')->pluck('n', 'd')->all();
+        $hidden = DB::table('comments')->where('received_at', '>=', $from)->whereIn('status', $hiddenStatuses)
+            ->selectRaw('DATE(received_at) AS d, COUNT(*) AS n')->groupBy('d')->pluck('n', 'd')->all();
+        $escalated = DB::table('moderation_log')
+            ->where('created_at', '>=', $from)
+            ->where(function ($q) {
+                $q->where(fn($w) => $w->where('stage', 'human')->whereNotNull('ai_decision'))
+                  ->orWhere('final_action', 'pending_human')
+                  ->orWhere(fn($w) => $w->whereIn('human_decision', ['allow', 'hide'])
+                      ->where(fn($f) => $f->where('ai_fact_check_suggested', 1)->orWhere('ai_whataboutism_suggested', 1)));
+            })
+            ->selectRaw('DATE(created_at) AS d, COUNT(DISTINCT comment_id) AS n')->groupBy('d')->pluck('n', 'd')->all();
+
+        $humanAllow = [];
+        $humanHide  = [];
+        $rows = DB::table('moderation_log')->whereNotNull('human_decision')->where('human_decided_at', '>=', $from)
+            ->selectRaw('DATE(human_decided_at) AS d, human_decision AS h, COUNT(DISTINCT comment_id) AS n')
+            ->groupBy('d', 'h')->get();
+        foreach ($rows as $r) {
+            $d = (string) $r->d;
+            if (in_array($r->h, ['allow', 'unhide'], true))        $humanAllow[$d] = ($humanAllow[$d] ?? 0) + (int) $r->n;
+            elseif (in_array($r->h, ['hide', 'keep_hidden'], true)) $humanHide[$d]  = ($humanHide[$d]  ?? 0) + (int) $r->n;
+        }
+
+        $out  = [];
+        $base = new \DateTimeImmutable($start);
+        for ($i = 0; $i < 30; $i++) {
+            $d = $base->modify("+{$i} days")->format('Y-m-d');
+            $out[] = [
+                'date'        => $d,
+                'received'    => (int) ($received[$d]   ?? 0),
+                'hidden'      => (int) ($hidden[$d]     ?? 0),
+                'escalated'   => (int) ($escalated[$d]  ?? 0),
+                'human_allow' => (int) ($humanAllow[$d] ?? 0),
+                'human_hide'  => (int) ($humanHide[$d]  ?? 0),
+            ];
+        }
+        return $out;
     }
 
     // ── GET /api/learning-data  ─────────────────────────────────────

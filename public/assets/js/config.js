@@ -211,6 +211,151 @@ function renderBarChart(elId, data, colors, labels, sortDesc = false, normaliseT
   el.innerHTML = `<div class="chart-bar-wrap">${rows}</div>`;
 }
 
+// ── Grafico a linee: andamento giornaliero ───────────────────────
+// model = { days:[{date:'YYYY-MM-DD', <chiave>:n, …}], series:[{key,label,color}], base:'received' }
+// Una scala sola (numeri oppure % dei commenti ricevuti), legenda che accende/spegne le linee,
+// crosshair con una lettura per giorno (anche con le frecce da tastiera) e vista a tabella.
+function renderLineChart(elId, model) {
+  const root = document.getElementById(elId);
+  if (!root) return;
+  let days = model.days || [];
+  // L'asse parte dal primo giorno con dati (almeno 10 giorni di contesto): un hub nuovo non mostra settimane vuote.
+  const first = days.findIndex(d => model.series.some(s => (d[s.key] || 0) > 0));
+  if (first > 0) days = days.slice(Math.min(first, Math.max(0, days.length - 10)));
+  if (!days.length || first === -1) {
+    root.innerHTML = '<div style="padding:20px;text-align:center;font-size:12px;color:var(--muted)">Nessun dato disponibile</div>';
+    return;
+  }
+  const st = root._lc || (root._lc = { mode: 'count', off: new Set(), table: false });
+  const W = 760, H = 280, L = 38, R = 18, T = 14, B = 26, PW = W - L - R, PH = H - T - B;
+  const n = days.length;
+  const pct = st.mode === 'pct';
+  const shown = model.series.filter(s => !(pct && s.key === model.base));
+  const visible = shown.filter(s => !st.off.has(s.key));
+  const val = (d, k) => pct ? (d[model.base] > 0 ? d[k] / d[model.base] * 100 : 0) : (d[k] || 0);
+  const fmt = v => pct ? (Math.round(v * 10) / 10).toLocaleString('it-IT') + '%' : String(Math.round(v));
+  const dm = d => d.date.slice(8, 10) + '/' + d.date.slice(5, 7);
+
+  let max = 0;
+  visible.forEach(s => days.forEach(d => { max = Math.max(max, val(d, s.key)); }));
+  let step = 1;
+  if (max > 0) {
+    const rough = max / 4, mag = Math.pow(10, Math.floor(Math.log10(rough))), norm = rough / mag;
+    step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
+    if (step < 1) step = 1;
+  }
+  const top = max > 0 ? step * Math.ceil(max / step) : step * 4;
+  const x = i => L + (n > 1 ? i / (n - 1) * PW : PW / 2);
+  const y = v => T + PH - v / top * PH;
+
+  let grid = '';
+  for (let v = 0; v <= top + 1e-9; v += step) {
+    grid += `<line class="lc-grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`
+          + `<text class="lc-tick" x="${L - 6}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${esc(fmt(v))}</text>`;
+  }
+  let xl = '';
+  for (let i = 0; i < n; i++) {
+    if ((n - 1 - i) % (n <= 14 ? 2 : 5) === 0) xl += `<text class="lc-tick" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(dm(days[i]))}</text>`;
+  }
+  const lines = visible.map(s => {
+    const d = days.map((dd, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(val(dd, s.key)).toFixed(1)).join(' ');
+    const last = n - 1;
+    return `<path class="lc-line" d="${d}" style="stroke:${s.color}"/>`
+         + `<circle class="lc-end" cx="${x(last).toFixed(1)}" cy="${y(val(days[last], s.key)).toFixed(1)}" r="4" style="fill:${s.color}"/>`;
+  }).join('');
+  const hoverDots = visible.map(s => `<circle class="lc-dot" data-k="${esc(s.key)}" r="4" style="fill:${s.color}" visibility="hidden"/>`).join('');
+
+  const legend = shown.map(s => `<button type="button" class="lc-key" data-k="${esc(s.key)}" aria-pressed="${st.off.has(s.key) ? 'false' : 'true'}">`
+    + `<span class="lc-sw" style="background:${s.color}"></span>${esc(s.label)}</button>`).join('');
+  const modes = `<div class="lc-modes" role="group" aria-label="Unità">`
+    + `<button type="button" class="lc-mode" data-mode="count" aria-pressed="${pct ? 'false' : 'true'}">Numeri</button>`
+    + `<button type="button" class="lc-mode" data-mode="pct" aria-pressed="${pct ? 'true' : 'false'}">% dei ricevuti</button>`
+    + `<button type="button" class="lc-mode" data-table="1" aria-pressed="${st.table ? 'true' : 'false'}">Tabella</button></div>`;
+
+  root.innerHTML = `<div class="lc"><div class="lc-bar"><div class="lc-legend">${legend}</div>${modes}</div>`
+    + `<div class="lc-wrap"${st.table ? ' hidden' : ''}><svg class="lc-svg" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="Andamento giornaliero degli ultimi 30 giorni">`
+    + `${grid}${xl}<line class="lc-axis" x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"/>${lines}`
+    + `<line class="lc-cross" y1="${T}" y2="${y(0).toFixed(1)}" visibility="hidden"/>${hoverDots}</svg><div class="lc-tip" hidden></div></div>`
+    + `<div class="lc-table-wrap"${st.table ? '' : ' hidden'}></div></div>`;
+
+  // Vista a tabella (tutti i valori raggiungibili senza passare dal mouse)
+  const tw = root.querySelector('.lc-table-wrap');
+  if (st.table) {
+    const tbl = document.createElement('table');
+    tbl.className = 'lc-table';
+    const hr = tbl.createTHead().insertRow();
+    ['Giorno'].concat(model.series.map(s => s.label)).forEach(t => { const th = document.createElement('th'); th.textContent = t; hr.appendChild(th); });
+    const tb = tbl.createTBody();
+    days.slice().reverse().forEach(d => {
+      const r = tb.insertRow();
+      r.insertCell().textContent = dm(d);
+      model.series.forEach(s => { r.insertCell().textContent = String(d[s.key] || 0); });
+    });
+    tw.appendChild(tbl);
+  }
+
+  // Lettura per giorno: crosshair + una tooltip con tutte le serie visibili
+  const svg = root.querySelector('.lc-svg'), cross = root.querySelector('.lc-cross'), tip = root.querySelector('.lc-tip');
+  const wrap = root.querySelector('.lc-wrap');
+  const dots = {};
+  root.querySelectorAll('.lc-dot').forEach(c => { dots[c.dataset.k] = c; });
+  const showAt = i => {
+    i = Math.max(0, Math.min(n - 1, i));
+    const d = days[i];
+    cross.setAttribute('x1', x(i).toFixed(1)); cross.setAttribute('x2', x(i).toFixed(1)); cross.setAttribute('visibility', 'visible');
+    visible.forEach(s => {
+      const c = dots[s.key]; if (!c) return;
+      c.setAttribute('cx', x(i).toFixed(1)); c.setAttribute('cy', y(val(d, s.key)).toFixed(1)); c.setAttribute('visibility', 'visible');
+    });
+    tip.textContent = '';
+    const head = document.createElement('div'); head.className = 'lc-tip-day'; head.textContent = dm(d);
+    tip.appendChild(head);
+    visible.forEach(s => {
+      const row = document.createElement('div'); row.className = 'lc-tip-row';
+      const key = document.createElement('span'); key.className = 'lc-tip-key'; key.style.background = s.color;
+      const v = document.createElement('strong'); v.textContent = pct ? fmt(val(d, s.key)) : String(d[s.key] || 0);
+      const name = document.createElement('span'); name.className = 'lc-tip-name'; name.textContent = s.label;
+      row.appendChild(key); row.appendChild(v); row.appendChild(name); tip.appendChild(row);
+    });
+    tip.hidden = false;
+    const frac = (x(i) / W);
+    tip.style.left = frac > 0.6 ? 'auto' : (frac * 100) + '%';
+    tip.style.right = frac > 0.6 ? ((1 - frac) * 100) + '%' : 'auto';
+    tip.style.marginLeft = frac > 0.6 ? '0' : '12px';
+    tip.style.marginRight = frac > 0.6 ? '12px' : '0';
+  };
+  const hide = () => {
+    cross.setAttribute('visibility', 'hidden'); tip.hidden = true;
+    Object.values(dots).forEach(c => c.setAttribute('visibility', 'hidden'));
+  };
+  const atPointer = e => {
+    const r = svg.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width * W;
+    showAt(Math.round((px - L) / PW * (n - 1)));
+  };
+  svg.addEventListener('pointermove', atPointer);
+  svg.addEventListener('pointerleave', hide);
+  svg.addEventListener('blur', hide);
+  let kb = n - 1;
+  svg.addEventListener('focus', () => showAt(kb));
+  svg.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft')  { kb = Math.max(0, kb - 1); showAt(kb); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { kb = Math.min(n - 1, kb + 1); showAt(kb); e.preventDefault(); }
+  });
+
+  // Legenda e unità
+  root.querySelectorAll('.lc-key').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.k;
+    if (st.off.has(k)) st.off.delete(k);
+    else if (visible.length > 1) st.off.add(k);   // almeno una linea resta accesa
+    renderLineChart(elId, model);
+  }));
+  root.querySelectorAll('.lc-mode').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.table) st.table = !st.table; else st.mode = b.dataset.mode;
+    renderLineChart(elId, model);
+  }));
+}
+
 // ── AI signal chips ───────────────────────────────────────────────
 // Rendering compatto dei flag AI (fact-check / whataboutism) come chip
 // indipendenti dalla decisione finale: utile per vedere COSA aveva segnalato

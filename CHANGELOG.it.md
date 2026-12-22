@@ -8,6 +8,11 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.7.4] — 2026-12-22
+
+### Aggiunto
+- Statistiche: grafico a linee «Andamento giornaliero (30gg)» con commenti ricevuti, nascosti, passati alla revisione umana, approvati da un umano e nascosti da un umano, un punto per giorno. Si passa da numeri a % dei commenti ricevuti (per vedere i tassi scendere nel tempo), la legenda accende e spegne ogni linea, passando il mouse (o con le frecce) si leggono tutte le linee di un giorno, e la vista «Tabella» elenca tutti i valori. L'asse parte dal primo giorno con dati. Nessuna migrazione.
+
 ## [2.7.3] — 2026-12-22
 
 ### Corretto

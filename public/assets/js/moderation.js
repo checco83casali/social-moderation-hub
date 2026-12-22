@@ -201,6 +201,19 @@ async function loadStatsScreen() {
         </div>`;
     }
 
+    // Andamento giornaliero: commenti, nascosti, passaggi alla revisione umana e decisioni umane
+    renderLineChart('trend-chart', {
+      days: d.daily || [],
+      base: 'received',
+      series: [
+        { key: 'received',    label: 'Commenti ricevuti',           color: 'var(--lc-1)' },
+        { key: 'hidden',      label: 'Nascosti',                    color: 'var(--lc-2)' },
+        { key: 'escalated',   label: 'Passati alla revisione umana', color: 'var(--lc-3)' },
+        { key: 'human_allow', label: 'Approvati da umano',          color: 'var(--lc-4)' },
+        { key: 'human_hide',  label: 'Nascosti da umano',           color: 'var(--lc-5)' },
+      ],
+    });
+
     // Revisione umana: quanti commenti sono passati a una persona e come ha deciso (gli «incerti» sfociano qui)
     const hr = d.human_review || {};
     renderBarChart('human-chart',
