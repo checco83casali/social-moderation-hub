@@ -1015,3 +1015,6 @@ p.ai-feature-locked.is-on { display: block; }
 .set-filters-wrap { max-width: 900px; margin-top: 20px; }
 .emoji-blacklist { font-size: 22px; line-height: 1.6; letter-spacing: .12em; overflow-wrap: anywhere; }
 .set-hint { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+/* Utente taggato in un commento: il nome è sostituito da un segnaposto, qui evidenziato */
+.tag-ph { background: #fef3c7; color: #92400e; border-radius: 4px; padding: 0 4px; font-weight: 600; font-size: .92em; white-space: nowrap; }

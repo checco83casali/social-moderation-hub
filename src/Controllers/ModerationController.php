@@ -13,6 +13,7 @@ use ModerationHub\Services\BanService;
 use ModerationHub\Services\MetaGraphService;
 use ModerationHub\Services\LicenseService;
 use ModerationHub\Services\RetentionService;
+use ModerationHub\Services\TagMasker;
 use Illuminate\Database\Capsule\Manager as DB;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -2756,10 +2757,106 @@ class ModerationController
 
     private function json(Response $response, mixed $data, int $status = 200): ResponseInterface
     {
-        $response->getBody()->write((string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        $body = (string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        $response->getBody()->write($this->maskTaggedNames($body));
         return $response
             ->withHeader('Content-Type', 'application/json')
             ->withStatus($status);
+    }
+
+    /**
+     * Campo con il testo di un commento → chiavi che ne contengono l'id nello stesso oggetto.
+     * Per `content`, `previous_content` e `text` serve anche `received_at`, che distingue una
+     * riga di commento da altri dati con lo stesso nome di campo.
+     */
+    private const TAG_TEXT_FIELDS = [
+        'content'          => ['comment_id', 'id'],
+        'previous_content' => ['comment_id', 'id'],
+        'text'             => ['comment_id', 'id'],
+        'comment_text'     => ['comment_id'],
+        'trigger_comment'  => ['trigger_comment_id'],
+    ];
+
+    /**
+     * I nomi degli utenti taggati nei testi dei commenti diventano «[UTENTE_TAGGATO_N]» in tutte
+     * le risposte della dashboard. Il testo nel database non cambia; i documenti per le autorità
+     * (HTML della segnalazione) non passano di qui e restano completi.
+     */
+    private function maskTaggedNames(string $json): string
+    {
+        if (!preg_match('/"(?:content|previous_content|text|comment_text|trigger_comment)":/', $json)) {
+            return $json;
+        }
+        try {
+            $tree = json_decode($json);
+            $ids  = [];
+            $this->collectTagIds($tree, $ids);
+            if ($ids === [] || !DB::schema()->hasColumn('comments', 'message_tags')) {
+                return $json;
+            }
+            $map = [];
+            foreach (DB::table('comments')->whereIn('id', array_keys($ids))->whereNotNull('message_tags')->pluck('message_tags', 'id') as $cid => $raw) {
+                $map[(int) $cid] = TagMasker::decode($raw);
+            }
+            if ($map === [] || !$this->applyTagMask($tree, $map)) {
+                return $json;
+            }
+            return (string) json_encode($tree, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        } catch (\Throwable) {
+            return $json;   // senza maschera la dashboard funziona comunque
+        }
+    }
+
+    /** @param array<int,true> $ids */
+    private function collectTagIds(mixed $node, array &$ids): void
+    {
+        if (is_array($node)) {
+            foreach ($node as $v) $this->collectTagIds($v, $ids);
+            return;
+        }
+        if (!$node instanceof \stdClass) return;
+        foreach (self::TAG_TEXT_FIELDS as $field => $idKeys) {
+            $id = $this->tagCommentId($node, $field, $idKeys);
+            if ($id !== null) $ids[$id] = true;
+        }
+        foreach (get_object_vars($node) as $v) {
+            if (is_array($v) || is_object($v)) $this->collectTagIds($v, $ids);
+        }
+    }
+
+    /** @param array<int,list<array{id:string,name:string,offset:int,length:int}>> $map */
+    private function applyTagMask(mixed $node, array $map): bool
+    {
+        $changed = false;
+        if (is_array($node)) {
+            foreach ($node as $v) $changed = $this->applyTagMask($v, $map) || $changed;
+            return $changed;
+        }
+        if (!$node instanceof \stdClass) return false;
+        foreach (self::TAG_TEXT_FIELDS as $field => $idKeys) {
+            $id = $this->tagCommentId($node, $field, $idKeys);
+            if ($id === null || !isset($map[$id])) continue;
+            $masked = TagMasker::mask((string) $node->$field, $map[$id]);
+            if ($masked !== $node->$field) {
+                $node->$field = $masked;
+                $changed = true;
+            }
+        }
+        foreach (get_object_vars($node) as $v) {
+            if (is_array($v) || is_object($v)) $changed = $this->applyTagMask($v, $map) || $changed;
+        }
+        return $changed;
+    }
+
+    /** @param list<string> $idKeys */
+    private function tagCommentId(\stdClass $node, string $field, array $idKeys): ?int
+    {
+        if (!isset($node->$field) || !is_string($node->$field) || $node->$field === '') return null;
+        if (in_array($field, ['content', 'previous_content', 'text'], true) && !property_exists($node, 'received_at')) return null;
+        foreach ($idKeys as $k) {
+            if (isset($node->$k) && is_numeric($node->$k)) return (int) $node->$k;
+        }
+        return null;
     }
 
     /**

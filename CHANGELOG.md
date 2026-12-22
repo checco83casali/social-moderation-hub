@@ -8,6 +8,14 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.7.0] — 2026-12-22
+
+### Added
+- Privacy: the names of users tagged in a comment (personal profiles only; pages stay by name) are replaced with a placeholder («[UTENTE_TAGGATO_1]», same person = same number) before the text reaches the AI: moderation, re-analysis after an edit, fact-check search and AI training. The AI is told the placeholder is a real, identifiable person, so the rules on insinuations and defamation still apply. The comment saved in the database stays unchanged.
+- The tags are read from Facebook (`message_tags`, which the webhook does not carry) with one short extra call per new comment; if it fails, the original text is sent and a warning is logged. They are saved in the new `comments.message_tags` column (migration 024).
+- Dashboard: tagged names are shown as a highlighted placeholder in the review queue, history and thread context. Legal-report documents keep the full text.
+- Privacy notice and DPIA mention the replacement. Comments received before this version have no saved tags and show the names as before. A name written without a tag stays in the text.
+
 ## [2.6.2] — 2026-12-21
 
 ### Fixed

@@ -285,6 +285,37 @@ class ModerationService
 
     private const AUTO_RESTORE_NOTE = 'Testo modificato accettato dalla rianalisi automatica';
 
+    /** La colonna `message_tags` esiste solo dopo la migrazione 024: senza, nessun tag viene salvato. */
+    private function hasTagsColumn(): bool
+    {
+        static $has = null;
+        if ($has === null) {
+            try {
+                $has = DB::schema()->hasColumn('comments', 'message_tags');
+            } catch (\Throwable) {
+                $has = false;
+            }
+        }
+        return $has;
+    }
+
+    /**
+     * Utenti taggati nel commento, letti da Facebook (il webhook non li porta). Serve a sostituire
+     * i loro nomi con un segnaposto prima di inviare il testo all'AI. Se la lettura fallisce
+     * si ritorna null e il chiamante usa il testo originale: la moderazione non si ferma.
+     *
+     * @return list<array{id:string,name:string,offset:int,length:int}>|null
+     */
+    private function fetchTags(string $platformCommentId, string $pageToken, string $text): ?array
+    {
+        if ($platformCommentId === '' || $pageToken === '' || trim($text) === '') return [];
+        $tags = $this->meta->getCommentTags($platformCommentId, $pageToken);
+        if ($tags === null) {
+            $this->logger?->warning("Commento {$platformCommentId}: tag non letti da Facebook, all'AI va il testo originale");
+        }
+        return $tags;
+    }
+
     /** La colonna `parent_platform_id` esiste solo dopo la migrazione 013: senza, si salva come prima. */
     private function hasParentColumn(): bool
     {
@@ -456,6 +487,9 @@ class ModerationService
             elseif ($prior->status === 'approved')               $cachedVerdict = 'approve';
         }
 
+        // 4b. Utenti taggati: i loro nomi non vanno all'AI (segnaposto), il testo salvato resta intatto.
+        $tags = $this->fetchTags((string) $webhookComment['id'], (string) ($page['page_access_token'] ?? ''), (string) ($webhookComment['message'] ?? ''));
+
         // 5. Persist the new comment (it IS a distinct comment on Facebook)
         $row = [
             'platform'            => 'facebook',
@@ -471,6 +505,9 @@ class ModerationService
         ];
         if (!empty($webhookComment['parent_id']) && $this->hasParentColumn()) {
             $row['parent_platform_id'] = (string) $webhookComment['parent_id'];
+        }
+        if ($tags && $this->hasTagsColumn()) {
+            $row['message_tags'] = TagMasker::encode($tags);
         }
         $commentId = DB::table('comments')->insertGetId($row);
 
@@ -554,7 +591,7 @@ class ModerationService
 
         // 8. Build enriched context for Claude (+ riassunto del post, feature Pro `post_context`)
         $commentContext = $this->buildCommentContext(
-            $webhookComment['message'] ?? '',
+            TagMasker::mask((string) ($webhookComment['message'] ?? ''), $tags),
             $socialUser,
             $accountMeta,
             $this->postContext->forPost($page, (string) ($webhookComment['post_id'] ?? '')),
@@ -815,6 +852,11 @@ class ModerationService
         }
         $lines[] = "COMMENT TO EVALUATE:";
         $lines[] = "\"{$message}\"";
+        if (preg_match(TagMasker::PLACEHOLDER_PATTERN, $message)) {
+            $lines[] = "NOTE: each [" . TagMasker::PLACEHOLDER . "_N] is a real person tagged in the comment (and notified by Facebook); "
+                     . "the name is hidden for privacy and the same N is the same person. Treat it as an identifiable "
+                     . "private person: the rules on insults, insinuations and defamation of identifiable persons apply as if the name were written.";
+        }
         $lines[] = "";
         $lines[] = "USER CONTEXT (internal signal only - do not disclose to public):";
         $lines[] = "- User reference: {$pseudonym}";
@@ -1091,7 +1133,8 @@ class ModerationService
             $verifiedSources = [];
             $verdict         = null;
             if ($highConfidence) {
-                $claim     = (string) (DB::table('comments')->where('id', $commentId)->value('content') ?? '');
+                $claimRow  = DB::table('comments')->where('id', $commentId)->first();
+                $claim     = TagMasker::mask((string) ($claimRow->content ?? ''), TagMasker::decode($claimRow->message_tags ?? null));
                 $grounding = $this->claude->groundFactCheck($claim, $result->factCheckDraft);
                 $verdict   = $grounding['verdict'];
                 if ($verdict === 'refuted') {
@@ -2199,8 +2242,15 @@ class ModerationService
         }
         $pageArr = (array) $page;
 
+        // Tag aggiornati (il testo può essere cambiato); se Facebook non risponde valgono quelli salvati.
+        $tags = $this->fetchTags((string) $comment->platform_comment_id, (string) $page->page_access_token, $text);
+        if ($tags !== null && $this->hasTagsColumn()) {
+            DB::table('comments')->where('id', $comment->id)->update(['message_tags' => TagMasker::encode($tags)]);
+        }
+        $tags ??= TagMasker::decode($comment->message_tags ?? null);
+
         $context = $this->buildCommentContext(
-            $text, $socialUser, $accountMeta,
+            TagMasker::mask($text, $tags), $socialUser, $accountMeta,
             $this->postContext->forPost($pageArr, (string) ($comment->platform_post_id ?? '')),
         );
 

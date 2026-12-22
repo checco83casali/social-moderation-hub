@@ -189,7 +189,11 @@ final class AiTrainingService
     private function judgedText(int $commentId): string
     {
         $comment = DB::table('comments')->find($commentId);
-        return (string) ($comment->previous_content ?? $comment->content ?? '');
+        // Il testo va all'analisi AI del prompt: i nomi degli utenti taggati non devono arrivarci.
+        return TagMasker::mask(
+            (string) ($comment->previous_content ?? $comment->content ?? ''),
+            TagMasker::decode($comment->message_tags ?? null),
+        );
     }
 
     // ── Registrazione delle note ─────────────────────────────────────

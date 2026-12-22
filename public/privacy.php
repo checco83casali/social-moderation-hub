@@ -297,7 +297,7 @@ amministrate per conto di terzi. La presente informativa è rivolta a:</p>
 <h3>5.2 Dati inviati al servizio AI</h3>
 <p>Al servizio di Intelligenza Artificiale esterno vengono trasmessi <strong>esclusivamente</strong>:</p>
 <ul>
-  <li>Il <strong>testo del commento</strong> da moderare (inclusi eventuali dati personali inseriti volontariamente dall'utente nel testo).</li>
+  <li>Il <strong>testo del commento</strong> da moderare (inclusi eventuali dati personali inseriti volontariamente dall'utente nel testo). I nomi degli <strong>utenti taggati</strong> nel commento (profili personali) vengono sostituiti da un segnaposto («[UTENTE_TAGGATO_1]») prima dell'invio; se Facebook non fornisce l'elenco dei tag, il testo parte invariato. Un nome scritto senza tag resta nel testo.</li>
   <li>Uno <strong>pseudonimo non reversibile</strong> dell'autore (es. «User-a3f9c2»), derivato dall'ID Facebook tramite HMAC-SHA256 con chiave segreta locale — non decifrabile da terzi, incluso il fornitore AI.</li>
   <li>Segnali di rischio <strong>aggregati e categorizzati</strong> (non numerici): fascia di anzianità account, fascia follower, stato verifica, numero di violazioni pregresse, stato ban.</li>
 </ul>

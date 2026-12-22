@@ -420,10 +420,31 @@ class MetaGraphService
             $response = $this->http->get($commentId, [
                 'query' => [
                     'access_token' => $pageToken,
-                    'fields'       => 'id,message,from,created_time,can_remove,is_hidden,parent{id}',
+                    'fields'       => 'id,message,message_tags,from,created_time,can_remove,is_hidden,parent{id}',
                 ],
             ]);
             return json_decode((string) $response->getBody(), true);
+        } catch (GuzzleException) {
+            return null;
+        }
+    }
+
+    /**
+     * Utenti taggati in un commento (`message_tags`): il webhook non li porta. Breve attesa,
+     * perché la moderazione non deve aspettare Facebook. Solo i tag utente, già normalizzati;
+     * [] = nessun tag, null = non letti (commento cancellato, errore o tempo scaduto).
+     *
+     * @return list<array{id:string,name:string,offset:int,length:int}>|null
+     */
+    public function getCommentTags(string $commentId, string $pageToken): ?array
+    {
+        try {
+            $response = $this->http->get($commentId, [
+                'query'   => ['access_token' => $pageToken, 'fields' => 'message_tags'],
+                'timeout' => 4,
+            ]);
+            $data = json_decode((string) $response->getBody(), true);
+            return is_array($data) ? TagMasker::normalize($data['message_tags'] ?? []) : null;
         } catch (GuzzleException) {
             return null;
         }

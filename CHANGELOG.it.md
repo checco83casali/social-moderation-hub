@@ -8,6 +8,14 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.7.0] — 2026-12-22
+
+### Aggiunto
+- Privacy: i nomi degli utenti taggati in un commento (solo profili personali; le pagine restano col nome) vengono sostituiti da un segnaposto («[UTENTE_TAGGATO_1]», stessa persona = stesso numero) prima che il testo arrivi all'AI: moderazione, rianalisi dopo una modifica, ricerca del fact-check e addestramento AI. All'AI viene detto che il segnaposto è una persona reale e identificabile, quindi le regole su insinuazioni e diffamazione valgono ancora. Il commento salvato nel database non cambia.
+- I tag si leggono da Facebook (`message_tags`, che il webhook non porta) con una breve chiamata in più per ogni nuovo commento; se fallisce, parte il testo originale e si scrive un avviso nel log. Si salvano nella nuova colonna `comments.message_tags` (migrazione 024).
+- Dashboard: i nomi taggati compaiono come segnaposto evidenziato in coda di revisione, storico e contesto della discussione. I documenti per le segnalazioni legali mantengono il testo completo.
+- Informativa privacy e DPIA citano la sostituzione. I commenti arrivati prima di questa versione non hanno tag salvati e mostrano i nomi come prima. Un nome scritto senza tag resta nel testo.
+
 ## [2.6.2] — 2026-12-21
 
 ### Corretto

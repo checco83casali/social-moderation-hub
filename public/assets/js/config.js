@@ -102,6 +102,12 @@ function esc(s) {
   return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
+// Come esc(), ma evidenzia i segnaposto degli utenti taggati («[UTENTE_TAGGATO_1]»): il server
+// sostituisce i nomi di terzi taggati nei commenti, qui si rendono riconoscibili.
+function escTags(s) {
+  return esc(s).replace(/\[UTENTE_TAGGATO_\d+\]/g, m => `<span class="tag-ph" title="Utente taggato nel commento (nome nascosto)">${m}</span>`);
+}
+
 function relTime(ts) {
   if (!ts) return '';
   // MySQL datetimes have no timezone suffix. We treat them as local server time

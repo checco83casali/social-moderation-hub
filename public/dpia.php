@@ -404,7 +404,7 @@ $violationRetentionDiffers = $violationRetentionEnabled && ((int) $violationRete
 
   <h3>R4 — Trasferimento a Anthropic</h3>
   <ul class="measures">
-    <li><strong>Minimizzazione:</strong> vengono inviati ad Anthropic solo il testo del commento e i metadati necessari per il contesto (pseudonimo non reversibile, contatore violazioni, stato del ban, fasce di anzianità e follower dell'account). Nessun dato identificativo diretto (nome, email, foto) viene trasmesso.</li>
+    <li><strong>Minimizzazione:</strong> vengono inviati ad Anthropic solo il testo del commento e i metadati necessari per il contesto (pseudonimo non reversibile, contatore violazioni, stato del ban, fasce di anzianità e follower dell'account). Nessun dato identificativo diretto (nome, email, foto) viene trasmesso. I nomi degli utenti taggati nel commento (profili personali) sono sostituiti da un segnaposto prima dell'invio; un nome scritto senza tag resta nel testo.</li>
     <li><strong>DPA con Anthropic:</strong> il DPA con Clausole Contrattuali Standard è incorporato automaticamente nei Commercial Terms of Service di Anthropic, accettati al momento della sottoscrizione dell'API key — nessun documento separato da firmare.</li>
     <li><strong>Nessun training:</strong> i dati inviati ad Anthropic tramite API non vengono usati per addestrare i modelli (policy Anthropic API as of data di redazione).</li>
   </ul>

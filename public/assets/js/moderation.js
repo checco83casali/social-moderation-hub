@@ -300,7 +300,7 @@ function humanLabel(c, verb) {
 }
 
 function commentNotes(c) {
-  return (c.ai_reason ? `<div class="bc-note">Motivazione AI: ${esc(c.ai_reason)}</div>` : '')
+  return (c.ai_reason ? `<div class="bc-note">Motivazione AI: ${escTags(c.ai_reason)}</div>` : '')
        + (c.human_note ? `<div class="bc-note">📝 Nota: ${esc(c.human_note)}</div>` : '');
 }
 
@@ -341,7 +341,7 @@ function queueModifiedRow(item) {
             ${queueUserChips(item)}
             <span class="q-time">${relTime(item.modified_at)}</span>
           </div>
-          <div class="q-text">${esc(item.content)}</div>
+          <div class="q-text">${escTags(item.content)}</div>
           ${postLine(item)}
           <div class="q-footer">
             <div class="q-ai">${adviceChip}</div>
@@ -363,7 +363,7 @@ function queueRow(item) {
             <span class="q-time">${relTime(item.received_at)}</span>
             ${REEVALUATE ? rowMenuButton(`openQueueMenu(event, ${item.id})`) : ''}
           </div>
-          <div class="q-text">${esc(item.content)}</div>
+          <div class="q-text">${escTags(item.content)}</div>
           ${postLine(item)}
           <div class="q-footer">
             <div class="q-ai">${queueAiChips(item)}</div>
@@ -445,7 +445,7 @@ async function loadReportableQueue() {
             ${rowMenuButton(`openLinkMenu(event, ${item.id})`)}
           </div>
           ${postLine(item)}
-          ${editedBlock(item) || `<div class="bc-content">${esc(item.content)}</div>`}
+          ${editedBlock(item) || `<div class="bc-content">${escTags(item.content)}</div>`}
           ${commentNotes(item)}
           <div class="bc-footer">
             ${decisionChips(item)} ${cats}
@@ -547,7 +547,7 @@ async function loadReportableArchive() {
             <span class="bc-page">${esc(c.page_name)}</span>${devChip(c)}
             <span class="bc-time">${relTime(c.processed_at||c.received_at)}</span>
           </div>
-          ${editedBlock(c) || `<div class="bc-content">${esc(c.content)}</div>`}
+          ${editedBlock(c) || `<div class="bc-content">${escTags(c.content)}</div>`}
           ${commentNotes(c)}
           <div class="bc-footer">
             ${decisionChips(c, c.reported_by ? 'Segnalato da: ' + esc(c.reported_by) : 'Segnalato manualmente', 'danger')} ${cats}
@@ -575,7 +575,7 @@ function ctxItem(it, role) {
       ${role !== 'current' ? `<span class="ctx-state ctx-state--${it.state}">${CTX_STATE[it.state] || ''}</span>` : ''}
       <span class="ctx-time">${relTime(it.received_at)}</span>
     </div>
-    <div class="ctx-text">${it.text ? esc(it.text) : '<i>testo non più disponibile</i>'}</div>
+    <div class="ctx-text">${it.text ? escTags(it.text) : '<i>testo non più disponibile</i>'}</div>
   </div>`;
 }
 
@@ -650,7 +650,7 @@ function renderDetail(c) {
   box.innerHTML = `
     <div class="detail-section">
       <div class="detail-section-title">Commento</div>
-      <div class="comment-bubble">${esc(c.content)}</div>
+      <div class="comment-bubble">${escTags(c.content)}</div>
       ${postLine(c)}
     </div>
 
@@ -678,7 +678,7 @@ function renderDetail(c) {
       <div class="ai-verdict">
         <div>
           <div class="verdict-stage">${stageLabel[c.ai_stage] || c.ai_stage || '—'}</div>
-          <div class="verdict-label">${esc(c.ai_reason || 'Nessuna motivazione')}</div>
+          <div class="verdict-label">${escTags(c.ai_reason || 'Nessuna motivazione')}</div>
           ${cats ? `<div style="margin-top:6px">${cats}</div>` : ''}
         </div>
         <div class="verdict-conf"><span class="ai-pct ai-pct--lg ${confTone ? 'chip-ai--' + confTone : ''}" title="Confidenza dell'AI">${confPct}</span></div>
@@ -1317,7 +1317,7 @@ async function loadBannedComments() {
             <span class="bc-time">${relTime(c.processed_at||c.received_at)}</span>
             ${fbLink ? rowMenuButton(`openLinkMenu(event, ${c.id})`) : ''}
           </div>
-          <div class="bc-content">${esc(c.content)}</div>
+          <div class="bc-content">${escTags(c.content)}</div>
           ${commentNotes(c)}
           <div class="ctx-thread" id="ctx-thread-${c.id}" hidden></div>
           <div class="bc-footer">
@@ -1387,7 +1387,7 @@ async function loadApprovedComments() {
             <span class="bc-time">${relTime(c.processed_at||c.received_at)}</span>
             ${rowMenuButton(`openApprovedMenu(event, ${c.id})`)}
           </div>
-          <div class="bc-content">${esc(c.content)}</div>
+          <div class="bc-content">${escTags(c.content)}</div>
           ${commentNotes(c)}
           <div class="ctx-thread" id="ctx-thread-${c.id}" hidden></div>
           <div class="bc-footer">
@@ -1539,10 +1539,10 @@ async function openDrawer(userId) {
             ${esc(c.page_name)} · ${relTime(c.received_at)}
             · <span class="${DRAWER_STATUS[c.status]?.cls || 'badge-temp'}">${DRAWER_STATUS[c.status]?.label || esc(c.status)}</span>${decider}
           </div>
-          <div class="bc-content">${esc(c.content)}</div>
+          <div class="bc-content">${escTags(c.content)}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
             ${cats}
-            ${c.ai_reason ? `<span style="font-size:11px;color:var(--muted)">${esc(c.ai_reason)}</span>` : ''}
+            ${c.ai_reason ? `<span style="font-size:11px;color:var(--muted)">${escTags(c.ai_reason)}</span>` : ''}
           </div>
         </div>`;
     }).join('') || '<div class="empty" style="padding:20px 0">Nessun commento nascosto</div>';
@@ -1610,7 +1610,7 @@ async function loadAppeals() {
           </div>
           ${postLine(a)}
           <div style="font-size:12px;color:var(--muted);margin:6px 0 4px">Commento nascosto:</div>
-          ${editedBlock(a) || `<div class="bc-content" style="background:var(--surface2,#f8fafc)">${esc(a.content)}</div>`}
+          ${editedBlock(a) || `<div class="bc-content" style="background:var(--surface2,#f8fafc)">${escTags(a.content)}</div>`}
           ${a.ai_public_reason ? `<div style="font-size:11.5px;color:var(--muted);margin:6px 0 2px">Motivazione notificata: <em>${esc(a.ai_public_reason)}</em></div>` : ''}
           <div style="font-size:12px;color:var(--muted);margin:8px 0 4px">Motivazione del ricorso:</div>
           <div class="bc-content" style="background:rgba(99,102,241,.06);border-color:rgba(99,102,241,.2)">${esc(a.appeal_text||'—')}</div>
@@ -1751,7 +1751,7 @@ async function loadHiddenComments() {
             <span class="bc-time">${relTime(c.processed_at||c.received_at)}</span>
             ${rowMenuButton(`openHiddenMenu(event, ${c.id})`)}
           </div>
-          ${editedBlock(c) || `<div class="bc-content">${esc(c.content)}</div>`}
+          ${editedBlock(c) || `<div class="bc-content">${escTags(c.content)}</div>`}
           ${commentNotes(c)}
           ${replyBlock}
           <div class="ctx-thread" id="ctx-thread-${c.id}" hidden></div>
