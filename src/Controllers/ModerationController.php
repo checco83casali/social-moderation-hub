@@ -293,6 +293,7 @@ class ModerationController
     /** Dangerous/potentially illegal comments hidden by AI, awaiting human decision on reporting. */
     public function reportableQueue(ServerRequestInterface $request, Response $response): ResponseInterface
     {
+        $this->allowTagNames($request);
         if (!$this->isStaff($request->getAttribute('auth_user'))) {
             return $this->json($response, ['error' => self::REPORT_DENIED], 403);
         }
@@ -352,6 +353,7 @@ class ModerationController
     /** Historical reports already escalated to the legal team (reported_legal). */
     public function reportableArchive(ServerRequestInterface $request, Response $response): ResponseInterface
     {
+        $this->allowTagNames($request);
         if (!$this->isStaff($request->getAttribute('auth_user'))) {
             return $this->json($response, ['error' => self::REPORT_DENIED], 403);
         }
@@ -1087,6 +1089,7 @@ class ModerationController
     /** All hidden comments (pending appeal or confirmed). */
     public function hiddenComments(ServerRequestInterface $request, Response $response): ResponseInterface
     {
+        $this->allowTagNames($request);
         $params = $request->getQueryParams();
         $limit  = min((int) ($params['limit'] ?? 25), 100);
         $page   = max(1, (int) ($params['page'] ?? 1));
@@ -1857,6 +1860,7 @@ class ModerationController
      */
     public function bannedComments(ServerRequestInterface $request, Response $response): ResponseInterface
     {
+        $this->allowTagNames($request);
         $params     = $request->getQueryParams();
         $limit      = min((int) ($params['limit'] ?? 25), 100);
         $page       = max(1, (int) ($params['page'] ?? 1));
@@ -2011,6 +2015,7 @@ class ModerationController
      */
     public function userBannedComments(ServerRequestInterface $request, Response $response, array $args): ResponseInterface
     {
+        $this->allowTagNames($request);
         $userId = (int) $args['id'];
         $user   = DB::table('social_users')->find($userId);
 
@@ -2366,6 +2371,7 @@ class ModerationController
      */
     public function approvedComments(ServerRequestInterface $request, Response $response): ResponseInterface
     {
+        $this->allowTagNames($request);
         $params    = $request->getQueryParams();
         $limit     = min((int) ($params['limit'] ?? 25), 100);
         $page      = max(1, (int) ($params['page'] ?? 1));
@@ -2755,10 +2761,25 @@ class ModerationController
 
     // ──────────────────────────────────────────────────────────────────
 
+    /** Vale per la sola prossima risposta: admin e supervisor vedono i nomi dei taggati. */
+    private bool $showTaggedNames = false;
+
+    /**
+     * Negli elenchi di nascosti, approvati, segnalati e bannati admin e supervisor vedono il
+     * nome dell'utente taggato; i moderatori il segnaposto. Ovunque altro (coda di revisione,
+     * contesto della discussione, ricorsi) il segnaposto resta per tutti.
+     */
+    private function allowTagNames(ServerRequestInterface $request): void
+    {
+        $this->showTaggedNames = $this->isStaff($request->getAttribute('auth_user'));
+    }
+
     private function json(Response $response, mixed $data, int $status = 200): ResponseInterface
     {
         $body = (string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-        $response->getBody()->write($this->maskTaggedNames($body));
+        $show = $this->showTaggedNames;
+        $this->showTaggedNames = false;
+        $response->getBody()->write($show ? $body : $this->maskTaggedNames($body));
         return $response
             ->withHeader('Content-Type', 'application/json')
             ->withStatus($status);

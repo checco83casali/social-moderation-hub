@@ -8,6 +8,11 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.7.1] — 2026-12-22
+
+### Modificato
+- Nomi dei taggati (v2.7.0): negli elenchi di nascosti, approvati, segnalati e bannati admin e supervisor vedono ora il nome vero dell'utente taggato; i moderatori restano col segnaposto. In coda di revisione, contesto della discussione e ricorsi il segnaposto resta per tutti. Nessuna migrazione.
+
 ## [2.7.0] — 2026-12-22
 
 ### Aggiunto

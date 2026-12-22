@@ -8,6 +8,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.7.1] — 2026-12-22
+
+### Changed
+- Tagged names (v2.7.0): in the hidden, approved, reported and banned lists, admins and supervisors now see the real name of the tagged user; moderators keep the placeholder. In the review queue, thread context and appeals the placeholder stays for everyone. No migrations.
+
 ## [2.7.0] — 2026-12-22
 
 ### Added
