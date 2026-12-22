@@ -9,6 +9,7 @@
   --border-hi: rgba(255,255,255,.14);
   --text:      #e8eaf0;
   --muted:     #7a7f8e;
+  --text-soft: #aab0bf;   /* testo dei commenti e delle motivazioni: più leggibile di --muted, meno acceso di --text */
   --accent:    #4f8ef7;
   --accent-bg: rgba(79,142,247,.12);
   --success:   #3ecf8e;
@@ -180,7 +181,7 @@ nav { flex: 1; padding: 12px 10px; }
 .q-header { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
 .q-name  { font-size: 13px; font-weight: 500; }
 .q-time  { font-size: 11px; color: var(--muted); margin-left: auto; }
-.q-text  { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-text  { font-size: 12.5px; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .chip {
   font-size: 10px; font-weight: 600; padding: 2px 7px;
@@ -520,10 +521,10 @@ nav { flex: 1; padding: 12px 10px; }
 .bc-user  { font-size: 13px; font-weight: 500; }
 .bc-page  { font-size: 11px; color: var(--muted); }
 .bc-time  { font-size: 11px; color: var(--muted); margin-left: auto; }
-.bc-content { font-size: 13px; color: var(--muted); background: var(--bg-hover); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 8px; line-height: 1.5; }
+.bc-content { font-size: 13px; color: var(--text-soft); background: var(--bg-hover); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 8px; line-height: 1.5; }
 .bc-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bc-conf   { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-left: auto; }
-.bc-note   { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin: -2px 0 8px; }
+.bc-note   { font-size: 11.5px; color: var(--text-soft); line-height: 1.5; margin: -2px 0 8px; }
 .bc-note + .bc-note { margin-top: -6px; }
 
 /* ── Drill-down drawer ────────────────────────────────────────── */
@@ -1016,5 +1017,5 @@ p.ai-feature-locked.is-on { display: block; }
 .emoji-blacklist { font-size: 22px; line-height: 1.6; letter-spacing: .12em; overflow-wrap: anywhere; }
 .set-hint { font-size: 11px; color: var(--muted); margin-top: 5px; }
 
-/* Utente taggato in un commento: il nome è sostituito da un segnaposto, qui evidenziato */
-.tag-ph { background: #fef3c7; color: #92400e; border-radius: 4px; padding: 0 4px; font-weight: 600; font-size: .92em; white-space: nowrap; }
+/* Utente taggato in un commento (nome o segnaposto): evidenziazione discreta */
+.tag-ph { background: rgba(245, 158, 11, .13); border-radius: 3px; padding: 0 2px; }

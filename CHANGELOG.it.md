@@ -8,6 +8,12 @@ Il progetto segue il [Semantic Versioning](https://semver.org/lang/it/).
 
 ---
 
+## [2.7.2] — 2026-12-22
+
+### Modificato
+- Gli utenti taggati sono evidenziati anche dove admin e supervisor vedono il nome vero, non solo dove c'è il segnaposto. L'evidenziazione è più leggera e discreta (sfondo tenue, senza grassetto).
+- Contrasto leggermente più alto per il testo dei commenti e delle motivazioni AI in coda e negli elenchi (nuovo colore `--text-soft`). Nessuna migrazione.
+
 ## [2.7.1] — 2026-12-22
 
 ### Modificato

@@ -2779,7 +2779,7 @@ class ModerationController
         $body = (string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         $show = $this->showTaggedNames;
         $this->showTaggedNames = false;
-        $response->getBody()->write($show ? $body : $this->maskTaggedNames($body));
+        $response->getBody()->write($this->maskTaggedNames($body, $show));
         return $response
             ->withHeader('Content-Type', 'application/json')
             ->withStatus($status);
@@ -2800,10 +2800,10 @@ class ModerationController
 
     /**
      * I nomi degli utenti taggati nei testi dei commenti diventano «[UTENTE_TAGGATO_N]» in tutte
-     * le risposte della dashboard. Il testo nel database non cambia; i documenti per le autorità
+     * le risposte della dashboard; con $reveal restano, ma marcati perché si evidenzino. Il testo nel database non cambia; i documenti per le autorità
      * (HTML della segnalazione) non passano di qui e restano completi.
      */
-    private function maskTaggedNames(string $json): string
+    private function maskTaggedNames(string $json, bool $reveal = false): string
     {
         if (!preg_match('/"(?:content|previous_content|text|comment_text|trigger_comment)":/', $json)) {
             return $json;
@@ -2819,7 +2819,7 @@ class ModerationController
             foreach (DB::table('comments')->whereIn('id', array_keys($ids))->whereNotNull('message_tags')->pluck('message_tags', 'id') as $cid => $raw) {
                 $map[(int) $cid] = TagMasker::decode($raw);
             }
-            if ($map === [] || !$this->applyTagMask($tree, $map)) {
+            if ($map === [] || !$this->applyTagMask($tree, $map, $reveal)) {
                 return $json;
             }
             return (string) json_encode($tree, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
@@ -2846,25 +2846,25 @@ class ModerationController
     }
 
     /** @param array<int,list<array{id:string,name:string,offset:int,length:int}>> $map */
-    private function applyTagMask(mixed $node, array $map): bool
+    private function applyTagMask(mixed $node, array $map, bool $reveal): bool
     {
         $changed = false;
         if (is_array($node)) {
-            foreach ($node as $v) $changed = $this->applyTagMask($v, $map) || $changed;
+            foreach ($node as $v) $changed = $this->applyTagMask($v, $map, $reveal) || $changed;
             return $changed;
         }
         if (!$node instanceof \stdClass) return false;
         foreach (self::TAG_TEXT_FIELDS as $field => $idKeys) {
             $id = $this->tagCommentId($node, $field, $idKeys);
             if ($id === null || !isset($map[$id])) continue;
-            $masked = TagMasker::mask((string) $node->$field, $map[$id]);
+            $masked = TagMasker::mask((string) $node->$field, $map[$id], $reveal);
             if ($masked !== $node->$field) {
                 $node->$field = $masked;
                 $changed = true;
             }
         }
         foreach (get_object_vars($node) as $v) {
-            if (is_array($v) || is_object($v)) $changed = $this->applyTagMask($v, $map) || $changed;
+            if (is_array($v) || is_object($v)) $changed = $this->applyTagMask($v, $map, $reveal) || $changed;
         }
         return $changed;
     }

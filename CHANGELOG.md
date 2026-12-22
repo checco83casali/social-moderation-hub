@@ -8,6 +8,12 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.7.2] — 2026-12-22
+
+### Changed
+- Tagged users are now highlighted also where admins and supervisors see the real name, not only where the placeholder replaces it. The highlight is lighter and more discreet (soft background, no bold).
+- Slightly higher contrast for the text of comments and AI reasons in the queue and lists (new `--text-soft` colour). No migrations.
+
 ## [2.7.1] — 2026-12-22
 
 ### Changed

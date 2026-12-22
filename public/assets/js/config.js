@@ -102,10 +102,12 @@ function esc(s) {
   return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
-// Come esc(), ma evidenzia i segnaposto degli utenti taggati («[UTENTE_TAGGATO_1]»): il server
-// sostituisce i nomi di terzi taggati nei commenti, qui si rendono riconoscibili.
+// Come esc(), ma evidenzia gli utenti taggati nei commenti: il segnaposto («[UTENTE_TAGGATO_1]»)
+// per chi non può vedere il nome, il nome stesso (racchiuso dal server tra due U+2063) per gli altri.
 function escTags(s) {
-  return esc(s).replace(/\[UTENTE_TAGGATO_\d+\]/g, m => `<span class="tag-ph" title="Utente taggato nel commento (nome nascosto)">${m}</span>`);
+  return esc(s)
+    .replace(/\[UTENTE_TAGGATO_\d+\]/g, m => `<span class="tag-ph" title="Utente taggato nel commento (nome nascosto)">${m}</span>`)
+    .replace(/\u2063([^\u2063]+)\u2063/g, (m, n) => `<span class="tag-ph" title="Utente taggato nel commento">${n}</span>`);
 }
 
 function relTime(ts) {

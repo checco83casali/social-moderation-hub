@@ -19,6 +19,9 @@ final class TagMasker
 {
     public const PLACEHOLDER = 'UTENTE_TAGGATO';
 
+    /** Separatore invisibile (U+2063) attorno ai nomi dei taggati lasciati in chiaro. */
+    public const MARK = "\u{2063}";
+
     /** Riconosce i segnaposto nel testo già prodotto (per evidenziarli in dashboard). */
     public const PLACEHOLDER_PATTERN = '/\[' . self::PLACEHOLDER . '_\d+\]/';
 
@@ -81,9 +84,12 @@ final class TagMasker
      * che spostano il conteggio dei caratteri) si cerca il nome nel testo. Anche le altre
      * volte in cui lo stesso nome compare senza tag vengono sostituite.
      *
+     * Con $reveal i nomi restano, ma racchiusi tra due «separatori invisibili» (U+2063): la
+     * dashboard li evidenzia come tag per chi può vedere il nome.
+     *
      * @param array<int,mixed>|null $tags tag normalizzati o grezzi di Facebook
      */
-    public static function mask(string $text, ?array $tags): string
+    public static function mask(string $text, ?array $tags, bool $reveal = false): string
     {
         $tags = self::normalize($tags ?? []);
         if ($text === '' || $tags === []) return $text;
@@ -136,6 +142,14 @@ final class TagMasker
         usort($pairs, static fn(array $a, array $b): int => mb_strlen($b[0]) <=> mb_strlen($a[0]));
         foreach ($pairs as [$name, $n]) {
             $out = str_replace($name, self::label($n), $out);
+        }
+
+        if ($reveal) {
+            $nameOf = [];
+            foreach ($tags as $t) $nameOf[$numbers[$t['id']]] = $t['name'];
+            foreach ($nameOf as $n => $name) {
+                $out = str_replace(self::label($n), self::MARK . $name . self::MARK, $out);
+            }
         }
         return $out;
     }
